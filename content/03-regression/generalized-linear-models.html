@@ -171,7 +171,7 @@ window.Quarto = {
 </script>
 
 <meta property="og:title" content="Generalized Linear Models: One Family – The Quantitative Social Scientist">
-<meta property="og:description" content="OLS, logistic, and Poisson regression aren’t three tools — they’re one. Swap the outcome’s distribution and a link function, and the whole regression machine keeps working.">
+<meta property="og:description" content="OLS, logistic, and Poisson regression aren’t three tools; they’re one. Swap the outcome’s distribution and a link function, and the whole regression machine keeps working.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/03-regression/generalized-linear-models_files/figure-html/fig-links-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
 <meta property="og:image:height" content="632">
@@ -2193,7 +2193,7 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../content/03-regression/index.html">III · Statistical Modelling: Regression</a></li><li class="breadcrumb-item"><a href="../../content/03-regression/generalized-linear-models.html">Generalized Linear Models: One Family</a></li></ol></nav>
 <div class="quarto-title">
 <div class="quarto-title-block"><div><h1 class="title">Generalized Linear Models: One Family</h1><button type="button" class="btn code-tools-button dropdown-toggle" id="quarto-code-tools-menu" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi"></i> Code</button><ul class="dropdown-menu dropdown-menu-end" aria-labelelledby="quarto-code-tools-menu"><li><a id="quarto-show-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Show All Code</a></li><li><a id="quarto-hide-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Hide All Code</a></li><li><hr class="dropdown-divider"></li><li><a id="quarto-view-source" class="dropdown-item" href="javascript:void(0)" role="button">View Source</a></li></ul></div></div>
-<p class="subtitle lead">OLS, logistic, and Poisson regression aren’t three tools — they’re one. Swap the outcome’s distribution and a link function, and the whole regression machine keeps working.</p>
+<p class="subtitle lead">OLS, logistic, and Poisson regression aren’t three tools; they’re one. Swap the outcome’s distribution and a link function, and the whole regression machine keeps working.</p>
 </div>
 
 
@@ -2211,24 +2211,24 @@ window.Quarto = {
 
 
 <div class="lead-kernel">
-<p>You’ve now met regression for <a href="../../content/03-regression/simple-linear-regression.html">continuous</a>, <a href="../../content/03-regression/limited-dependent-variables.html">binary</a>, and (next) count outcomes. The <strong>generalized linear model (GLM)</strong> reveals they are the <em>same model</em> in three costumes. Keep the linear predictor <span class="math inline">X\beta</span>; change two things — the <strong>distribution</strong> of the outcome and the <strong>link function</strong> that connects it to <span class="math inline">X\beta</span> — and OLS becomes logistic becomes Poisson. Learn the family and you stop memorising separate models and start <em>configuring</em> the right one.</p>
+<p>You’ve now met regression for <a href="../../content/03-regression/simple-linear-regression.html">continuous</a>, <a href="../../content/03-regression/limited-dependent-variables.html">binary</a>, and (next) count outcomes. The <strong>generalized linear model (GLM)</strong> reveals they are the <em>same model</em> in three costumes. Keep the linear predictor <span class="math inline">X\beta</span> and change two things, the <strong>distribution</strong> of the outcome and the <strong>link function</strong> that connects it to <span class="math inline">X\beta</span>, and OLS becomes logistic becomes Poisson. Learn the family and you stop memorising separate models and start <em>configuring</em> the right one.</p>
 </div>
 <section id="why-it-matters" class="level2">
 <h2 class="anchored" data-anchor-id="why-it-matters">Why it matters</h2>
-<p>OLS assumes a continuous, roughly Normal outcome. Force it onto a 0/1 or a count and it makes <em>“nonsensical predictions”</em> — probabilities above 100%, negative counts. <span class="citation" data-cites="mcnulty_rmodeling">(<a href="#ref-mcnulty_rmodeling" role="doc-biblioref">McNulty 2021</a>)</span> The GLM framework is the principled fix: it keeps everything you know about linear regression — coefficients, a linear predictor, inference — and bends the output into the <strong>valid range</strong> for whatever outcome you have. It is the umbrella that unifies half of <a href="../../content/03-regression/index.html">Part III</a>.</p>
+<p>OLS assumes a continuous, roughly Normal outcome. Force it onto a 0/1 or a count and it can make <em>“nonsensical predictions”</em>: Gerber and Green’s linear model of purchase rates predicts rates above 100% at a low price and below 0% at a high one, because nothing constrains outcomes to lie between 0% and 100%. <span class="citation" data-cites="gerber_green">(<a href="#ref-gerber_green" role="doc-biblioref">Gerber and Green 2012</a>)</span> (A line on counts can likewise predict negative counts.) The GLM framework is the principled fix: it keeps everything you know about linear regression (coefficients, a linear predictor, inference) and bends the output into the <strong>valid range</strong> for whatever outcome you have. It is the umbrella that unifies half of <a href="../../content/03-regression/index.html">Part III</a>.</p>
 </section>
 <section id="the-three-components" class="level2">
 <h2 class="anchored" data-anchor-id="the-three-components">The three components</h2>
-<p>Every GLM is built from exactly three parts: <span class="citation" data-cites="mcnulty_rmodeling">(<a href="#ref-mcnulty_rmodeling" role="doc-biblioref">McNulty 2021</a>)</span></p>
+<p>Murphy defines a GLM as a model whose output density is in the exponential family and whose mean is a linear combination of the inputs passed through a possibly nonlinear function. <span class="citation" data-cites="murphy_ml">(<a href="#ref-murphy_ml" role="doc-biblioref">Murphy 2012</a>)</span> That gives three parts (the component names are the conventional labels, not Murphy’s):</p>
 <ol type="1">
-<li><strong>Random component</strong> — the <strong>distribution of the outcome <span class="math inline">Y</span></strong>, drawn from the <strong>exponential family</strong> (Gaussian, Binomial, Poisson, and more). This is what you change to match the data type.</li>
-<li><strong>Systematic component</strong> — the <strong>linear predictor</strong> <span class="math inline">\eta = X\beta</span>, the familiar linear combination of coefficients and predictors. <em>This never changes.</em></li>
-<li><strong>Link function</strong> — a function <span class="math inline">g(\cdot)</span> that <strong>connects the mean of the outcome to the linear predictor</strong>: <span class="math inline">g(\mu) = X\beta</span>. This is the hinge between the two.</li>
+<li><strong>Random component:</strong> the <strong>distribution of the outcome <span class="math inline">Y</span></strong>, drawn from the <strong>exponential family</strong> (Gaussian, Binomial, Poisson, and more). This is what you change to match the data type.</li>
+<li><strong>Systematic component:</strong> the <strong>linear predictor</strong> <span class="math inline">\eta = X\beta</span>, the familiar linear combination of coefficients and predictors. <em>This never changes.</em></li>
+<li><strong>Link function:</strong> a function <span class="math inline">g(\cdot)</span> that <strong>connects the mean of the outcome to the linear predictor</strong>: <span class="math inline">g(\mu) = X\beta</span>. This is the hinge between the two.</li>
 </ol>
 </section>
 <section id="the-link-function-does-the-work" class="level2">
 <h2 class="anchored" data-anchor-id="the-link-function-does-the-work">The link function does the work</h2>
-<p>The link is what keeps predictions sensible, and choosing it <em>is</em> choosing the model: <span class="citation" data-cites="mcnulty_rmodeling">(<a href="#ref-mcnulty_rmodeling" role="doc-biblioref">McNulty 2021</a>)</span></p>
+<p>The link is what keeps predictions sensible, and choosing it <em>is</em> choosing the model. Murphy’s Table 9.1 lists the canonical links for the three common cases: <span class="citation" data-cites="murphy_ml">(<a href="#ref-murphy_ml" role="doc-biblioref">Murphy 2012</a>)</span></p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 25%">
@@ -2265,7 +2265,7 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>Why a link is <em>needed</em>: a raw linear predictor <span class="math inline">X\beta</span> ranges over all of <span class="math inline">(-\infty,\infty)</span>, but a probability must live in <span class="math inline">[0,1]</span> and a count must be non-negative. The link (and its inverse) <strong>constrains</strong> the output so it can’t escape its valid range. <span class="citation" data-cites="mcnulty_rmodeling">(<a href="#ref-mcnulty_rmodeling" role="doc-biblioref">McNulty 2021</a>)</span> The logit squashes the line into an <a href="../../content/03-regression/limited-dependent-variables.html">S-curve</a> between 0 and 1; the log link’s inverse, <span class="math inline">\exp(X\beta)</span>, keeps counts positive.</p>
+<p>Why a link is <em>needed</em>: a raw linear predictor <span class="math inline">X\beta</span> ranges over all of <span class="math inline">(-\infty,\infty)</span>, but a probability must live in <span class="math inline">[0,1]</span> and a count must be non-negative. The link (and its inverse) <strong>constrains</strong> the output so it can’t escape its valid range: Murphy notes you may choose almost any invertible <span class="math inline">g</span>, so long as <span class="math inline">g^{-1}</span> has the appropriate range. <span class="citation" data-cites="murphy_ml">(<a href="#ref-murphy_ml" role="doc-biblioref">Murphy 2012</a>)</span> The logit squashes the line into an <a href="../../content/03-regression/limited-dependent-variables.html">S-curve</a> between 0 and 1; the log link’s inverse, <span class="math inline">\exp(X\beta)</span>, keeps counts positive. <span class="citation" data-cites="wooldridge_intro">(<a href="#ref-wooldridge_intro" role="doc-biblioref">Wooldridge 2019</a>)</span></p>
 <div id="cell-fig-links" class="cell" data-execution_count="1">
 <details class="code-fold">
 <summary>Show the figure code</summary>
@@ -2288,7 +2288,7 @@ window.Quarto = {
 <span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="vs">r"linear predictor  </span><span class="dv">$</span><span class="vs">X</span><span class="dv">\b</span><span class="vs">eta</span><span class="dv">$</span><span class="vs">"</span>)</span>
 <span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    ax.text(<span class="fl">0.5</span>, <span class="fl">0.04</span>, note, transform<span class="op">=</span>ax.transAxes, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, style<span class="op">=</span><span class="st">"italic"</span>)</span>
 <span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"predicted mean  $</span><span class="ch">\\</span><span class="st">mu$"</span>)</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_ylim(<span class="op">-</span><span class="fl">0.05</span>, <span class="fl">1.05</span>)<span class="op">;</span> axes[<span class="dv">1</span>].axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#ccc"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)<span class="op">;</span> axes[<span class="dv">1</span>].axhline(<span class="dv">1</span>, color<span class="op">=</span><span class="st">"#ccc"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_ylim(<span class="op">-</span><span class="fl">0.05</span>, <span class="fl">1.05</span>)<span class="op">;</span> axes[<span class="dv">1</span>].axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)<span class="op">;</span> axes[<span class="dv">1</span>].axhline(<span class="dv">1</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
 <span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">2</span>].set_ylim(<span class="dv">0</span>, <span class="dv">20</span>)</span>
 <span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
 <span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -2300,7 +2300,7 @@ window.Quarto = {
 <img src="generalized-linear-models_files/figure-html/fig-links-output-1.png" width="891" height="316" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-links-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: One linear predictor, three link functions. The horizontal axis is the linear predictor Xβ, which ranges over all real numbers. The IDENTITY link (OLS) passes it through unchanged. The LOGIT link’s inverse squashes it into a probability in [0,1] (logistic). The LOG link’s inverse, exp(Xβ), maps it to a positive count (Poisson). Same Xβ, three valid ranges — that is the whole idea of a GLM.
+Figure&nbsp;1: One linear predictor, three link functions. The horizontal axis is the linear predictor Xβ, which ranges over all real numbers. The IDENTITY link (OLS) passes it through unchanged. The LOGIT link’s inverse squashes it into a probability in [0,1] (logistic). The LOG link’s inverse, exp(Xβ), maps it to a positive count (Poisson). Same Xβ, three valid ranges: that is the whole idea of a GLM.
 </figcaption>
 </figure>
 </div>
@@ -2309,7 +2309,7 @@ Figure&nbsp;1: One linear predictor, three link functions. The horizontal axis i
 </section>
 <section id="estimation-maximum-likelihood" class="level2">
 <h2 class="anchored" data-anchor-id="estimation-maximum-likelihood">Estimation: maximum likelihood</h2>
-<p>Because the link makes the model <strong>nonlinear</strong>, there’s no <a href="../../content/03-regression/simple-linear-regression.html">closed-form OLS formula</a>. GLMs are fit by <a href="../../content/02-inference/maximum-likelihood.html"><strong>maximum likelihood</strong></a> — find the <span class="math inline">\beta</span> that makes the observed data most probable under the chosen distribution. <span class="citation" data-cites="mcnulty_rmodeling">(<a href="#ref-mcnulty_rmodeling" role="doc-biblioref">McNulty 2021</a>)</span> (Numerically, by iteratively reweighted least squares, but the principle is pure MLE.) This is why <a href="../../content/03-regression/limited-dependent-variables.html">logit/probit</a>, <a href="../../content/03-regression/count-data-models.html">Poisson</a>, and <a href="../../content/03-regression/survival-analysis.html">Cox survival</a> all share the same inferential machinery — they’re all GLMs (or close cousins) fit by likelihood.</p>
+<p>Because the link makes the model <strong>nonlinear</strong>, there’s no <a href="../../content/03-regression/simple-linear-regression.html">closed-form OLS formula</a>. GLMs are fit by <a href="../../content/02-inference/maximum-likelihood.html"><strong>maximum likelihood</strong></a>: find the <span class="math inline">\beta</span> that makes the observed data most probable under the chosen distribution. Murphy notes they can be fit with exactly the same methods as logistic regression, whose MLE has no closed form. <span class="citation" data-cites="murphy_ml">(<a href="#ref-murphy_ml" role="doc-biblioref">Murphy 2012</a>)</span> (Numerically, by iteratively reweighted least squares, but the principle is pure MLE.) <span class="citation" data-cites="murphy_ml">(<a href="#ref-murphy_ml" role="doc-biblioref">Murphy 2012</a>)</span> This is why <a href="../../content/03-regression/limited-dependent-variables.html">logit/probit</a>, <a href="../../content/03-regression/count-data-models.html">Poisson</a>, and <a href="../../content/03-regression/survival-analysis.html">Cox survival</a> all share the same inferential machinery: they’re all GLMs (or close cousins, in my reading) fit by likelihood.</p>
 </section>
 <section id="common-pitfalls" class="level2">
 <h2 class="anchored" data-anchor-id="common-pitfalls">Common pitfalls</h2>
@@ -2324,8 +2324,8 @@ Figure&nbsp;1: One linear predictor, three link functions. The horizontal axis i
 </div>
 <div class="callout-body-container callout-body">
 <ul>
-<li><p><strong>Using OLS on a bounded outcome.</strong> A linear probability model can predict below 0 or above 1; a line on counts predicts negatives. Pick the link that fits the range. <span class="citation" data-cites="mcnulty_rmodeling">(<a href="#ref-mcnulty_rmodeling" role="doc-biblioref">McNulty 2021</a>)</span></p></li>
-<li><p><strong>Reading GLM coefficients on the linear-predictor scale.</strong> A logit coefficient is in log-odds, a Poisson coefficient in log-counts; back-transform (the inverse link) before interpreting in real units. <span class="citation" data-cites="mcnulty_rmodeling">(<a href="#ref-mcnulty_rmodeling" role="doc-biblioref">McNulty 2021</a>)</span></p></li>
+<li><p><strong>Using OLS on a bounded outcome.</strong> A linear probability model can predict below 0 or above 1; a line on counts predicts negatives. Pick the link that fits the range. <span class="citation" data-cites="wooldridge_intro gerber_green">(<a href="#ref-wooldridge_intro" role="doc-biblioref">Wooldridge 2019</a>; <a href="#ref-gerber_green" role="doc-biblioref">Gerber and Green 2012</a>)</span></p></li>
+<li><p><strong>Reading GLM coefficients on the linear-predictor scale.</strong> A logit coefficient is in log-odds, a Poisson coefficient in log-counts; back-transform (the inverse link) before interpreting in real units. <span class="citation" data-cites="mcnulty_rmodeling wooldridge_intro">(<a href="#ref-mcnulty_rmodeling" role="doc-biblioref">McNulty 2021</a>; <a href="#ref-wooldridge_intro" role="doc-biblioref">Wooldridge 2019</a>)</span></p></li>
 <li><p><strong>Forgetting which distribution you assumed.</strong> The random component encodes a variance assumption (e.g. Poisson’s <a href="../../content/03-regression/count-data-models.html">mean = variance</a>); if it’s wrong, the SEs are wrong even when the link is right.</p></li>
 <li><p><strong>Treating GLM as a different beast from OLS.</strong> It’s the <em>same</em> linear predictor and MLE machinery; OLS is just the identity-link, Gaussian special case.</p></li>
 </ul>
@@ -2347,8 +2347,11 @@ Figure&nbsp;1: One linear predictor, three link functions. The horizontal axis i
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
-<li><strong>McNulty, <em>Explanatory Statistical Modeling in R</em></strong> — the GLM as the <strong>unifying</strong> family over OLS, logistic, and Poisson; the <strong>three components</strong> (random/exponential-family response, systematic linear predictor <span class="math inline">\eta=X\beta</span>, <strong>link function</strong> <span class="math inline">g(\mu)=X\beta</span>); the standard links (<strong>identity/logit/log</strong>) and why a link is needed to avoid <em>“nonsensical predictions”</em> (probabilities &gt;1, negative counts); estimation by <strong>maximum likelihood</strong> (no closed form).</li>
-<li><strong>Wooldridge, <em>Introductory Econometrics</em></strong> / <strong>Moffatt, <em>Experimetrics</em></strong> — the binary and count members of the family and their likelihood-based fitting.</li>
+<li><strong>Murphy, <em>Machine Learning: A Probabilistic Perspective</em></strong> (§9.3): the GLM definition (exponential-family output, linear predictor <span class="math inline">\eta = w^\top x</span>, link <span class="math inline">g</span> with mean function <span class="math inline">g^{-1}</span>); Table 9.1’s canonical links (<strong>identity/logit/log</strong> for Gaussian, binomial, Poisson); any invertible link with the right range; fitting with the same methods as logistic regression, including IRLS (§9.3.2, §8.3.4).</li>
+<li><strong>Gerber &amp; Green, <em>Field Experiments</em></strong> (§11.4): the <em>“nonsensical predictions”</em> of a linear model of purchase rates (above 100%, below 0%) and the log-odds transformation as a common constraint.</li>
+<li><strong>McNulty, <em>Explanatory Statistical Modeling in R</em></strong> (workshop slides): logistic regression as a model linear in the log-odds, fit with <code>glm()</code>, and coefficients exponentiated into odds ratios.</li>
+<li><strong>Wooldridge, <em>Introductory Econometrics</em></strong> (Ch 17): fitted probabilities between 0 and 1 for logit and probit; the exponential mean that keeps Poisson predictions positive.</li>
+<li><strong>My additions:</strong> the three-costumes framing, the random/systematic component labels, the pitfalls on forgetting the distribution and treating GLM as separate from OLS, the Cox link, and the figure.</li>
 </ul>
 </div>
 </div>
@@ -2359,7 +2362,7 @@ Figure&nbsp;1: One linear predictor, three link functions. The horizontal axis i
 <ul>
 <li><strong>Generalises:</strong> <a href="../../content/03-regression/simple-linear-regression.html">simple</a> &amp; <a href="../../content/03-regression/multiple-regression.html">multiple regression</a> (identity link) and <a href="../../content/03-regression/limited-dependent-variables.html">logit/probit</a> (logit link).</li>
 <li><strong>Specialises to:</strong> <a href="../../content/03-regression/count-data-models.html">count-data models</a> (log link) and underlies <a href="../../content/03-regression/survival-analysis.html">survival/Cox</a>.</li>
-<li><strong>Runs on:</strong> <a href="../../content/02-inference/maximum-likelihood.html">maximum likelihood</a> — the estimation engine for every non-Gaussian member.</li>
+<li><strong>Runs on:</strong> <a href="../../content/02-inference/maximum-likelihood.html">maximum likelihood</a>, the estimation engine for every non-Gaussian member.</li>
 </ul>
 
 
@@ -2369,8 +2372,17 @@ Figure&nbsp;1: One linear predictor, three link functions. The horizontal axis i
 </section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a><div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-gerber_green" class="csl-entry" role="listitem">
+Gerber, Alan S., and Donald P. Green. 2012. <em>Field Experiments: Design, Analysis, and Interpretation</em>. W. W. Norton.
+</div>
 <div id="ref-mcnulty_rmodeling" class="csl-entry" role="listitem">
 McNulty, Keith. 2021. <em>Explanatory Statistical Modeling in r</em>.
+</div>
+<div id="ref-murphy_ml" class="csl-entry" role="listitem">
+Murphy, Kevin P. 2012. <em>Machine Learning: A Probabilistic Perspective</em>. MIT Press.
+</div>
+<div id="ref-wooldridge_intro" class="csl-entry" role="listitem">
+Wooldridge, Jeffrey M. 2019. <em>Introductory Econometrics: A Modern Approach</em>. 7th ed. Cengage Learning.
 </div>
 </div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -2843,133 +2855,144 @@ McNulty, Keith. 2021. <em>Explanatory Statistical Modeling in r</em>.
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Generalized Linear Models: One Family"</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "OLS, logistic, and Poisson regression aren't three tools — they're one. Swap the outcome's distribution and a link function, and the whole regression machine keeps working."</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "OLS, logistic, and Poisson regression aren't three tools; they're one. Swap the outcome's distribution and a link function, and the whole regression machine keeps working."</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>::: {.lead-kernel}</span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>You've now met regression for <span class="co">[</span><span class="ot">continuous</span><span class="co">](simple-linear-regression.qmd)</span>, <span class="co">[</span><span class="ot">binary</span><span class="co">](limited-dependent-variables.qmd)</span>,</span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>and (next) count outcomes. The **generalized linear model (GLM)** reveals they are the *same model* in three</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>costumes. Keep the linear predictor $X\beta$; change two things — the **distribution** of the outcome and the</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>**link function** that connects it to $X\beta$ — and OLS becomes logistic becomes Poisson. Learn the family</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>costumes. Keep the linear predictor $X\beta$ and change two things, the **distribution** of the outcome and the</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>**link function** that connects it to $X\beta$, and OLS becomes logistic becomes Poisson. Learn the family</span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>and you stop memorising separate models and start *configuring* the right one.</span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why it matters</span></span>
 <span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>OLS assumes a continuous, roughly Normal outcome. Force it onto a 0/1 or a count and it makes *"nonsensical</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>predictions"* — probabilities above 100%, negative counts. <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span> The GLM framework is the</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>principled fix: it keeps everything you know about linear regression — coefficients, a linear predictor,</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>inference — and bends the output into the **valid range** for whatever outcome you have. It is the umbrella</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>that unifies half of <span class="co">[</span><span class="ot">Part III</span><span class="co">](index.qmd)</span>.</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="fu">## The three components</span></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>Every GLM is built from exactly three parts: <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Random component** — the **distribution of the outcome $Y$**, drawn from the **exponential family**</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>   (Gaussian, Binomial, Poisson, and more). This is what you change to match the data type.</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Systematic component** — the **linear predictor** $\eta = X\beta$, the familiar linear combination of</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>   coefficients and predictors. *This never changes.*</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Link function** — a function $g(\cdot)$ that **connects the mean of the outcome to the linear</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>   predictor**: $g(\mu) = X\beta$. This is the hinge between the two.</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="fu">## The link function does the work</span></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>The link is what keeps predictions sensible, and choosing it *is* choosing the model: <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Model <span class="pp">|</span> Outcome <span class="pp">|</span> Link $g(\mu)$ <span class="pp">|</span> Keeps predictions… <span class="pp">|</span></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **OLS** | continuous | **identity** $\mu$ <span class="pp">|</span> (any real number) <span class="pp">|</span></span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Logistic** | binary | **logit** $\ln\frac{\mu}{1-\mu}$ (log-odds) <span class="pp">|</span> in $<span class="co">[</span><span class="ot">0,1</span><span class="co">]</span>$ <span class="pp">|</span></span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Poisson** | count | **log** $\ln\mu$ <span class="pp">|</span> positive <span class="pp">|</span></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>Why a link is *needed*: a raw linear predictor $X\beta$ ranges over all of $(-\infty,\infty)$, but a</span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>probability must live in $<span class="co">[</span><span class="ot">0,1</span><span class="co">]</span>$ and a count must be non-negative. The link (and its inverse) **constrains**</span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>the output so it can't escape its valid range. <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span> The logit squashes the line into an</span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">S-curve</span><span class="co">](limited-dependent-variables.qmd)</span> between 0 and 1; the log link's inverse, $\exp(X\beta)$, keeps</span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>counts positive.</span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-links</span></span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "One linear predictor, three link functions. The horizontal axis is the linear predictor Xβ, which ranges over all real numbers. The IDENTITY link (OLS) passes it through unchanged. The LOGIT link's inverse squashes it into a probability in [0,1] (logistic). The LOG link's inverse, exp(Xβ), maps it to a positive count (Poisson). Same Xβ, three valid ranges — that is the whole idea of a GLM."</span></span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>eta <span class="op">=</span> np.linspace(<span class="op">-</span><span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">300</span>)          <span class="co"># the linear predictor X*beta</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>OLS assumes a continuous, roughly Normal outcome. Force it onto a 0/1 or a count and it can make *"nonsensical</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>predictions"*: Gerber and Green's linear model of purchase rates predicts rates above 100% at a low price and</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>below 0% at a high one, because nothing constrains outcomes to lie between 0% and 100%. <span class="co">[</span><span class="ot">@gerber_green</span><span class="co">]</span> (A</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>line on counts can likewise predict negative counts.) The GLM framework is the principled fix: it keeps</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>everything you know about linear regression (coefficients, a linear predictor, inference) and bends the output into the **valid range** for whatever outcome you have. It is the umbrella</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>that unifies half of <span class="co">[</span><span class="ot">Part III</span><span class="co">](index.qmd)</span>.</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="fu">## The three components</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>Murphy defines a GLM as a model whose output density is in the exponential family and whose mean is a linear</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>combination of the inputs passed through a possibly nonlinear function. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> That gives three parts</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>(the component names are the conventional labels, not Murphy's):</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Random component:** the **distribution of the outcome $Y$**, drawn from the **exponential family**</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>   (Gaussian, Binomial, Poisson, and more). This is what you change to match the data type.</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Systematic component:** the **linear predictor** $\eta = X\beta$, the familiar linear combination of</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>   coefficients and predictors. *This never changes.*</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Link function:** a function $g(\cdot)$ that **connects the mean of the outcome to the linear</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>   predictor**: $g(\mu) = X\beta$. This is the hinge between the two.</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="fu">## The link function does the work</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>The link is what keeps predictions sensible, and choosing it *is* choosing the model. Murphy's Table 9.1 lists</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>the canonical links for the three common cases: <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Model <span class="pp">|</span> Outcome <span class="pp">|</span> Link $g(\mu)$ <span class="pp">|</span> Keeps predictions… <span class="pp">|</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **OLS** | continuous | **identity** $\mu$ <span class="pp">|</span> (any real number) <span class="pp">|</span></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Logistic** | binary | **logit** $\ln\frac{\mu}{1-\mu}$ (log-odds) <span class="pp">|</span> in $<span class="co">[</span><span class="ot">0,1</span><span class="co">]</span>$ <span class="pp">|</span></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Poisson** | count | **log** $\ln\mu$ <span class="pp">|</span> positive <span class="pp">|</span></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>Why a link is *needed*: a raw linear predictor $X\beta$ ranges over all of $(-\infty,\infty)$, but a</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>probability must live in $<span class="co">[</span><span class="ot">0,1</span><span class="co">]</span>$ and a count must be non-negative. The link (and its inverse) **constrains**</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>the output so it can't escape its valid range: Murphy notes you may choose almost any invertible $g$, so</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>long as $g^{-1}$ has the appropriate range. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The logit squashes the line into an</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">S-curve</span><span class="co">](limited-dependent-variables.qmd)</span> between 0 and 1; the log link's inverse, $\exp(X\beta)$, keeps</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>counts positive. <span class="co">[</span><span class="ot">@wooldridge_intro</span><span class="co">]</span></span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-links</span></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "One linear predictor, three link functions. The horizontal axis is the linear predictor Xβ, which ranges over all real numbers. The IDENTITY link (OLS) passes it through unchanged. The LOGIT link's inverse squashes it into a probability in [0,1] (logistic). The LOG link's inverse, exp(Xβ), maps it to a positive count (Poisson). Same Xβ, three valid ranges: that is the whole idea of a GLM."</span></span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
 <span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>identity <span class="op">=</span> eta</span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>logistic <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> np.exp(<span class="op">-</span>eta))      <span class="co"># inverse logit -&gt; probability in [0,1]</span></span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>poisson  <span class="op">=</span> np.exp(eta)                 <span class="co"># inverse log   -&gt; positive count</span></span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="fl">9.4</span>, <span class="fl">3.4</span>))</span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, y, title, col, note <span class="kw">in</span> [</span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>    (axes[<span class="dv">0</span>], identity, <span class="st">"identity link (OLS)"</span>, <span class="st">"#161613"</span>, <span class="st">"any real value"</span>),</span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>    (axes[<span class="dv">1</span>], logistic, <span class="st">"logit link (logistic)"</span>, <span class="st">"#5e5e54"</span>, <span class="st">"constrained to [0, 1]"</span>),</span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>    (axes[<span class="dv">2</span>], poisson,  <span class="st">"log link (Poisson)"</span>,   <span class="st">"#8a8a7e"</span>, <span class="st">"constrained &gt; 0"</span>)]:</span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>    ax.plot(eta, y, color<span class="op">=</span>col, lw<span class="op">=</span><span class="fl">2.6</span>)</span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title, fontsize<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span>col, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="vs">r"linear predictor  </span><span class="dv">$</span><span class="vs">X</span><span class="dv">\b</span><span class="vs">eta</span><span class="dv">$</span><span class="vs">"</span>)</span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>    ax.text(<span class="fl">0.5</span>, <span class="fl">0.04</span>, note, transform<span class="op">=</span>ax.transAxes, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, style<span class="op">=</span><span class="st">"italic"</span>)</span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"predicted mean  $</span><span class="ch">\\</span><span class="st">mu$"</span>)</span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_ylim(<span class="op">-</span><span class="fl">0.05</span>, <span class="fl">1.05</span>)<span class="op">;</span> axes[<span class="dv">1</span>].axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#ccc"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)<span class="op">;</span> axes[<span class="dv">1</span>].axhline(<span class="dv">1</span>, color<span class="op">=</span><span class="st">"#ccc"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">2</span>].set_ylim(<span class="dv">0</span>, <span class="dv">20</span>)</span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a><span class="fu">## Estimation: maximum likelihood</span></span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>Because the link makes the model **nonlinear**, there's no <span class="co">[</span><span class="ot">closed-form OLS formula</span><span class="co">](simple-linear-regression.qmd)</span>.</span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>GLMs are fit by <span class="co">[</span><span class="ot">**maximum likelihood**</span><span class="co">](../02-inference/maximum-likelihood.qmd)</span> — find the $\beta$ that makes</span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>the observed data most probable under the chosen distribution. <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span> (Numerically, by iteratively</span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>reweighted least squares, but the principle is pure MLE.) This is why</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">logit/probit</span><span class="co">](limited-dependent-variables.qmd)</span>, <span class="co">[</span><span class="ot">Poisson</span><span class="co">](count-data-models.qmd)</span>, and</span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Cox survival</span><span class="co">](survival-analysis.qmd)</span> all share the same inferential machinery — they're all GLMs (or close</span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>cousins) fit by likelihood.</span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using OLS on a bounded outcome.** A linear probability model can predict below 0 or above 1; a line on</span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>  counts predicts negatives. Pick the link that fits the range. <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span></span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading GLM coefficients on the linear-predictor scale.** A logit coefficient is in log-odds, a Poisson</span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>  coefficient in log-counts; back-transform (the inverse link) before interpreting in real units.</span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span></span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting which distribution you assumed.** The random component encodes a variance assumption (e.g.</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>  Poisson's <span class="co">[</span><span class="ot">mean = variance</span><span class="co">](count-data-models.qmd)</span>); if it's wrong, the SEs are wrong even when the link is</span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>  right.</span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating GLM as a different beast from OLS.** It's the *same* linear predictor and MLE machinery; OLS is</span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>  just the identity-link, Gaussian special case.</span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**McNulty, *Explanatory Statistical Modeling in R*** — the GLM as the **unifying** family over OLS,</span>
-<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>  logistic, and Poisson; the **three components** (random/exponential-family response, systematic linear</span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>  predictor $\eta=X\beta$, **link function** $g(\mu)=X\beta$); the standard links (**identity/logit/log**) and</span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>  why a link is needed to avoid *"nonsensical predictions"* (probabilities &gt;1, negative counts); estimation by</span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>  **maximum likelihood** (no closed form).</span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wooldridge, *Introductory Econometrics*** / **Moffatt, *Experimetrics*** — the binary and count members of</span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>  the family and their likelihood-based fitting.</span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Generalises:** <span class="co">[</span><span class="ot">simple</span><span class="co">](simple-linear-regression.qmd)</span> &amp; <span class="co">[</span><span class="ot">multiple regression</span><span class="co">](multiple-regression.qmd)</span></span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>  (identity link) and <span class="co">[</span><span class="ot">logit/probit</span><span class="co">](limited-dependent-variables.qmd)</span> (logit link).</span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Specialises to:** <span class="co">[</span><span class="ot">count-data models</span><span class="co">](count-data-models.qmd)</span> (log link) and underlies</span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">survival/Cox</span><span class="co">](survival-analysis.qmd)</span>.</span>
-<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Runs on:** <span class="co">[</span><span class="ot">maximum likelihood</span><span class="co">](../02-inference/maximum-likelihood.qmd)</span> — the estimation engine for every</span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>  non-Gaussian member.</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>eta <span class="op">=</span> np.linspace(<span class="op">-</span><span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">300</span>)          <span class="co"># the linear predictor X*beta</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>identity <span class="op">=</span> eta</span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>logistic <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> np.exp(<span class="op">-</span>eta))      <span class="co"># inverse logit -&gt; probability in [0,1]</span></span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>poisson  <span class="op">=</span> np.exp(eta)                 <span class="co"># inverse log   -&gt; positive count</span></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="fl">9.4</span>, <span class="fl">3.4</span>))</span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, y, title, col, note <span class="kw">in</span> [</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>    (axes[<span class="dv">0</span>], identity, <span class="st">"identity link (OLS)"</span>, <span class="st">"#161613"</span>, <span class="st">"any real value"</span>),</span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>    (axes[<span class="dv">1</span>], logistic, <span class="st">"logit link (logistic)"</span>, <span class="st">"#5e5e54"</span>, <span class="st">"constrained to [0, 1]"</span>),</span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>    (axes[<span class="dv">2</span>], poisson,  <span class="st">"log link (Poisson)"</span>,   <span class="st">"#8a8a7e"</span>, <span class="st">"constrained &gt; 0"</span>)]:</span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>    ax.plot(eta, y, color<span class="op">=</span>col, lw<span class="op">=</span><span class="fl">2.6</span>)</span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title, fontsize<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span>col, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="vs">r"linear predictor  </span><span class="dv">$</span><span class="vs">X</span><span class="dv">\b</span><span class="vs">eta</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>    ax.text(<span class="fl">0.5</span>, <span class="fl">0.04</span>, note, transform<span class="op">=</span>ax.transAxes, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, style<span class="op">=</span><span class="st">"italic"</span>)</span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"predicted mean  $</span><span class="ch">\\</span><span class="st">mu$"</span>)</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_ylim(<span class="op">-</span><span class="fl">0.05</span>, <span class="fl">1.05</span>)<span class="op">;</span> axes[<span class="dv">1</span>].axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)<span class="op">;</span> axes[<span class="dv">1</span>].axhline(<span class="dv">1</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">2</span>].set_ylim(<span class="dv">0</span>, <span class="dv">20</span>)</span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a><span class="fu">## Estimation: maximum likelihood</span></span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>Because the link makes the model **nonlinear**, there's no <span class="co">[</span><span class="ot">closed-form OLS formula</span><span class="co">](simple-linear-regression.qmd)</span>.</span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>GLMs are fit by <span class="co">[</span><span class="ot">**maximum likelihood**</span><span class="co">](../02-inference/maximum-likelihood.qmd)</span>: find the $\beta$ that makes</span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>the observed data most probable under the chosen distribution. Murphy notes they can be fit with exactly the</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>same methods as logistic regression, whose MLE has no closed form. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> (Numerically, by iteratively</span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>reweighted least squares, but the principle is pure MLE.) <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> This is why</span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">logit/probit</span><span class="co">](limited-dependent-variables.qmd)</span>, <span class="co">[</span><span class="ot">Poisson</span><span class="co">](count-data-models.qmd)</span>, and</span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Cox survival</span><span class="co">](survival-analysis.qmd)</span> all share the same inferential machinery: they're all GLMs (or close</span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>cousins, in my reading) fit by likelihood.</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using OLS on a bounded outcome.** A linear probability model can predict below 0 or above 1; a line on</span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>  counts predicts negatives. Pick the link that fits the range. <span class="co">[</span><span class="ot">@wooldridge_intro; @gerber_green</span><span class="co">]</span></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading GLM coefficients on the linear-predictor scale.** A logit coefficient is in log-odds, a Poisson</span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>  coefficient in log-counts; back-transform (the inverse link) before interpreting in real units.</span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@mcnulty_rmodeling; @wooldridge_intro</span><span class="co">]</span></span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting which distribution you assumed.** The random component encodes a variance assumption (e.g.</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>  Poisson's <span class="co">[</span><span class="ot">mean = variance</span><span class="co">](count-data-models.qmd)</span>); if it's wrong, the SEs are wrong even when the link is</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>  right.</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating GLM as a different beast from OLS.** It's the *same* linear predictor and MLE machinery; OLS is</span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>  just the identity-link, Gaussian special case.</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*** (§9.3): the GLM definition (exponential-family</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>  output, linear predictor $\eta = w^\top x$, link $g$ with mean function $g^{-1}$); Table 9.1's canonical</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>  links (**identity/logit/log** for Gaussian, binomial, Poisson); any invertible link with the right range;</span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>  fitting with the same methods as logistic regression, including IRLS (§9.3.2, §8.3.4).</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Gerber &amp; Green, *Field Experiments*** (§11.4): the *"nonsensical predictions"* of a linear model of purchase</span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>  rates (above 100%, below 0%) and the log-odds transformation as a common constraint.</span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**McNulty, *Explanatory Statistical Modeling in R*** (workshop slides): logistic regression as a model</span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>  linear in the log-odds, fit with <span class="in">`glm()`</span>, and coefficients exponentiated into odds ratios.</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wooldridge, *Introductory Econometrics*** (Ch 17): fitted probabilities between 0 and 1 for logit and</span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>  probit; the exponential mean that keeps Poisson predictions positive.</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the three-costumes framing, the random/systematic component labels, the pitfalls on</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>  forgetting the distribution and treating GLM as separate from OLS, the Cox link, and the figure.</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Generalises:** <span class="co">[</span><span class="ot">simple</span><span class="co">](simple-linear-regression.qmd)</span> &amp; <span class="co">[</span><span class="ot">multiple regression</span><span class="co">](multiple-regression.qmd)</span></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>  (identity link) and <span class="co">[</span><span class="ot">logit/probit</span><span class="co">](limited-dependent-variables.qmd)</span> (logit link).</span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Specialises to:** <span class="co">[</span><span class="ot">count-data models</span><span class="co">](count-data-models.qmd)</span> (log link) and underlies</span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">survival/Cox</span><span class="co">](survival-analysis.qmd)</span>.</span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Runs on:** <span class="co">[</span><span class="ot">maximum likelihood</span><span class="co">](../02-inference/maximum-likelihood.qmd)</span>, the estimation engine for every</span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>  non-Gaussian member.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
