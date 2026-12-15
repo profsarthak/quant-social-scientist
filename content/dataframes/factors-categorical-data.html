@@ -128,7 +128,7 @@ div.csl-indent {
 
 
 <meta property="og:title" content="Factors: Categorical Data – The Quantitative Social Scientist">
-<meta property="og:description" content="Survey data is mostly categories — party, religion, response option. Factors give those categories an order you choose and a guard against typos, and they make plots tell the truth.">
+<meta property="og:description" content="Survey data is mostly categories: party, religion, response option. Factors give those categories an order you choose and a guard against typos, and they make plots tell the truth.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/dataframes/og.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
 <meta property="og:image:alt" content="The Quantitative Social Scientist — an intuition-first encyclopedia for quantitative social science">
@@ -2147,7 +2147,7 @@ div.csl-indent {
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../content/dataframes/index.html">Thinking in Dataframes (R)</a></li><li class="breadcrumb-item"><a href="../../content/dataframes/grammar-of-data-manipulation.html">Transform</a></li><li class="breadcrumb-item"><a href="../../content/dataframes/factors-categorical-data.html">Factors: Categorical Data</a></li></ol></nav>
 <div class="quarto-title">
 <div class="quarto-title-block"><div><h1 class="title">Factors: Categorical Data</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
-<p class="subtitle lead">Survey data is mostly categories — party, religion, response option. Factors give those categories an <em>order you choose</em> and a guard against typos, and they make plots tell the truth.</p>
+<p class="subtitle lead">Survey data is mostly categories: party, religion, response option. Factors give those categories an <em>order you choose</em> and a guard against typos, and they make plots tell the truth.</p>
 </div>
 
 
@@ -2165,24 +2165,25 @@ div.csl-indent {
 
 
 <div class="lead-kernel">
-<p>Social-science data is overwhelmingly <strong>categorical</strong>: party ID, religion, Likert responses, “Refused.” Stored as plain strings, categories sort alphabetically (so “Apr” comes before “Jan”) and silently absorb typos. A <strong>factor</strong> fixes both — it pins a variable to a <em>known set of levels</em> in an <em>order you control</em>. The <strong>forcats</strong> package then lets you reorder and recode those levels, which is most of what makes a categorical plot or table readable.</p>
+<p>Social-science data is overwhelmingly <strong>categorical</strong>: party ID, religion, Likert responses, “Refused.” Stored as plain strings, categories sort alphabetically (so “Apr” comes before “Jan”) and silently absorb typos. A <strong>factor</strong> fixes both: it pins a variable to a <em>known set of levels</em> in an <em>order you control</em>. The <strong>forcats</strong> package then lets you reorder and recode those levels, which is most of what makes a categorical plot or table readable.</p>
 </div>
 <section id="why-factors-exist" class="level2">
 <h2 class="anchored" data-anchor-id="why-factors-exist">Why factors exist</h2>
-<p>A <strong>factor</strong> is R’s structure for a variable with <em>“a fixed and known set of possible values.”</em> <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> Recording categories as raw strings has two failure modes the book names directly: strings <em>“don’t sort in a useful way”</em> (month names land alphabetically — Apr, Aug, Dec…), and there is <em>“no protection against typos”</em> — <code>"Jam"</code> for <code>"Jan"</code> slips through unnoticed. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> A factor solves both by declaring the <strong>levels</strong> up front.</p>
+<p>A <strong>factor</strong> is R’s structure for a variable with <em>“a fixed and known set of possible values.”</em> <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> Recording months as raw strings has two problems the book names directly: there’s <em>“nothing saving you from typos”</em> (<code>Jam</code> for <code>Jan</code> slips through), and a string vector <em>“doesn’t sort in a useful way”</em> (sorting Dec, Apr, Jan, Mar gives Apr, Dec, Jan, Mar). <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> A factor solves both by declaring the valid <strong>levels</strong> up front.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>month_levels <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Jan"</span>,<span class="st">"Feb"</span>,<span class="st">"Mar"</span>,<span class="st">"Apr"</span>,<span class="st">"May"</span>,<span class="st">"Jun"</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"Jul"</span>,<span class="st">"Aug"</span>,<span class="st">"Sep"</span>,<span class="st">"Oct"</span>,<span class="st">"Nov"</span>,<span class="st">"Dec"</span>)</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Dec"</span>,<span class="st">"Apr"</span>,<span class="st">"Jam"</span>,<span class="st">"Mar"</span>)</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">factor</span>(x, <span class="at">levels =</span> month_levels)</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] Dec  Apr  &lt;NA&gt; Mar      &lt;- "Jam" wasn't a valid level, so it became NA (the typo is caught)</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Levels: Jan Feb Mar ... Dec  &lt;- and they now sort in calendar order, not alphabetically</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><code>factor()</code> maps the data onto the declared <strong>levels</strong>; <strong>any value not in the set becomes <code>NA</code></strong> (so typos surface as missing rather than passing silently). <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> Omit the <code>levels</code> and R falls back to <strong>alphabetical order</strong> — rarely what you want. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(forcats)   <span class="co"># not part of the core tidyverse in the 1st edition</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>month_levels <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Jan"</span>,<span class="st">"Feb"</span>,<span class="st">"Mar"</span>,<span class="st">"Apr"</span>,<span class="st">"May"</span>,<span class="st">"Jun"</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"Jul"</span>,<span class="st">"Aug"</span>,<span class="st">"Sep"</span>,<span class="st">"Oct"</span>,<span class="st">"Nov"</span>,<span class="st">"Dec"</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Dec"</span>,<span class="st">"Apr"</span>,<span class="st">"Jam"</span>,<span class="st">"Mar"</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">factor</span>(x, <span class="at">levels =</span> month_levels)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] Dec  Apr  &lt;NA&gt; Mar      &lt;- "Jam" wasn't a valid level, so it became NA (the typo is caught)</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Levels: Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec  &lt;- and they sort in calendar order</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>factor()</code> maps the data onto the declared <strong>levels</strong>; <strong>any value not in the set becomes <code>NA</code></strong> (the book’s word is “silently”; if you want a warning instead, <code>readr::parse_factor()</code> reports the failure). <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> Omit the <code>levels</code> and they are taken from the data in <strong>alphabetical order</strong>, which for months is the problem you started with. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 </section>
 <section id="the-forcats-verbs" class="level2">
 <h2 class="anchored" data-anchor-id="the-forcats-verbs">The forcats verbs</h2>
-<p>The point of <strong>forcats</strong> (an anagram of <em>factors</em>) is to <strong>change the order or the values of levels</strong>, which is where most categorical-data work actually lives: <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>The <strong>forcats</strong> package (an anagram of <em>factors</em>) serves the two most common operations on factors, <strong>changing the order of the levels</strong> and <strong>changing their values</strong>. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -2197,7 +2198,7 @@ div.csl-indent {
 <tbody>
 <tr class="odd">
 <td><code>fct_reorder()</code></td>
-<td>reorder levels <strong>by another (numeric) variable</strong> — sort religions by mean TV hours to reveal the pattern</td>
+<td>reorder levels <strong>by another (numeric) variable</strong>: sort religions by mean TV hours to reveal the pattern</td>
 </tr>
 <tr class="even">
 <td><code>fct_relevel()</code></td>
@@ -2205,11 +2206,11 @@ div.csl-indent {
 </tr>
 <tr class="odd">
 <td><code>fct_infreq()</code> / <code>fct_rev()</code></td>
-<td>order by <strong>frequency</strong> (and reverse it) — the standard tidy-up for bar charts</td>
+<td>order by <strong>frequency</strong> (and reverse it); the simplest reordering, for bar plots</td>
 </tr>
 <tr class="even">
 <td><code>fct_recode()</code></td>
-<td>rename levels by hand for clearer, consistent labels</td>
+<td>rename levels by hand, for example to clarify terse, inconsistent labels for publication</td>
 </tr>
 <tr class="odd">
 <td><code>fct_collapse()</code></td>
@@ -2217,15 +2218,15 @@ div.csl-indent {
 </tr>
 <tr class="even">
 <td><code>fct_lump()</code></td>
-<td>automatically lump the smallest groups into <strong><code>"Other"</code></strong> to de-clutter a plot or table</td>
+<td>lump together the small groups into <strong><code>"Other"</code></strong> to make a plot or table simpler</td>
 </tr>
 </tbody>
 </table>
-<p>The highest-value one is <strong><code>fct_reorder()</code></strong>: a categorical axis sorted <em>by the value you’re plotting</em> turns a jumbled bar chart into an instantly readable ranking. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>The book’s first reordering tool is <strong><code>fct_reorder()</code></strong>. Its plot of mean TV hours by religion has no overall pattern until the axis is sorted <em>by the value being plotted</em>; then it is much easier to see that the “Don’t know” category watches much more TV. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> The caveat: reserve it for factors whose levels are arbitrarily ordered, not ones like reported income that already have a principled order. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Reorder 'relig' by the mean of tvhours so the chart reads top-to-bottom by magnitude</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>gss_cat <span class="sc">|&gt;</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(relig) <span class="sc">|&gt;</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">tvhours =</span> <span class="fu">mean</span>(tvhours, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>gss_cat <span class="sc">%&gt;%</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(relig) <span class="sc">%&gt;%</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">tvhours =</span> <span class="fu">mean</span>(tvhours, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">%&gt;%</span></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> tvhours, <span class="at">y =</span> <span class="fu">fct_reorder</span>(relig, tvhours))) <span class="sc">+</span></span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-note callout-titled" title="The gss_cat example">
@@ -2238,7 +2239,7 @@ div.csl-indent {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>The book uses the <strong>General Social Survey</strong> sample (<code>gss_cat</code>) — real survey data, with the real headaches: thousands of categories, and non-substantive levels like <strong>“Refused”</strong> and <strong>“No answer”</strong> that you must decide how to handle. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> This is exactly the categorical mess a quantitative social scientist faces, which is why factors are a survey-research staple, not a programming nicety.</p>
+<p>The book uses <code>gss_cat</code>, a sample from the <strong>General Social Survey</strong>, a long-running US survey run by NORC at the University of Chicago. The survey has thousands of questions; <code>gss_cat</code> keeps a handful (21,483 rows) chosen to show common factor challenges, including non-substantive levels like <strong>“No answer”</strong>, <strong>“Don’t know”</strong> and <strong>“Not applicable”</strong>. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> Deciding how to handle those is exactly the categorical mess a quantitative social scientist faces, which is why factors are a survey-research staple, not a programming nicety.</p>
 </div>
 </div>
 </section>
@@ -2255,10 +2256,10 @@ div.csl-indent {
 </div>
 <div class="callout-body-container callout-body">
 <ul>
-<li><p><strong>Letting categories sort alphabetically.</strong> Months, Likert scales, and income brackets have a <em>meaningful</em> order; declare it in the levels or your tables and plots mislead. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Not catching invalid levels.</strong> Values outside the declared set become <code>NA</code> — useful, but check, or a miscoded category vanishes silently. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Plotting unordered categories.</strong> A bar chart in alphabetical order hides the pattern; <code>fct_reorder()</code> / <code>fct_infreq()</code> make it visible. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Carrying dozens of tiny categories.</strong> They clutter and overfit visuals; <code>fct_lump()</code> into “Other” keeps the signal. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
+<li><p><strong>Letting categories sort alphabetically.</strong> Months, Likert scales, and income brackets have a <em>meaningful</em> order; declare it in the levels or your tables and plots mislead. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Not catching invalid levels.</strong> Values outside the declared set silently become <code>NA</code>. That is useful, but check (or use <code>parse_factor()</code>), or a miscoded category vanishes. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Plotting unordered categories.</strong> A plot in arbitrary level order can hide the pattern; <code>fct_reorder()</code> and <code>fct_infreq()</code> make it visible. But don’t reorder a factor that already has a principled order. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Carrying dozens of tiny categories, or collapsing too far.</strong> <code>fct_lump()</code> into “Other” simplifies a plot or table, but by default it lumped every religion except Protestant together, which the book calls probably overcollapsed; set <code>n</code>. And grouping categories that are truly different gives misleading results. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
 </ul>
 </div>
 </div>
@@ -2278,7 +2279,8 @@ div.csl-indent {
 <div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
-<li><strong>Wickham, Çetinkaya-Rundel &amp; Grolemund, <em>R for Data Science</em></strong> — <strong>factors</strong> for variables with a fixed known set of values; why strings fail (no useful sort, no typo protection); <code>factor()</code> and <strong>levels</strong> (invalid values → <code>NA</code>, default alphabetical order); the <strong>forcats</strong> verbs <code>fct_reorder</code>, <code>fct_relevel</code>, <code>fct_infreq</code>/<code>fct_rev</code>, <code>fct_recode</code>, <code>fct_collapse</code>, <code>fct_lump</code>; and the <strong><code>gss_cat</code></strong> (General Social Survey) examples with “Refused”/“No answer” levels.</li>
+<li><strong>Wickham &amp; Grolemund, <em>R for Data Science</em> (1st ed., 2017)</strong>, Ch 12 “Factors with forcats”: <strong>factors</strong> for variables with a fixed and known set of values; the month example and why strings fail (typos, no useful sort); <code>factor()</code> and <strong>levels</strong> (invalid values silently → <code>NA</code>, <code>parse_factor()</code> to warn, default alphabetical order); forcats as an anagram and not core tidyverse; the two operations (order, values); the verbs <code>fct_reorder</code> (with the principled-order caveat), <code>fct_relevel</code> (“Not applicable”), <code>fct_infreq</code>/<code>fct_rev</code>, <code>fct_recode</code>, <code>fct_collapse</code> (<code>rep</code>/<code>dem</code>/<code>ind</code>/<code>other</code>), <code>fct_lump</code> (default overcollapses; <code>n</code>); the care needed when grouping truly different categories; and the <strong><code>gss_cat</code></strong> (General Social Survey) examples.</li>
+<li><strong>My additions:</strong> the framing of social-science data as mostly categorical (party ID, Likert items, “Refused”); the combined <code>%&gt;%</code> sketch for the TV-hours plot (the book summarises to a <code>relig</code> table first); the survey-staple framing; the connections, including factor levels as regression dummies.</li>
 </ul>
 </div>
 </div>
@@ -2289,7 +2291,7 @@ div.csl-indent {
 <ul>
 <li><strong>Builds on:</strong> <a href="../../content/dataframes/strings-and-regular-expressions.html">strings &amp; regex</a> (clean the text, <em>then</em> make it a factor) and <a href="../../content/dataframes/tidy-data.html">tidy data</a>.</li>
 <li><strong>Leads to:</strong> <a href="../../content/dataframes/the-grammar-of-graphics.html">the grammar of graphics</a> (<code>fct_reorder</code> is how a categorical axis becomes a readable ranking) and <a href="../../content/03-regression/functional-form.html">regression</a> (factor levels become the <strong>dummy variables</strong> of a model).</li>
-<li><strong>Reappears in:</strong> all survey analysis — party, religion, education bands, Likert items are factors.</li>
+<li><strong>Reappears in:</strong> all survey analysis: party, religion, education bands, Likert items are factors.</li>
 </ul>
 
 
@@ -2299,8 +2301,8 @@ div.csl-indent {
 </section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a><div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
-<div id="ref-wickham_r4ds" class="csl-entry" role="listitem">
-Wickham, Hadley, Mine Çetinkaya-Rundel, and Garrett Grolemund. 2023. <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>. 2nd ed. O’Reilly Media. <a href="https://r4ds.hadley.nz/">https://r4ds.hadley.nz/</a>.
+<div id="ref-wickham_grolemund_r4ds_1e" class="csl-entry" role="listitem">
+Wickham, Hadley, and Garrett Grolemund. 2017. <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>. 1st ed. O’Reilly Media.
 </div>
 </div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -2773,109 +2775,125 @@ Wickham, Hadley, Mine Çetinkaya-Rundel, and Garrett Grolemund. 2023. <em>R for 
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Factors: Categorical Data"</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Survey data is mostly categories — party, religion, response option. Factors give those categories an *order you choose* and a guard against typos, and they make plots tell the truth."</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Survey data is mostly categories: party, religion, response option. Factors give those categories an *order you choose* and a guard against typos, and they make plots tell the truth."</span></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>::: {.lead-kernel}</span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>Social-science data is overwhelmingly **categorical**: party ID, religion, Likert responses, "Refused."</span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>Stored as plain strings, categories sort alphabetically (so "Apr" comes before "Jan") and silently absorb</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>typos. A **factor** fixes both — it pins a variable to a *known set of levels* in an *order you control*.</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>typos. A **factor** fixes both: it pins a variable to a *known set of levels* in an *order you control*.</span>
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>The **forcats** package then lets you reorder and recode those levels, which is most of what makes a</span>
 <span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>categorical plot or table readable.</span>
 <span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why factors exist</span></span>
 <span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>A **factor** is R's structure for a variable with *"a fixed and known set of possible values."* <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>Recording categories as raw strings has two failure modes the book names directly: strings *"don't sort in a</span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>useful way"* (month names land alphabetically — Apr, Aug, Dec…), and there is *"no protection against</span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>typos"* — <span class="in">`"Jam"`</span> for <span class="in">`"Jan"`</span> slips through unnoticed. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> A factor solves both by declaring the</span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>**levels** up front.</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>A **factor** is R's structure for a variable with *"a fixed and known set of possible values."* <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>Recording months as raw strings has two problems the book names directly: there's *"nothing saving you from</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>typos"* (<span class="in">`Jam`</span> for <span class="in">`Jan`</span> slips through), and a string vector *"doesn't sort in a useful way"* (sorting</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>Dec, Apr, Jan, Mar gives Apr, Dec, Jan, Mar). <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> A factor solves</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>both by declaring the valid **levels** up front.</span>
 <span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
 <span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>month_levels <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Jan"</span>,<span class="st">"Feb"</span>,<span class="st">"Mar"</span>,<span class="st">"Apr"</span>,<span class="st">"May"</span>,<span class="st">"Jun"</span>,</span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"Jul"</span>,<span class="st">"Aug"</span>,<span class="st">"Sep"</span>,<span class="st">"Oct"</span>,<span class="st">"Nov"</span>,<span class="st">"Dec"</span>)</span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Dec"</span>,<span class="st">"Apr"</span>,<span class="st">"Jam"</span>,<span class="st">"Mar"</span>)</span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="fu">factor</span>(x, <span class="at">levels =</span> month_levels)</span>
-<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] Dec  Apr  &lt;NA&gt; Mar      &lt;- "Jam" wasn't a valid level, so it became NA (the typo is caught)</span></span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Levels: Jan Feb Mar ... Dec  &lt;- and they now sort in calendar order, not alphabetically</span></span>
-<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="in">`factor()`</span> maps the data onto the declared **levels**; **any value not in the set becomes `NA`** (so typos</span>
-<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>surface as missing rather than passing silently). <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> Omit the <span class="in">`levels`</span> and R falls back to</span>
-<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>**alphabetical order** — rarely what you want. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a><span class="fu">## The forcats verbs</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(forcats)   <span class="co"># not part of the core tidyverse in the 1st edition</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>month_levels <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Jan"</span>,<span class="st">"Feb"</span>,<span class="st">"Mar"</span>,<span class="st">"Apr"</span>,<span class="st">"May"</span>,<span class="st">"Jun"</span>,</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"Jul"</span>,<span class="st">"Aug"</span>,<span class="st">"Sep"</span>,<span class="st">"Oct"</span>,<span class="st">"Nov"</span>,<span class="st">"Dec"</span>)</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Dec"</span>,<span class="st">"Apr"</span>,<span class="st">"Jam"</span>,<span class="st">"Mar"</span>)</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="fu">factor</span>(x, <span class="at">levels =</span> month_levels)</span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] Dec  Apr  &lt;NA&gt; Mar      &lt;- "Jam" wasn't a valid level, so it became NA (the typo is caught)</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Levels: Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec  &lt;- and they sort in calendar order</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a><span class="in">`factor()`</span> maps the data onto the declared **levels**; **any value not in the set becomes `NA`** (the book's word is</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>"silently"; if you want a warning instead, <span class="in">`readr::parse_factor()`</span> reports the failure). <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>Omit the <span class="in">`levels`</span> and they are taken from the data in **alphabetical order**, which for months is the</span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>problem you started with. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
 <span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>The point of **forcats** (an anagram of *factors*) is to **change the order or the values of levels**, which</span>
-<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>is where most categorical-data work actually lives: <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Verb <span class="pp">|</span> What it does <span class="pp">|</span></span>
-<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_reorder()`</span> <span class="pp">|</span> reorder levels **by another (numeric) variable** — sort religions by mean TV hours to reveal the pattern <span class="pp">|</span></span>
-<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_relevel()`</span> <span class="pp">|</span> hand-move specific levels to the front (keep a principled order, but pull <span class="in">`"Not applicable"`</span> first) <span class="pp">|</span></span>
-<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_infreq()`</span> / <span class="in">`fct_rev()`</span> <span class="pp">|</span> order by **frequency** (and reverse it) — the standard tidy-up for bar charts <span class="pp">|</span></span>
-<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_recode()`</span> <span class="pp">|</span> rename levels by hand for clearer, consistent labels <span class="pp">|</span></span>
-<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_collapse()`</span> <span class="pp">|</span> bundle **many** old levels into a few new ones (various party labels → <span class="in">`rep`</span>, <span class="in">`dem`</span>, <span class="in">`ind`</span>) <span class="pp">|</span></span>
-<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_lump()`</span> <span class="pp">|</span> automatically lump the smallest groups into **`"Other"`** to de-clutter a plot or table <span class="pp">|</span></span>
-<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>The highest-value one is **`fct_reorder()`**: a categorical axis sorted *by the value you're plotting* turns</span>
-<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a>a jumbled bar chart into an instantly readable ranking. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a><span class="co"># Reorder 'relig' by the mean of tvhours so the chart reads top-to-bottom by magnitude</span></span>
-<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>gss_cat <span class="sc">|&gt;</span></span>
-<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(relig) <span class="sc">|&gt;</span></span>
-<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">tvhours =</span> <span class="fu">mean</span>(tvhours, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> tvhours, <span class="at">y =</span> <span class="fu">fct_reorder</span>(relig, tvhours))) <span class="sc">+</span></span>
-<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>()</span>
-<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="The gss_cat example"}</span>
-<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>The book uses the **General Social Survey** sample (<span class="in">`gss_cat`</span>) — real survey data, with the real headaches:</span>
-<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>thousands of categories, and non-substantive levels like **"Refused"** and **"No answer"** that you must</span>
-<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>decide how to handle. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> This is exactly the categorical mess a quantitative social scientist</span>
-<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>faces, which is why factors are a survey-research staple, not a programming nicety.</span>
-<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Letting categories sort alphabetically.** Months, Likert scales, and income brackets have a *meaningful*</span>
-<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>  order; declare it in the levels or your tables and plots mislead. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a><span class="fu">## The forcats verbs</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>The **forcats** package (an anagram of *factors*) serves the two most common operations on factors,</span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>**changing the order of the levels** and **changing their values**. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Verb <span class="pp">|</span> What it does <span class="pp">|</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_reorder()`</span> <span class="pp">|</span> reorder levels **by another (numeric) variable**: sort religions by mean TV hours to reveal the pattern <span class="pp">|</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_relevel()`</span> <span class="pp">|</span> hand-move specific levels to the front (keep a principled order, but pull <span class="in">`"Not applicable"`</span> first) <span class="pp">|</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_infreq()`</span> / <span class="in">`fct_rev()`</span> <span class="pp">|</span> order by **frequency** (and reverse it); the simplest reordering, for bar plots <span class="pp">|</span></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_recode()`</span> <span class="pp">|</span> rename levels by hand, for example to clarify terse, inconsistent labels for publication <span class="pp">|</span></span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_collapse()`</span> <span class="pp">|</span> bundle **many** old levels into a few new ones (various party labels → <span class="in">`rep`</span>, <span class="in">`dem`</span>, <span class="in">`ind`</span>) <span class="pp">|</span></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`fct_lump()`</span> <span class="pp">|</span> lump together the small groups into **`"Other"`** to make a plot or table simpler <span class="pp">|</span></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>The book's first reordering tool is **`fct_reorder()`**. Its plot of mean TV hours by religion has no</span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>overall pattern until the axis is sorted *by the value being plotted*; then it is much easier to see that</span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>the "Don't know" category watches much more TV. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> The caveat: reserve it for</span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>factors whose levels are arbitrarily ordered, not ones like reported income that already have a principled</span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>order. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a><span class="co"># Reorder 'relig' by the mean of tvhours so the chart reads top-to-bottom by magnitude</span></span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>gss_cat <span class="sc">%&gt;%</span></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(relig) <span class="sc">%&gt;%</span></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">tvhours =</span> <span class="fu">mean</span>(tvhours, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> tvhours, <span class="at">y =</span> <span class="fu">fct_reorder</span>(relig, tvhours))) <span class="sc">+</span></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>()</span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="The gss_cat example"}</span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>The book uses <span class="in">`gss_cat`</span>, a sample from the **General Social Survey**, a long-running US survey run by NORC</span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>at the University of Chicago. The survey has thousands of questions; <span class="in">`gss_cat`</span> keeps a handful (21,483</span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>rows) chosen to show common factor challenges, including non-substantive levels like **"No answer"**,</span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>**"Don't know"** and **"Not applicable"**. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> Deciding how to handle those is</span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>exactly the categorical mess a quantitative social scientist</span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>faces, which is why factors are a survey-research staple, not a programming nicety.</span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Not catching invalid levels.** Values outside the declared set become <span class="in">`NA`</span> — useful, but check, or a</span>
-<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a>  miscoded category vanishes silently. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Plotting unordered categories.** A bar chart in alphabetical order hides the pattern; <span class="in">`fct_reorder()`</span> /</span>
-<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a>  <span class="in">`fct_infreq()`</span> make it visible. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Carrying dozens of tiny categories.** They clutter and overfit visuals; <span class="in">`fct_lump()`</span> into "Other" keeps</span>
-<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a>  the signal. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham, Çetinkaya-Rundel &amp; Grolemund, *R for Data Science*** — **factors** for variables with a fixed</span>
-<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a>  known set of values; why strings fail (no useful sort, no typo protection); <span class="in">`factor()`</span> and **levels**</span>
-<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a>  (invalid values → <span class="in">`NA`</span>, default alphabetical order); the **forcats** verbs <span class="in">`fct_reorder`</span>, <span class="in">`fct_relevel`</span>,</span>
-<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a>  <span class="in">`fct_infreq`</span>/<span class="in">`fct_rev`</span>, <span class="in">`fct_recode`</span>, <span class="in">`fct_collapse`</span>, <span class="in">`fct_lump`</span>; and the **`gss_cat`** (General Social</span>
-<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a>  Survey) examples with "Refused"/"No answer" levels.</span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Letting categories sort alphabetically.** Months, Likert scales, and income brackets have a *meaningful*</span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a>  order; declare it in the levels or your tables and plots mislead. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Not catching invalid levels.** Values outside the declared set silently become <span class="in">`NA`</span>. That is useful,</span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a>  but check (or use <span class="in">`parse_factor()`</span>), or a miscoded category vanishes. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Plotting unordered categories.** A plot in arbitrary level order can hide the pattern; <span class="in">`fct_reorder()`</span> and</span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a>  <span class="in">`fct_infreq()`</span> make it visible. But don't reorder a factor that already has a principled order.</span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Carrying dozens of tiny categories, or collapsing too far.** <span class="in">`fct_lump()`</span> into "Other" simplifies a</span>
+<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a>  plot or table, but by default it lumped every religion except Protestant together, which the book calls</span>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a>  probably overcollapsed; set <span class="in">`n`</span>. And grouping categories that are truly different gives misleading</span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a>  results. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
 <span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">strings &amp; regex</span><span class="co">](strings-and-regular-expressions.qmd)</span> (clean the text, *then* make it a</span>
-<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a>  factor) and <span class="co">[</span><span class="ot">tidy data</span><span class="co">](tidy-data.qmd)</span>.</span>
-<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">the grammar of graphics</span><span class="co">](the-grammar-of-graphics.qmd)</span> (<span class="in">`fct_reorder`</span> is how a categorical</span>
-<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a>  axis becomes a readable ranking) and <span class="co">[</span><span class="ot">regression</span><span class="co">](../03-regression/functional-form.qmd)</span> (factor levels</span>
-<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a>  become the **dummy variables** of a model).</span>
-<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reappears in:** all survey analysis — party, religion, education bands, Likert items are factors.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham &amp; Grolemund, *R for Data Science* (1st ed., 2017)**, Ch 12 "Factors with forcats": **factors**</span>
+<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a>  for variables with a fixed and known set of values; the month example and why strings fail (typos, no</span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a>  useful sort); <span class="in">`factor()`</span> and **levels** (invalid values silently → <span class="in">`NA`</span>, <span class="in">`parse_factor()`</span> to warn, default</span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a>  alphabetical order); forcats as an anagram and not core tidyverse; the two operations (order, values); the</span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a>  verbs <span class="in">`fct_reorder`</span> (with the principled-order caveat), <span class="in">`fct_relevel`</span> ("Not applicable"),</span>
+<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a>  <span class="in">`fct_infreq`</span>/<span class="in">`fct_rev`</span>, <span class="in">`fct_recode`</span>, <span class="in">`fct_collapse`</span> (<span class="in">`rep`</span>/<span class="in">`dem`</span>/<span class="in">`ind`</span>/<span class="in">`other`</span>), <span class="in">`fct_lump`</span> (default</span>
+<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a>  overcollapses; <span class="in">`n`</span>); the care needed when grouping truly different categories; and the **`gss_cat`**</span>
+<span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a>  (General Social Survey) examples.</span>
+<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the framing of social-science data as mostly categorical (party ID, Likert items,</span>
+<span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a>  "Refused"); the combined <span class="in">`%&gt;%`</span> sketch for the TV-hours plot (the book summarises to a <span class="in">`relig`</span> table first);</span>
+<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a>  the survey-staple framing; the connections, including factor levels as regression dummies.</span>
+<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">strings &amp; regex</span><span class="co">](strings-and-regular-expressions.qmd)</span> (clean the text, *then* make it a</span>
+<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a>  factor) and <span class="co">[</span><span class="ot">tidy data</span><span class="co">](tidy-data.qmd)</span>.</span>
+<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">the grammar of graphics</span><span class="co">](the-grammar-of-graphics.qmd)</span> (<span class="in">`fct_reorder`</span> is how a categorical</span>
+<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a>  axis becomes a readable ranking) and <span class="co">[</span><span class="ot">regression</span><span class="co">](../03-regression/functional-form.qmd)</span> (factor levels</span>
+<span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a>  become the **dummy variables** of a model).</span>
+<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reappears in:** all survey analysis: party, religion, education bands, Likert items are factors.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

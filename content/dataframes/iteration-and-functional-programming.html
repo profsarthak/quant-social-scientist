@@ -128,7 +128,7 @@ div.csl-indent {
 
 
 <meta property="og:title" content="Iteration &amp; Functional Programming – The Quantitative Social Scientist">
-<meta property="og:description" content="Doing the same thing to many columns, files, or groups — without copy-paste and without the bookkeeping of a for-loop. The map family and across().">
+<meta property="og:description" content="Doing the same thing to many columns, files, or groups, without copy-paste and without the bookkeeping of a for-loop. The for loop, the map family, and across().">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/dataframes/og.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
 <meta property="og:image:alt" content="The Quantitative Social Scientist — an intuition-first encyclopedia for quantitative social science">
@@ -2134,7 +2134,7 @@ div.csl-indent {
    
   <ul>
   <li><a href="#why-it-matters" id="toc-why-it-matters" class="nav-link active" data-scroll-target="#why-it-matters">Why it matters</a></li>
-  <li><a href="#across-the-same-thing-to-many-columns" id="toc-across-the-same-thing-to-many-columns" class="nav-link" data-scroll-target="#across-the-same-thing-to-many-columns"><code>across()</code>: the same thing to many columns</a></li>
+  <li><a href="#the-for-loop-output-sequence-body" id="toc-the-for-loop-output-sequence-body" class="nav-link" data-scroll-target="#the-for-loop-output-sequence-body">The for loop: output, sequence, body</a></li>
   <li><a href="#the-purrr-map-family" id="toc-the-purrr-map-family" class="nav-link" data-scroll-target="#the-purrr-map-family">The purrr <code>map()</code> family</a></li>
   <li><a href="#why-functional-iteration-beats-loops" id="toc-why-functional-iteration-beats-loops" class="nav-link" data-scroll-target="#why-functional-iteration-beats-loops">Why functional iteration beats loops</a></li>
   <li><a href="#common-pitfalls" id="toc-common-pitfalls" class="nav-link" data-scroll-target="#common-pitfalls">Common pitfalls</a></li>
@@ -2149,7 +2149,7 @@ div.csl-indent {
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../content/dataframes/index.html">Thinking in Dataframes (R)</a></li><li class="breadcrumb-item"><a href="../../content/dataframes/writing-functions.html">Program</a></li><li class="breadcrumb-item"><a href="../../content/dataframes/iteration-and-functional-programming.html">Iteration &amp; Functional Programming</a></li></ol></nav>
 <div class="quarto-title">
 <div class="quarto-title-block"><div><h1 class="title">Iteration &amp; Functional Programming</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
-<p class="subtitle lead">Doing the same thing to many columns, files, or groups — without copy-paste and without the bookkeeping of a for-loop. The map family and across().</p>
+<p class="subtitle lead">Doing the same thing to many columns, files, or groups, without copy-paste and without the bookkeeping of a for-loop. The for loop, the map family, and across().</p>
 </div>
 
 
@@ -2167,26 +2167,44 @@ div.csl-indent {
 
 
 <div class="lead-kernel">
-<p>The companion to <a href="../../content/dataframes/writing-functions.html">writing functions</a> is <strong>iteration</strong>: applying that function to <em>many</em> inputs — every column, every file, every group. The tidyverse’s answer is <strong>functional</strong>: <code>across()</code> to do the same thing to many columns, and the <strong>purrr <code>map()</code></strong> family to apply a function to each element of a list and get a <em>typed</em> result back. The win over a for-loop is readability — you say <em>what</em> to do, not <em>how</em> to store the results.</p>
+<p>The companion to <a href="../../content/dataframes/writing-functions.html">writing functions</a> is <strong>iteration</strong>: applying that function to <em>many</em> inputs, such as every column or every file. R offers two routes: the <strong>for loop</strong>, which makes every step explicit, and the <strong>functional</strong> route, the <strong>purrr <code>map()</code></strong> family, which applies a function to each element of a list or vector and gives you a <em>typed</em> result back. The win over a for-loop is clarity: you say <em>what</em> to do, not <em>how</em> to store the results.</p>
 </div>
 <section id="why-it-matters" class="level2">
 <h2 class="anchored" data-anchor-id="why-it-matters">Why it matters</h2>
-<p>Iteration <em>“reduces duplication when you need to perform the same operation on multiple inputs.”</em> <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> It’s the difference between thirty near-identical pasted lines (one per column) and a single expression that can’t drift out of sync. Combined with <a href="../../content/dataframes/writing-functions.html">functions</a>, it’s how an analysis stays short, correct, and reproducible as it scales.</p>
+<p>Iteration <em>“helps you when you need to do the same thing to multiple inputs: repeating the same operation on different columns, or on different datasets.”</em> <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> The book’s rule of thumb is to never copy and paste more than twice, because less duplication makes the intent easier to see, changes happen in one place, and there are fewer bugs. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> It’s the difference between thirty near-identical pasted lines (one per column) and a single expression that can’t drift out of sync. Combined with <a href="../../content/dataframes/writing-functions.html">functions</a>, it’s how an analysis stays short, correct, and reproducible as it scales.</p>
 </section>
-<section id="across-the-same-thing-to-many-columns" class="level2">
-<h2 class="anchored" data-anchor-id="across-the-same-thing-to-many-columns"><code>across()</code>: the same thing to many columns</h2>
-<p>Inside a <a href="../../content/dataframes/grammar-of-data-manipulation.html"><code>mutate()</code> or <code>summarize()</code></a>, <strong><code>across()</code></strong> applies a function to <strong>many columns at once</strong> — <em>“do the same thing to many columns.”</em> <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> It replaces the older <code>mutate_each()</code>/<code>summarize_each()</code> precursors.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Summarise the mean of EVERY numeric column, missing values removed — one line, any width</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>df <span class="sc">|&gt;</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="fu">across</span>(<span class="fu">where</span>(is.numeric), \(x) <span class="fu">mean</span>(x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)))</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Rescale several named columns with our own function, in place</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>df <span class="sc">|&gt;</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(height, weight, age), rescale01))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="the-for-loop-output-sequence-body" class="level2">
+<h2 class="anchored" data-anchor-id="the-for-loop-output-sequence-body">The for loop: output, sequence, body</h2>
+<p>Every for loop has three components: an <strong>output</strong> allocated <em>before</em> the loop starts (growing a vector with <code>c()</code> at each step is very slow), a <strong>sequence</strong> such as <code>seq_along(df)</code> (a safe version of <code>1:length(df)</code> that does the right thing for a zero-length vector), and a <strong>body</strong> that does the work. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>output <span class="ot">&lt;-</span> <span class="fu">vector</span>(<span class="st">"double"</span>, <span class="fu">ncol</span>(df))  <span class="co"># 1. output</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(df)) {            <span class="co"># 2. sequence</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  output[[i]] <span class="ot">&lt;-</span> <span class="fu">median</span>(df[[i]])      <span class="co"># 3. body</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The same pattern modifies a data frame in place, one column at a time, for example to rescale every column with a <code>rescale01()</code> function. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(df)) {</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  df[[i]] <span class="ot">&lt;-</span> <span class="fu">rescale01</span>(df[[i]])</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-style-default callout-note callout-titled" title="Newer dplyr: across()">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Newer dplyr: across()
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Current dplyr (1.0 and later) adds <strong><code>across()</code></strong> to apply a function to many columns inside a <a href="../../content/dataframes/grammar-of-data-manipulation.html"><code>mutate()</code> or <code>summarize()</code></a>. It is not in the 1st edition of <em>R for Data Science</em>; this note and the code are my addition.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>df <span class="sc">%&gt;%</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="fu">across</span>(<span class="fu">where</span>(is.numeric), <span class="sc">~</span> <span class="fu">mean</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>df <span class="sc">%&gt;%</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(height, weight, age), rescale01))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
 </section>
 <section id="the-purrr-map-family" class="level2">
 <h2 class="anchored" data-anchor-id="the-purrr-map-family">The purrr <code>map()</code> family</h2>
-<p><strong><code>map()</code></strong> applies a function to <strong>each element</strong> of a vector or list and returns a result — the functional replacement for a for-loop. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> Its variants differ only in the <strong>type they return</strong>, which keeps your output predictable: <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>Looping over a vector, doing something to each element and saving the results is so common that purrr provides a family of functions to do it for you, one for each type of output. Each takes a vector, applies a function to each piece, and returns a new vector of the same length (and with the same names) as the input; the suffix determines the type: <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -2200,31 +2218,36 @@ div.csl-indent {
 <td>a <strong>list</strong></td>
 </tr>
 <tr class="even">
-<td><code>map_dbl()</code></td>
-<td>a <strong>double</strong> vector</td>
+<td><code>map_lgl()</code></td>
+<td>a <strong>logical</strong> vector</td>
 </tr>
 <tr class="odd">
 <td><code>map_int()</code></td>
 <td>an <strong>integer</strong> vector</td>
 </tr>
 <tr class="even">
+<td><code>map_dbl()</code></td>
+<td>a <strong>double</strong> vector</td>
+</tr>
+<tr class="odd">
 <td><code>map_chr()</code></td>
 <td>a <strong>character</strong> vector</td>
 </tr>
 </tbody>
 </table>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">map_dbl</span>(mtcars, mean)          <span class="co"># mean of each column -&gt; a named numeric vector</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>A canonical use is <a href="../../content/dataframes/importing-data.html">reading many files</a>: store the paths in a vector and <code>map(paths, read_csv)</code> to apply <code>read_csv()</code> to each, then bind. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="st">"data/"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.csv$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>data  <span class="ot">&lt;-</span> <span class="fu">map</span>(files, read_csv) <span class="sc">|&gt;</span> <span class="fu">list_rbind</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">map_dbl</span>(df, mean)            <span class="co"># mean of each column -&gt; a named numeric vector</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>df <span class="sc">%&gt;%</span> <span class="fu">map_dbl</span>(median)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>A canonical use is <a href="../../content/dataframes/importing-data.html">reading many files</a>: store the paths in a vector and apply <code>read_csv()</code> to each, then combine the pieces in one step with <code>dplyr::bind_rows()</code>. The book sets this as a for-loop exercise <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span>; the <code>map()</code> version below is mine.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">dir</span>(<span class="st">"data/"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.csv$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>data  <span class="ot">&lt;-</span> files <span class="sc">%&gt;%</span> <span class="fu">map</span>(read_csv) <span class="sc">%&gt;%</span> <span class="fu">bind_rows</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="why-functional-iteration-beats-loops" class="level2">
 <h2 class="anchored" data-anchor-id="why-functional-iteration-beats-loops">Why functional iteration beats loops</h2>
-<p>For-loops are explicit but <strong>verbose</strong>: they demand <em>“bookkeeping code”</em> — pre-allocating the output vector, tracking the index — that must be <strong>duplicated for every loop.</strong> <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> <code>map()</code> hides that machinery, with three consequences the book highlights: <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>For-loops are explicit but <strong>verbose</strong>: they <em>“require quite a bit of bookkeeping code that is duplicated for every for loop.”</em> <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> <code>map()</code> hides that machinery. In my summary, the book’s case for it comes to three things: <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 <ul>
-<li><strong>Readability</strong> — map functions focus on the <em>operation</em>; loops focus on the <em>mechanics</em> of storing results.</li>
-<li><strong>Composability</strong> — they break a list-manipulation problem into independent <em>“bite-sized pieces”</em> that chain with the <a href="../../content/dataframes/grammar-of-data-manipulation.html">pipe</a>.</li>
-<li><strong>Predictable output</strong> — the <code>_dbl</code>/<code>_chr</code>/<code>_int</code> suffix guarantees the return type, so a wrong-typed result fails loudly instead of silently.</li>
+<li><strong>Readability.</strong> With a map function the focus is on the <em>operation</em> being performed, not the bookkeeping needed to loop over every element and store the output.</li>
+<li><strong>Composability.</strong> purrr lets you break a list-manipulation problem into <em>“bite-sized pieces”</em> that you compose together with the <a href="../../content/dataframes/grammar-of-data-manipulation.html">pipe</a>.</li>
+<li><strong>Predictable output.</strong> The <code>_dbl</code>/<code>_chr</code>/<code>_int</code> suffix fixes the return type, unlike base <code>sapply()</code>, where in a function <em>“you never know what sort of output you’ll get.”</em></li>
 </ul>
 <div class="callout callout-style-default callout-note callout-titled" title="Functional, not anti-loop">
 <div class="callout-header d-flex align-content-center">
@@ -2236,7 +2259,7 @@ div.csl-indent {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>The point isn’t that loops are forbidden — it’s that the <strong>repetitive bookkeeping</strong> a loop forces you to re-write is exactly the part that hides bugs. A <code>map()</code> says “this operation, over these inputs” and lets the package handle the rest. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>The book is explicit that you <em>“should never feel bad about using a for loop instead of a map function,”</em> and that the chief benefit of <code>map()</code> is clarity, not speed. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> In my reading the point is that the <strong>repetitive bookkeeping</strong> a loop forces you to rewrite is where bugs hide. A <code>map()</code> names the operation and the inputs, and lets the package handle the rest.</p>
 </div>
 </div>
 </section>
@@ -2253,10 +2276,10 @@ div.csl-indent {
 </div>
 <div class="callout-body-container callout-body">
 <ul>
-<li><p><strong>Pasting a block once per column.</strong> That’s the iteration trigger; use <code>across()</code> so a change happens once. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Using <code>map()</code> when you want a vector.</strong> <code>map()</code> returns a <em>list</em>; reach for <code>map_dbl</code>/<code>map_chr</code>/<code>map_int</code> to get a typed vector. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Re-deriving for-loop bookkeeping.</strong> Pre-allocation and indexing are error-prone and repetitive; a functional hides them. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Silent type drift.</strong> A loop building a result can quietly change type; the typed <code>map_*</code> variants catch it. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
+<li><p><strong>Pasting a block once per column.</strong> That’s the iteration trigger; use a loop or <code>map()</code> (or, in newer dplyr, <code>across()</code>) so a change happens once. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Using <code>map()</code> when you want a vector.</strong> <code>map()</code> returns a <em>list</em>; reach for <code>map_dbl</code>/<code>map_chr</code>/<code>map_int</code> to get a typed vector. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Growing the output inside a loop.</strong> Without preallocation, R copies all the data at every step (quadratic behaviour); save results in a list and combine once at the end. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Unpredictable output types.</strong> Base <code>sapply()</code> simplifies its output in ways you can’t predict; the typed <code>map_*</code> variants fix the type. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
 </ul>
 </div>
 </div>
@@ -2264,7 +2287,7 @@ div.csl-indent {
 <section id="from-the-sources" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="from-the-sources">From the sources</h2>
 <div class="callout callout-style-default callout-note callout-titled" title="Who says what">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -2273,10 +2296,11 @@ div.csl-indent {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
-<li><strong>Wickham, Çetinkaya-Rundel &amp; Grolemund, <em>R for Data Science</em></strong> — <strong>iteration</strong> to reduce duplication; <strong><code>across()</code></strong> (“do the same thing to many columns”) inside <code>mutate</code>/<code>summarize</code>; the <strong>purrr <code>map()</code></strong> family (<code>map</code> → list, <strong><code>map_dbl</code>/<code>map_int</code>/<code>map_chr</code></strong> → typed vectors) applying a function to each element; reading <strong>many files</strong> with <code>map(paths, read_csv)</code>; and why functional iteration beats for-loops (loops need duplicated <strong>“bookkeeping code”</strong>; maps are more <strong>readable</strong>, composable, and type-safe).</li>
+<li><strong>Wickham &amp; Grolemund, <em>R for Data Science</em> (1st ed., 2017)</strong>, Ch 17 “Iteration with purrr”: iteration to do the same thing to multiple inputs; the three benefits of reducing duplication and the rule of never copying and pasting more than twice; the for loop’s output, sequence and body (<code>vector()</code> preallocation, <code>seq_along()</code>), modifying an existing object, and the quadratic cost of growing output; for loops versus functionals and the duplicated <strong>“bookkeeping code”</strong>; the <strong><code>map()</code></strong> family (<code>map</code>, <code>map_lgl</code>, <code>map_int</code>, <code>map_dbl</code>, <code>map_chr</code>); focus on the operation, “bite-sized pieces” composed with the pipe, and <code>sapply()</code>’s unpredictable output; “never feel bad” about a for loop, clarity not speed; the exercise of reading a directory of CSVs and combining with <code>bind_rows()</code>.</li>
+<li><strong>My additions:</strong> <code>across()</code> and its code (newer dplyr, not in the 1st edition); the <code>map()</code> one-liner for many files; the thirty-pasted-lines illustration; the reading that bookkeeping is where bugs hide.</li>
 </ul>
 </div>
 </div>
@@ -2285,9 +2309,9 @@ div.csl-indent {
 <section id="connections" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="connections">Connections</h2>
 <ul>
-<li><strong>Builds on:</strong> <a href="../../content/dataframes/writing-functions.html">writing functions</a> (you iterate a <em>function</em>) and <a href="../../content/dataframes/grammar-of-data-manipulation.html">the grammar of manipulation</a> (<code>across()</code> lives inside the verbs).</li>
-<li><strong>Pairs with:</strong> <a href="../../content/dataframes/importing-data.html">importing data</a> (read a whole folder with <code>map</code>) and <a href="../../content/dataframes/beyond-flat-files.html">beyond flat files</a> (process many pages/tables).</li>
-<li><strong>Enables:</strong> reproducible pipelines — the same operation over every input, expressed once — and <a href="../../content/dataframes/models-as-exploration.html#sec-many-models">many models at once</a>: <code>map()</code> over a nested data frame fits one model per group.</li>
+<li><strong>Builds on:</strong> <a href="../../content/dataframes/writing-functions.html">writing functions</a> (you iterate a <em>function</em>) and <a href="../../content/dataframes/grammar-of-data-manipulation.html">the grammar of manipulation</a> (the verbs that <code>across()</code> works inside).</li>
+<li><strong>Pairs with:</strong> <a href="../../content/dataframes/importing-data.html">importing data</a> (read a whole folder with <code>map</code>) and <a href="../../content/dataframes/beyond-flat-files.html">beyond flat files</a> (process many pages or tables).</li>
+<li><strong>Enables:</strong> reproducible pipelines (the same operation over every input, expressed once) and <a href="../../content/dataframes/models-as-exploration.html#sec-many-models">many models at once</a>: <code>map()</code> over a nested data frame fits one model per group.</li>
 </ul>
 
 
@@ -2297,8 +2321,8 @@ div.csl-indent {
 </section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a><div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
-<div id="ref-wickham_r4ds" class="csl-entry" role="listitem">
-Wickham, Hadley, Mine Çetinkaya-Rundel, and Garrett Grolemund. 2023. <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>. 2nd ed. O’Reilly Media. <a href="https://r4ds.hadley.nz/">https://r4ds.hadley.nz/</a>.
+<div id="ref-wickham_grolemund_r4ds_1e" class="csl-entry" role="listitem">
+Wickham, Hadley, and Garrett Grolemund. 2017. <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>. 1st ed. O’Reilly Media.
 </div>
 </div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -2769,123 +2793,156 @@ Wickham, Hadley, Mine Çetinkaya-Rundel, and Garrett Grolemund. 2023. <em>R for 
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Iteration &amp; Functional Programming"</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Doing the same thing to many columns, files, or groups — without copy-paste and without the bookkeeping of a for-loop. The map family and across()."</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>::: {.lead-kernel}</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>The companion to <span class="co">[</span><span class="ot">writing functions</span><span class="co">](writing-functions.qmd)</span> is **iteration**: applying that function to *many*</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>inputs — every column, every file, every group. The tidyverse's answer is **functional**: <span class="in">`across()`</span> to do</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>the same thing to many columns, and the **purrr `map()`** family to apply a function to each element of a</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>list and get a *typed* result back. The win over a for-loop is readability — you say *what* to do, not *how*</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>to store the results.</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why it matters</span></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>Iteration *"reduces duplication when you need to perform the same operation on multiple inputs."*</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> It's the difference between thirty near-identical pasted lines (one per column) and a single</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>expression that can't drift out of sync. Combined with <span class="co">[</span><span class="ot">functions</span><span class="co">](writing-functions.qmd)</span>, it's how an</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>analysis stays short, correct, and reproducible as it scales.</span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="fu">## `across()`: the same thing to many columns</span></span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>Inside a <span class="co">[</span><span class="ot">`mutate()` or `summarize()`</span><span class="co">](grammar-of-data-manipulation.qmd)</span>, **`across()`** applies a function to</span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>**many columns at once** — *"do the same thing to many columns."* <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> It replaces the older</span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="in">`mutate_each()`</span>/<span class="in">`summarize_each()`</span> precursors.</span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="co"># Summarise the mean of EVERY numeric column, missing values removed — one line, any width</span></span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>df <span class="sc">|&gt;</span></span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="fu">across</span>(<span class="fu">where</span>(is.numeric), \(x) <span class="fu">mean</span>(x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)))</span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a><span class="co"># Rescale several named columns with our own function, in place</span></span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>df <span class="sc">|&gt;</span></span>
-<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(height, weight, age), rescale01))</span>
-<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a><span class="fu">## The purrr `map()` family</span></span>
-<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>**`map()`** applies a function to **each element** of a vector or list and returns a result — the functional</span>
-<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>replacement for a for-loop. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> Its variants differ only in the **type they return**, which keeps</span>
-<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>your output predictable: <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Function <span class="pp">|</span> Returns <span class="pp">|</span></span>
-<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`map()`</span> <span class="pp">|</span> a **list** <span class="pp">|</span></span>
-<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`map_dbl()`</span> <span class="pp">|</span> a **double** vector <span class="pp">|</span></span>
-<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`map_int()`</span> <span class="pp">|</span> an **integer** vector <span class="pp">|</span></span>
-<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`map_chr()`</span> <span class="pp">|</span> a **character** vector <span class="pp">|</span></span>
-<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a><span class="fu">map_dbl</span>(mtcars, mean)          <span class="co"># mean of each column -&gt; a named numeric vector</span></span>
-<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>A canonical use is <span class="co">[</span><span class="ot">reading many files</span><span class="co">](importing-data.qmd)</span>: store the paths in a vector and `map(paths,</span>
-<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>read_csv)<span class="in">` to apply `</span>read_csv()` to each, then bind. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="st">"data/"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.csv$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a>data  <span class="ot">&lt;-</span> <span class="fu">map</span>(files, read_csv) <span class="sc">|&gt;</span> <span class="fu">list_rbind</span>()</span>
-<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why functional iteration beats loops</span></span>
-<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a>For-loops are explicit but **verbose**: they demand *"bookkeeping code"* — pre-allocating the output vector,</span>
-<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>tracking the index — that must be **duplicated for every loop.** <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> <span class="in">`map()`</span> hides that machinery,</span>
-<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>with three consequences the book highlights: <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Readability** — map functions focus on the *operation*; loops focus on the *mechanics* of storing</span>
-<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>  results.</span>
-<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Composability** — they break a list-manipulation problem into independent *"bite-sized pieces"* that</span>
-<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>  chain with the <span class="co">[</span><span class="ot">pipe</span><span class="co">](grammar-of-data-manipulation.qmd)</span>.</span>
-<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Predictable output** — the <span class="in">`_dbl`</span>/<span class="in">`_chr`</span>/<span class="in">`_int`</span> suffix guarantees the return type, so a wrong-typed result</span>
-<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>  fails loudly instead of silently.</span>
-<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="Functional, not anti-loop"}</span>
-<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a>The point isn't that loops are forbidden — it's that the **repetitive bookkeeping** a loop forces you to</span>
-<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a>re-write is exactly the part that hides bugs. A <span class="in">`map()`</span> says "this operation, over these inputs" and lets the</span>
-<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>package handle the rest. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pasting a block once per column.** That's the iteration trigger; use <span class="in">`across()`</span> so a change happens once.</span>
-<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using `map()` when you want a vector.** <span class="in">`map()`</span> returns a *list*; reach for <span class="in">`map_dbl`</span>/<span class="in">`map_chr`</span>/<span class="in">`map_int`</span></span>
-<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>  to get a typed vector. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Re-deriving for-loop bookkeeping.** Pre-allocation and indexing are error-prone and repetitive; a</span>
-<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a>  functional hides them. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Silent type drift.** A loop building a result can quietly change type; the typed <span class="in">`map_*`</span> variants catch</span>
-<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a>  it. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham, Çetinkaya-Rundel &amp; Grolemund, *R for Data Science*** — **iteration** to reduce duplication;</span>
-<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>  **`across()`** ("do the same thing to many columns") inside `mutate`/`summarize`; the **purrr `map()`**</span>
-<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a>  family (<span class="in">`map`</span> → list, **`map_dbl`/`map_int`/`map_chr`** → typed vectors) applying a function to each</span>
-<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a>  element; reading **many files** with <span class="in">`map(paths, read_csv)`</span>; and why functional iteration beats for-loops</span>
-<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a>  (loops need duplicated **"bookkeeping code"**; maps are more **readable**, composable, and type-safe).</span>
-<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">writing functions</span><span class="co">](writing-functions.qmd)</span> (you iterate a *function*) and</span>
-<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">the grammar of manipulation</span><span class="co">](grammar-of-data-manipulation.qmd)</span> (<span class="in">`across()`</span> lives inside the verbs).</span>
-<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pairs with:** <span class="co">[</span><span class="ot">importing data</span><span class="co">](importing-data.qmd)</span> (read a whole folder with <span class="in">`map`</span>) and</span>
-<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">beyond flat files</span><span class="co">](beyond-flat-files.qmd)</span> (process many pages/tables).</span>
-<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Enables:** reproducible pipelines — the same operation over every input, expressed once — and</span>
-<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">many models at once</span><span class="co">](models-as-exploration.qmd#sec-many-models)</span>: <span class="in">`map()`</span> over a nested data frame fits one</span>
-<span id="cb4-117"><a href="#cb4-117" aria-hidden="true" tabindex="-1"></a>  model per group.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Iteration &amp; Functional Programming"</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Doing the same thing to many columns, files, or groups, without copy-paste and without the bookkeeping of a for-loop. The for loop, the map family, and across()."</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>::: {.lead-kernel}</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>The companion to <span class="co">[</span><span class="ot">writing functions</span><span class="co">](writing-functions.qmd)</span> is **iteration**: applying that function to *many*</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>inputs, such as every column or every file. R offers two routes: the **for loop**, which makes every step</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>explicit, and the **functional** route, the **purrr `map()`** family, which applies a function to each</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>element of a list or vector and gives you a *typed* result back. The win over a for-loop is clarity: you say</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>*what* to do, not *how* to store the results.</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why it matters</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>Iteration *"helps you when you need to do the same thing to multiple inputs: repeating the same operation on</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>different columns, or on different datasets."* <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> The book's rule of thumb is to</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>never copy and paste more than twice, because less duplication makes the intent easier to see, changes happen</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>in one place, and there are fewer bugs. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> It's the difference between thirty</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>near-identical pasted lines (one per column) and a single expression that can't drift out of sync. Combined</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>with <span class="co">[</span><span class="ot">functions</span><span class="co">](writing-functions.qmd)</span>, it's how an analysis stays short, correct, and reproducible as it</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>scales.</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a><span class="fu">## The for loop: output, sequence, body</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>Every for loop has three components: an **output** allocated *before* the loop starts (growing a vector with</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a><span class="in">`c()`</span> at each step is very slow), a **sequence** such as <span class="in">`seq_along(df)`</span> (a safe version of</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a><span class="in">`1:length(df)`</span> that does the right thing for a zero-length vector), and a **body** that does the work.</span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>output <span class="ot">&lt;-</span> <span class="fu">vector</span>(<span class="st">"double"</span>, <span class="fu">ncol</span>(df))  <span class="co"># 1. output</span></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(df)) {            <span class="co"># 2. sequence</span></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>  output[[i]] <span class="ot">&lt;-</span> <span class="fu">median</span>(df[[i]])      <span class="co"># 3. body</span></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a>The same pattern modifies a data frame in place, one column at a time, for example to rescale every column</span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>with a <span class="in">`rescale01()`</span> function. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(df)) {</span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>  df[[i]] <span class="ot">&lt;-</span> <span class="fu">rescale01</span>(df[[i]])</span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="Newer dplyr: across()"}</span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a>Current dplyr (1.0 and later) adds **`across()`** to apply a function to many columns inside a</span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">`mutate()` or `summarize()`</span><span class="co">](grammar-of-data-manipulation.qmd)</span>. It is not in the 1st edition of *R for Data</span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a>Science*; this note and the code are my addition.</span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a>df <span class="sc">%&gt;%</span></span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="fu">across</span>(<span class="fu">where</span>(is.numeric), <span class="sc">~</span> <span class="fu">mean</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)))</span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a>df <span class="sc">%&gt;%</span></span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(height, weight, age), rescale01))</span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-60"><a href="#cb6-60" aria-hidden="true" tabindex="-1"></a><span class="fu">## The purrr `map()` family</span></span>
+<span id="cb6-61"><a href="#cb6-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-62"><a href="#cb6-62" aria-hidden="true" tabindex="-1"></a>Looping over a vector, doing something to each element and saving the results is so common that purrr</span>
+<span id="cb6-63"><a href="#cb6-63" aria-hidden="true" tabindex="-1"></a>provides a family of functions to do it for you, one for each type of output. Each takes a vector, applies a</span>
+<span id="cb6-64"><a href="#cb6-64" aria-hidden="true" tabindex="-1"></a>function to each piece, and returns a new vector of the same length (and with the same names) as the input;</span>
+<span id="cb6-65"><a href="#cb6-65" aria-hidden="true" tabindex="-1"></a>the suffix determines the type: <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-66"><a href="#cb6-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-67"><a href="#cb6-67" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Function <span class="pp">|</span> Returns <span class="pp">|</span></span>
+<span id="cb6-68"><a href="#cb6-68" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb6-69"><a href="#cb6-69" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`map()`</span> <span class="pp">|</span> a **list** <span class="pp">|</span></span>
+<span id="cb6-70"><a href="#cb6-70" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`map_lgl()`</span> <span class="pp">|</span> a **logical** vector <span class="pp">|</span></span>
+<span id="cb6-71"><a href="#cb6-71" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`map_int()`</span> <span class="pp">|</span> an **integer** vector <span class="pp">|</span></span>
+<span id="cb6-72"><a href="#cb6-72" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`map_dbl()`</span> <span class="pp">|</span> a **double** vector <span class="pp">|</span></span>
+<span id="cb6-73"><a href="#cb6-73" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`map_chr()`</span> <span class="pp">|</span> a **character** vector <span class="pp">|</span></span>
+<span id="cb6-74"><a href="#cb6-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-75"><a href="#cb6-75" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb6-76"><a href="#cb6-76" aria-hidden="true" tabindex="-1"></a><span class="fu">map_dbl</span>(df, mean)            <span class="co"># mean of each column -&gt; a named numeric vector</span></span>
+<span id="cb6-77"><a href="#cb6-77" aria-hidden="true" tabindex="-1"></a>df <span class="sc">%&gt;%</span> <span class="fu">map_dbl</span>(median)</span>
+<span id="cb6-78"><a href="#cb6-78" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-79"><a href="#cb6-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-80"><a href="#cb6-80" aria-hidden="true" tabindex="-1"></a>A canonical use is <span class="co">[</span><span class="ot">reading many files</span><span class="co">](importing-data.qmd)</span>: store the paths in a vector and apply</span>
+<span id="cb6-81"><a href="#cb6-81" aria-hidden="true" tabindex="-1"></a><span class="in">`read_csv()`</span> to each, then combine the pieces in one step with <span class="in">`dplyr::bind_rows()`</span>. The book sets this as a</span>
+<span id="cb6-82"><a href="#cb6-82" aria-hidden="true" tabindex="-1"></a>for-loop exercise <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>; the <span class="in">`map()`</span> version below is mine.</span>
+<span id="cb6-83"><a href="#cb6-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-84"><a href="#cb6-84" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb6-85"><a href="#cb6-85" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">dir</span>(<span class="st">"data/"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.csv$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-86"><a href="#cb6-86" aria-hidden="true" tabindex="-1"></a>data  <span class="ot">&lt;-</span> files <span class="sc">%&gt;%</span> <span class="fu">map</span>(read_csv) <span class="sc">%&gt;%</span> <span class="fu">bind_rows</span>()</span>
+<span id="cb6-87"><a href="#cb6-87" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-88"><a href="#cb6-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-89"><a href="#cb6-89" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why functional iteration beats loops</span></span>
+<span id="cb6-90"><a href="#cb6-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-91"><a href="#cb6-91" aria-hidden="true" tabindex="-1"></a>For-loops are explicit but **verbose**: they *"require quite a bit of bookkeeping code that is duplicated for</span>
+<span id="cb6-92"><a href="#cb6-92" aria-hidden="true" tabindex="-1"></a>every for loop."* <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> <span class="in">`map()`</span> hides that machinery. In my summary, the book's case</span>
+<span id="cb6-93"><a href="#cb6-93" aria-hidden="true" tabindex="-1"></a>for it comes to three things: <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-94"><a href="#cb6-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-95"><a href="#cb6-95" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Readability.** With a map function the focus is on the *operation* being performed, not the bookkeeping</span>
+<span id="cb6-96"><a href="#cb6-96" aria-hidden="true" tabindex="-1"></a>  needed to loop over every element and store the output.</span>
+<span id="cb6-97"><a href="#cb6-97" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Composability.** purrr lets you break a list-manipulation problem into *"bite-sized pieces"* that you</span>
+<span id="cb6-98"><a href="#cb6-98" aria-hidden="true" tabindex="-1"></a>  compose together with the <span class="co">[</span><span class="ot">pipe</span><span class="co">](grammar-of-data-manipulation.qmd)</span>.</span>
+<span id="cb6-99"><a href="#cb6-99" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Predictable output.** The <span class="in">`_dbl`</span>/<span class="in">`_chr`</span>/<span class="in">`_int`</span> suffix fixes the return type, unlike base <span class="in">`sapply()`</span>,</span>
+<span id="cb6-100"><a href="#cb6-100" aria-hidden="true" tabindex="-1"></a>  where in a function *"you never know what sort of output you'll get."*</span>
+<span id="cb6-101"><a href="#cb6-101" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-102"><a href="#cb6-102" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="Functional, not anti-loop"}</span>
+<span id="cb6-103"><a href="#cb6-103" aria-hidden="true" tabindex="-1"></a>The book is explicit that you *"should never feel bad about using a for loop instead of a map function,"*</span>
+<span id="cb6-104"><a href="#cb6-104" aria-hidden="true" tabindex="-1"></a>and that the chief benefit of <span class="in">`map()`</span> is clarity, not speed. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> In my reading the</span>
+<span id="cb6-105"><a href="#cb6-105" aria-hidden="true" tabindex="-1"></a>point is that the **repetitive bookkeeping** a loop forces you to rewrite is where bugs hide. A <span class="in">`map()`</span> names</span>
+<span id="cb6-106"><a href="#cb6-106" aria-hidden="true" tabindex="-1"></a>the operation and the inputs, and lets the package handle the rest.</span>
+<span id="cb6-107"><a href="#cb6-107" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb6-108"><a href="#cb6-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-109"><a href="#cb6-109" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb6-110"><a href="#cb6-110" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-111"><a href="#cb6-111" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb6-112"><a href="#cb6-112" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-113"><a href="#cb6-113" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pasting a block once per column.** That's the iteration trigger; use a loop or <span class="in">`map()`</span> (or, in newer</span>
+<span id="cb6-114"><a href="#cb6-114" aria-hidden="true" tabindex="-1"></a>  dplyr, <span class="in">`across()`</span>) so a change happens once. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-115"><a href="#cb6-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-116"><a href="#cb6-116" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using `map()` when you want a vector.** <span class="in">`map()`</span> returns a *list*; reach for <span class="in">`map_dbl`</span>/<span class="in">`map_chr`</span>/<span class="in">`map_int`</span></span>
+<span id="cb6-117"><a href="#cb6-117" aria-hidden="true" tabindex="-1"></a>  to get a typed vector. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-118"><a href="#cb6-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-119"><a href="#cb6-119" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Growing the output inside a loop.** Without preallocation, R copies all the data at every step</span>
+<span id="cb6-120"><a href="#cb6-120" aria-hidden="true" tabindex="-1"></a>  (quadratic behaviour); save results in a list and combine once at the end. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-121"><a href="#cb6-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-122"><a href="#cb6-122" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Unpredictable output types.** Base <span class="in">`sapply()`</span> simplifies its output in ways you can't predict; the typed</span>
+<span id="cb6-123"><a href="#cb6-123" aria-hidden="true" tabindex="-1"></a>  <span class="in">`map_*`</span> variants fix the type. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-124"><a href="#cb6-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-125"><a href="#cb6-125" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb6-126"><a href="#cb6-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-127"><a href="#cb6-127" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb6-128"><a href="#cb6-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-129"><a href="#cb6-129" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb6-130"><a href="#cb6-130" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham &amp; Grolemund, *R for Data Science* (1st ed., 2017)**, Ch 17 "Iteration with purrr": iteration</span>
+<span id="cb6-131"><a href="#cb6-131" aria-hidden="true" tabindex="-1"></a>  to do the same thing to multiple inputs; the three benefits of reducing duplication and the rule of never</span>
+<span id="cb6-132"><a href="#cb6-132" aria-hidden="true" tabindex="-1"></a>  copying and pasting more than twice; the for loop's output, sequence and body (<span class="in">`vector()`</span></span>
+<span id="cb6-133"><a href="#cb6-133" aria-hidden="true" tabindex="-1"></a>  preallocation, <span class="in">`seq_along()`</span>), modifying an existing object, and the quadratic cost of growing output;</span>
+<span id="cb6-134"><a href="#cb6-134" aria-hidden="true" tabindex="-1"></a>  for loops versus functionals and the duplicated **"bookkeeping code"**; the **`map()`** family (<span class="in">`map`</span>,</span>
+<span id="cb6-135"><a href="#cb6-135" aria-hidden="true" tabindex="-1"></a>  <span class="in">`map_lgl`</span>, <span class="in">`map_int`</span>, <span class="in">`map_dbl`</span>, <span class="in">`map_chr`</span>); focus on the operation, "bite-sized pieces" composed with the</span>
+<span id="cb6-136"><a href="#cb6-136" aria-hidden="true" tabindex="-1"></a>  pipe, and <span class="in">`sapply()`</span>'s unpredictable output; "never feel bad" about a for loop, clarity not speed; the</span>
+<span id="cb6-137"><a href="#cb6-137" aria-hidden="true" tabindex="-1"></a>  exercise of reading a directory of CSVs and combining with <span class="in">`bind_rows()`</span>.</span>
+<span id="cb6-138"><a href="#cb6-138" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** <span class="in">`across()`</span> and its code (newer dplyr, not in the 1st edition); the <span class="in">`map()`</span> one-liner for</span>
+<span id="cb6-139"><a href="#cb6-139" aria-hidden="true" tabindex="-1"></a>  many files; the thirty-pasted-lines illustration; the reading that bookkeeping is where bugs hide.</span>
+<span id="cb6-140"><a href="#cb6-140" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb6-141"><a href="#cb6-141" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-142"><a href="#cb6-142" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb6-143"><a href="#cb6-143" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-144"><a href="#cb6-144" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">writing functions</span><span class="co">](writing-functions.qmd)</span> (you iterate a *function*) and</span>
+<span id="cb6-145"><a href="#cb6-145" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">the grammar of manipulation</span><span class="co">](grammar-of-data-manipulation.qmd)</span> (the verbs that <span class="in">`across()`</span> works inside).</span>
+<span id="cb6-146"><a href="#cb6-146" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pairs with:** <span class="co">[</span><span class="ot">importing data</span><span class="co">](importing-data.qmd)</span> (read a whole folder with <span class="in">`map`</span>) and</span>
+<span id="cb6-147"><a href="#cb6-147" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">beyond flat files</span><span class="co">](beyond-flat-files.qmd)</span> (process many pages or tables).</span>
+<span id="cb6-148"><a href="#cb6-148" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Enables:** reproducible pipelines (the same operation over every input, expressed once) and</span>
+<span id="cb6-149"><a href="#cb6-149" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">many models at once</span><span class="co">](models-as-exploration.qmd#sec-many-models)</span>: <span class="in">`map()`</span> over a nested data frame fits one</span>
+<span id="cb6-150"><a href="#cb6-150" aria-hidden="true" tabindex="-1"></a>  model per group.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

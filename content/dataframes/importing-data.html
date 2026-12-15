@@ -2168,22 +2168,28 @@ div.csl-indent {
 
 
 <div class="lead-kernel">
-<p>Nothing happens until the data is <em>in</em> R — <em>“if you can’t get your data into R, you can’t do data science on it!”</em> <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> Import is <em>“routine and boring”</em> 80% of the time and <em>“weird and frustrating”</em> the other 20%, and that 20% is where analyses silently go wrong: a column guessed as text, a decimal comma mistaken for a thousands separator. This entry is the <strong>readr</strong> toolkit for reading flat files <em>correctly</em>, and the one habit — pinning column types — that makes import reproducible.</p>
+<p>Nothing happens until the data is <em>in</em> R: <em>“If you can’t get your data into R, you can’t do data science on it!”</em> <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> The book says data ingest and tidying are <em>“routine and boring”</em> 80% of the time and <em>“weird and frustrating”</em> the other 20%, and in my experience that 20% is where analyses silently go wrong: a column guessed as text, a decimal comma mistaken for a thousands separator. This entry is the <strong>readr</strong> toolkit for reading flat files <em>correctly</em>, and the one habit (pinning column types) that makes import reproducible.</p>
 </div>
 <section id="why-it-matters" class="level2">
 <h2 class="anchored" data-anchor-id="why-it-matters">Why it matters</h2>
-<p>Import is the first station of the <a href="../../content/dataframes/the-data-science-workflow.html">workflow</a> and a real technical hurdle to clear before the creative work begins. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> Getting it wrong corrupts everything downstream; the goal is to read the file <em>once, correctly, reproducibly.</em></p>
+<p>Import is the first station of the <a href="../../content/dataframes/the-data-science-workflow.html">workflow</a>: you take data stored in a file, database or web API and load it into a data frame in R. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> Getting it wrong corrupts everything downstream; my goal is to read the file <em>once, correctly, reproducibly.</em></p>
 </section>
 <section id="readr-and-the-tibble" class="level2">
 <h2 class="anchored" data-anchor-id="readr-and-the-tibble">readr and the tibble</h2>
-<p>The <strong>readr</strong> package gives a consistent family for turning flat files into data frames: <strong><code>read_csv()</code></strong> (comma-delimited), <strong><code>read_csv2()</code></strong> (semicolon-delimited — common where the comma is the decimal mark), <strong><code>read_tsv()</code></strong> (tab-delimited). <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> They produce a <strong>tibble</strong> — a <em>“slightly tweaked data frame that works better in the tidyverse,”</em> with a refined print method showing the first 10 rows and each column’s type (<code>&lt;dbl&gt;</code>, <code>&lt;int&gt;</code>, <code>&lt;chr&gt;</code>) under its name. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>The <strong>readr</strong> package gives a consistent family for turning flat files into data frames: <strong><code>read_csv()</code></strong> (comma-delimited), <strong><code>read_csv2()</code></strong> (semicolon-separated, common in countries where the comma is the decimal mark), <strong><code>read_tsv()</code></strong> (tab-delimited) and <code>read_delim()</code> (any delimiter). <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> They produce a <strong>tibble</strong>, which the book describes as <em>“data frames, but slightly tweaked to work better in the tidyverse,”</em> with a refined print method showing only the first 10 rows and the columns that fit on screen, and each column’s type (<code>&lt;dbl&gt;</code>, <code>&lt;int&gt;</code>, <code>&lt;chr&gt;</code>) under its name. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>students <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">"students.csv"</span>)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Rows: 6 Columns: 5</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; ── Column specification ──────────────</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; chr (3): name, favourite.food, mealPlan</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; dbl (2): id, age          &lt;- readr GUESSED these types</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>By default the <strong>first line supplies the column names</strong>; tweak with <code>skip = n</code> (drop leading metadata) or <code>comment = "#"</code> (drop comment lines). With no header, <code>col_names = FALSE</code> auto-names <code>X1…Xn</code>, or pass a character vector to set them. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>heights <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">"data/heights.csv"</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Parsed with column specification:</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; cols(</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   earn = col_double(),</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   height = col_double(),</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   sex = col_character(),</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   ed = col_integer(),</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   age = col_integer(),</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   race = col_character()</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; )</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co"># &lt;- readr GUESSED these types</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>By default the <strong>first line supplies the column names</strong>; tweak with <code>skip = n</code> (drop leading metadata) or <code>comment = "#"</code> (drop comment lines). With no header, <code>col_names = FALSE</code> auto-names <code>X1…Xn</code>, or pass a character vector to set them. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 <div class="callout callout-style-default callout-warning callout-titled" title="Never trust the type-guesser blindly">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -2194,7 +2200,7 @@ div.csl-indent {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>readr <strong>guesses</strong> each column’s type from the <strong>first 1000 rows.</strong> <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> That heuristic <em>fails</em> when the early rows are unrepresentative — all integers at the top, doubles later; blanks before the real values. The fix the authors insist on for reproducible code: <strong>always supply <code>col_types</code></strong> explicitly with helpers like <code>col_double()</code>, <code>col_date()</code>, <code>col_factor()</code>. When parsing does fail, <strong><code>problems()</code></strong> returns a tibble pinpointing exactly which cells and why. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>readr <strong>guesses</strong> each column’s type from the <strong>first 1000 rows.</strong> <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> That heuristic <em>fails</em> when the early rows are unrepresentative: a column of doubles that holds only integers in the first 1000 rows, or a column whose first 1000 rows are all <code>NA</code> (guessed as character). The book’s advice for reproducible code: <em>“I highly recommend always supplying col_types,”</em> using the <code>col_*()</code> counterparts of the parsers, such as <code>col_double()</code>, <code>col_date()</code>, <code>col_factor()</code>. When parsing does fail, <strong><code>problems()</code></strong> returns a tibble of the failures to explore. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 </div>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">read_csv</span>(<span class="st">"data.csv"</span>, <span class="at">col_types =</span> <span class="fu">cols</span>(</span>
@@ -2205,17 +2211,17 @@ div.csl-indent {
 </section>
 <section id="readr-vs-base-rs-read.csv" class="level2">
 <h2 class="anchored" data-anchor-id="readr-vs-base-rs-read.csv">readr vs base R’s <code>read.csv</code></h2>
-<p>The readr functions are <em>“~10× faster,”</em> show a progress bar on big files, and avoid base R’s frustrations — they <strong>don’t</strong> silently convert strings to factors and <strong>don’t</strong> mangle column names. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> Prefer them.</p>
+<p>The readr functions are typically much faster (about 10×) than base R’s, show a progress bar on long jobs, and avoid base R’s frustrations: they <strong>don’t</strong> convert character vectors to factors, use row names or munge column names. They are also more reproducible, because base R functions inherit some behaviour from your operating system. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> Prefer them.</p>
 </section>
 <section id="writing-data-back" class="level2">
 <h2 class="anchored" data-anchor-id="writing-data-back">Writing data back</h2>
-<p><strong><code>write_csv()</code></strong> / <strong><code>write_tsv()</code></strong> save to disk — but CSV is plain text and <strong>loses type metadata</strong>, so a factor or date round-trips as a string. To preserve types <em>exactly</em>, <strong><code>write_rds()</code></strong> uses R’s binary format. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p><strong><code>write_csv()</code></strong> and <strong><code>write_tsv()</code></strong> save to disk, but CSV <strong>loses type information</strong>: in the book’s example a date column comes back as character when the file is read in again. To keep types, <strong><code>write_rds()</code></strong> stores the data in R’s custom binary format, RDS. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 </section>
 <section id="many-files-at-once" class="level2">
 <h2 class="anchored" data-anchor-id="many-files-at-once">Many files at once</h2>
-<p>To read a folder of CSVs into one tibble, collect the paths into a vector and apply <code>read_csv()</code> to each with a <strong><code>map()</code></strong> (or a for loop), then bind the results — the natural job for <a href="../../content/dataframes/iteration-and-functional-programming.html">iteration</a>. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="st">"data/"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.csv$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>all   <span class="ot">&lt;-</span> <span class="fu">map</span>(files, read_csv) <span class="sc">|&gt;</span> <span class="fu">list_rbind</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>To read a folder of CSVs into one tibble, collect the paths into a vector with <code>dir()</code> and read each with <code>read_csv()</code>, then combine them in one step with <code>dplyr::bind_rows()</code>, the natural job for <a href="../../content/dataframes/iteration-and-functional-programming.html">iteration</a>. The book sets this as a for-loop exercise <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span>; the <code>map()</code> version below is mine.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">dir</span>(<span class="st">"data/"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.csv$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>all   <span class="ot">&lt;-</span> files <span class="sc">%&gt;%</span> <span class="fu">map</span>(read_csv) <span class="sc">%&gt;%</span> <span class="fu">bind_rows</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="common-pitfalls" class="level2">
 <h2 class="anchored" data-anchor-id="common-pitfalls">Common pitfalls</h2>
@@ -2230,10 +2236,10 @@ div.csl-indent {
 </div>
 <div class="callout-body-container callout-body">
 <ul>
-<li><p><strong>Accepting guessed column types.</strong> The 1000-row heuristic misreads unrepresentative headers; pin <code>col_types</code> for anything you’ll rerun. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Wrong delimiter / decimal mark.</strong> European CSVs use <code>;</code> and decimal commas — <code>read_csv2()</code>, not <code>read_csv()</code>. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Round-tripping types through CSV.</strong> Factors and dates degrade to text; use <code>write_rds()</code> to keep them. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Reaching for base <code>read.csv</code>.</strong> Slower, factor-coercing, name-munging; <code>read_csv()</code> avoids all three. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
+<li><p><strong>Accepting guessed column types.</strong> The 1000-row heuristic misreads unrepresentative early rows; pin <code>col_types</code> for anything you’ll rerun. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Wrong delimiter or decimal mark.</strong> Files from countries where the comma is the decimal mark are often semicolon-separated: use <code>read_csv2()</code>, not <code>read_csv()</code>, or set <code>locale(decimal_mark = ",")</code>. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Round-tripping types through CSV.</strong> Column types are lost; use <code>write_rds()</code> to keep them. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Reaching for base <code>read.csv</code>.</strong> Slower, factor-coercing, name-munging; <code>read_csv()</code> avoids all three. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
 </ul>
 </div>
 </div>
@@ -2253,7 +2259,8 @@ div.csl-indent {
 <div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
-<li><strong>Wickham, Çetinkaya-Rundel &amp; Grolemund, <em>R for Data Science</em></strong> — import as the essential first step (“if you can’t get your data into R…”); <strong>readr</strong> (<code>read_csv</code>/<code>read_csv2</code>/<code>read_tsv</code>), the <strong>tibble</strong> and its print method; header handling (<code>skip</code>, <code>comment</code>, <code>col_names</code>); <strong>type guessing from the first 1000 rows</strong> and the rule to <strong>set <code>col_types</code></strong> (with <code>problems()</code> to diagnose); <strong><code>read_csv</code> vs <code>read.csv</code></strong> (≈10× faster, no factor coercion / name munging); <strong><code>write_csv</code></strong> vs <strong><code>write_rds</code></strong> (type preservation); and reading <strong>many files</strong> with <code>map()</code>.</li>
+<li><strong>Wickham &amp; Grolemund, <em>R for Data Science</em> (1st ed., 2017)</strong>, Ch 8 “Data Import with readr”: the readr family (<code>read_csv</code>/<code>read_csv2</code>/<code>read_tsv</code>/<code>read_delim</code>) and the printed column specification; header handling (<code>skip</code>, <code>comment</code>, <code>col_names</code>); <strong>type guessing from the first 1000 rows</strong>, its two failure cases, and the advice to always supply <code>col_types</code> (with <code>problems()</code> to diagnose); <strong>readr vs <code>read.csv</code></strong> (about 10× faster, no factor coercion, row names or name munging, more reproducible); <code>write_csv</code> loses types, <code>write_rds</code> keeps them. Preface: import as the first step (“If you can’t get your data into R…”), and ingest and tidying as 80% routine, 20% frustrating. Ch 3: tibbles as slightly tweaked data frames; Ch 7: the tibble print method. Ch 17 exercise: reading a directory of CSVs with a for loop, <code>bind_rows()</code> to combine.</li>
+<li><strong>My additions:</strong> the claim that the frustrating 20% is where analyses silently go wrong; the <code>map()</code> one-liner for many files; the example <code>col_types</code> spec.</li>
 </ul>
 </div>
 </div>
@@ -2273,8 +2280,8 @@ div.csl-indent {
 </section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a><div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
-<div id="ref-wickham_r4ds" class="csl-entry" role="listitem">
-Wickham, Hadley, Mine Çetinkaya-Rundel, and Garrett Grolemund. 2023. <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>. 2nd ed. O’Reilly Media. <a href="https://r4ds.hadley.nz/">https://r4ds.hadley.nz/</a>.
+<div id="ref-wickham_grolemund_r4ds_1e" class="csl-entry" role="listitem">
+Wickham, Hadley, and Garrett Grolemund. 2017. <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>. 1st ed. O’Reilly Media.
 </div>
 </div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -2751,115 +2758,132 @@ Wickham, Hadley, Mine Çetinkaya-Rundel, and Garrett Grolemund. 2023. <em>R for 
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>::: {.lead-kernel}</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>Nothing happens until the data is *in* R — *"if you can't get your data into R, you can't do data science on</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>it!"* <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> Import is *"routine and boring"* 80% of the time and *"weird and frustrating"* the</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>other 20%, and that 20% is where analyses silently go wrong: a column guessed as text, a decimal comma</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>mistaken for a thousands separator. This entry is the **readr** toolkit for reading flat files *correctly*,</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>and the one habit — pinning column types — that makes import reproducible.</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why it matters</span></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>Import is the first station of the <span class="co">[</span><span class="ot">workflow</span><span class="co">](the-data-science-workflow.qmd)</span> and a real technical hurdle to</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>clear before the creative work begins. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> Getting it wrong corrupts everything downstream; the</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>goal is to read the file *once, correctly, reproducibly.*</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="fu">## readr and the tibble</span></span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>The **readr** package gives a consistent family for turning flat files into data frames: **`read_csv()`**</span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>(comma-delimited), **`read_csv2()`** (semicolon-delimited — common where the comma is the decimal mark),</span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>**`read_tsv()`** (tab-delimited). [@wickham_r4ds] They produce a **tibble** — a *"slightly tweaked data</span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>frame that works better in the tidyverse,"* with a refined print method showing the first 10 rows and each</span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>column's type (<span class="in">`&lt;dbl&gt;`</span>, <span class="in">`&lt;int&gt;`</span>, <span class="in">`&lt;chr&gt;`</span>) under its name. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>students <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">"students.csv"</span>)</span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Rows: 6 Columns: 5</span></span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; ── Column specification ──────────────</span></span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; chr (3): name, favourite.food, mealPlan</span></span>
-<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; dbl (2): id, age          &lt;- readr GUESSED these types</span></span>
-<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>By default the **first line supplies the column names**; tweak with <span class="in">`skip = n`</span> (drop leading metadata) or</span>
-<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a><span class="in">`comment = "#"`</span> (drop comment lines). With no header, <span class="in">`col_names = FALSE`</span> auto-names <span class="in">`X1…Xn`</span>, or pass a</span>
-<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>character vector to set them. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Never trust the type-guesser blindly"}</span>
-<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>readr **guesses** each column's type from the **first 1000 rows.** <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> That heuristic *fails*</span>
-<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>when the early rows are unrepresentative — all integers at the top, doubles later; blanks before the real</span>
-<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>values. The fix the authors insist on for reproducible code: **always supply `col_types`** explicitly with</span>
-<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>helpers like <span class="in">`col_double()`</span>, <span class="in">`col_date()`</span>, <span class="in">`col_factor()`</span>. When parsing does fail, **`problems()`** returns a</span>
-<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>tibble pinpointing exactly which cells and why. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a><span class="fu">read_csv</span>(<span class="st">"data.csv"</span>, <span class="at">col_types =</span> <span class="fu">cols</span>(</span>
-<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>  <span class="at">id   =</span> <span class="fu">col_integer</span>(),</span>
-<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>  <span class="at">date =</span> <span class="fu">col_date</span>(<span class="at">format =</span> <span class="st">"%Y-%m-%d"</span>),</span>
-<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>  <span class="at">rate =</span> <span class="fu">col_double</span>()</span>
-<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>))</span>
-<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a><span class="fu">## readr vs base R's `read.csv`</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>Nothing happens until the data is *in* R: *"If you can't get your data into R, you can't do data science on</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>it!"* <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> The book says data ingest and tidying are *"routine and boring"* 80% of</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>the time and *"weird and frustrating"* the other 20%, and in my experience that 20% is where analyses</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>silently go wrong: a column guessed as text, a decimal comma mistaken for a thousands separator. This entry</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>is the **readr** toolkit for reading flat files *correctly*, and the one habit (pinning column types) that</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>makes import reproducible.</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why it matters</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>Import is the first station of the <span class="co">[</span><span class="ot">workflow</span><span class="co">](the-data-science-workflow.qmd)</span>: you take data stored in a file,</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>database or web API and load it into a data frame in R. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> Getting it wrong</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>corrupts everything downstream; my goal is to read the file *once, correctly, reproducibly.*</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="fu">## readr and the tibble</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>The **readr** package gives a consistent family for turning flat files into data frames: **`read_csv()`**</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>(comma-delimited), **`read_csv2()`** (semicolon-separated, common in countries where the comma is the</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>decimal mark), **`read_tsv()`** (tab-delimited) and <span class="in">`read_delim()`</span> (any delimiter).</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> They produce a **tibble**, which the book describes as *"data frames, but</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>slightly tweaked to work better in the tidyverse,"* with a refined print method showing only the first 10</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>rows and the columns that fit on screen, and each column's type (<span class="in">`&lt;dbl&gt;`</span>, <span class="in">`&lt;int&gt;`</span>, <span class="in">`&lt;chr&gt;`</span>) under its name.</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>heights <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">"data/heights.csv"</span>)</span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Parsed with column specification:</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; cols(</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   earn = col_double(),</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   height = col_double(),</span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   sex = col_character(),</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   ed = col_integer(),</span></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   age = col_integer(),</span></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   race = col_character()</span></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; )</span></span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a><span class="co"># &lt;- readr GUESSED these types</span></span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>By default the **first line supplies the column names**; tweak with <span class="in">`skip = n`</span> (drop leading metadata) or</span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a><span class="in">`comment = "#"`</span> (drop comment lines). With no header, <span class="in">`col_names = FALSE`</span> auto-names <span class="in">`X1…Xn`</span>, or pass a</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>character vector to set them. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Never trust the type-guesser blindly"}</span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>readr **guesses** each column's type from the **first 1000 rows.** <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> That</span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>heuristic *fails* when the early rows are unrepresentative: a column of doubles that holds only integers in</span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>the first 1000 rows, or a column whose first 1000 rows are all <span class="in">`NA`</span> (guessed as character). The book's</span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>advice for reproducible code: *"I highly recommend always supplying col_types,"* using the `col_*()`</span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>counterparts of the parsers, such as <span class="in">`col_double()`</span>, <span class="in">`col_date()`</span>, <span class="in">`col_factor()`</span>. When parsing does fail,</span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>**`problems()`** returns a tibble of the failures to explore. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a>The readr functions are *"~10× faster,"* show a progress bar on big files, and avoid base R's frustrations —</span>
-<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>they **don't** silently convert strings to factors and **don't** mangle column names. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> Prefer</span>
-<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a>them.</span>
-<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a><span class="fu">## Writing data back</span></span>
-<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>**`write_csv()`** / **`write_tsv()`** save to disk — but CSV is plain text and **loses type metadata**, so a</span>
-<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>factor or date round-trips as a string. To preserve types *exactly*, **`write_rds()`** uses R's binary</span>
-<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a>format. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a><span class="fu">read_csv</span>(<span class="st">"data.csv"</span>, <span class="at">col_types =</span> <span class="fu">cols</span>(</span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a>  <span class="at">id   =</span> <span class="fu">col_integer</span>(),</span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>  <span class="at">date =</span> <span class="fu">col_date</span>(<span class="at">format =</span> <span class="st">"%Y-%m-%d"</span>),</span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a>  <span class="at">rate =</span> <span class="fu">col_double</span>()</span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a>))</span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a><span class="fu">## readr vs base R's `read.csv`</span></span>
 <span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a><span class="fu">## Many files at once</span></span>
-<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>To read a folder of CSVs into one tibble, collect the paths into a vector and apply <span class="in">`read_csv()`</span> to each with</span>
-<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>a **`map()`** (or a for loop), then bind the results — the natural job for</span>
-<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">iteration</span><span class="co">](iteration-and-functional-programming.qmd)</span>. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="st">"data/"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.csv$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a>all   <span class="ot">&lt;-</span> <span class="fu">map</span>(files, read_csv) <span class="sc">|&gt;</span> <span class="fu">list_rbind</span>()</span>
-<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>The readr functions are typically much faster (about 10×) than base R's, show a progress bar on long jobs,</span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>and avoid base R's frustrations: they **don't** convert character vectors to factors, use row names or</span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>munge column names. They are also more reproducible, because base R functions inherit some behaviour from</span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>your operating system. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> Prefer them.</span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a><span class="fu">## Writing data back</span></span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a>**`write_csv()`** and **`write_tsv()`** save to disk, but CSV **loses type information**: in the book's</span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a>example a date column comes back as character when the file is read in again. To keep types,</span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>**`write_rds()`** stores the data in R's custom binary format, RDS. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
 <span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a><span class="fu">## Many files at once</span></span>
 <span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Accepting guessed column types.** The 1000-row heuristic misreads unrepresentative headers; pin</span>
-<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a>  <span class="in">`col_types`</span> for anything you'll rerun. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a>To read a folder of CSVs into one tibble, collect the paths into a vector with <span class="in">`dir()`</span> and read each with</span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a><span class="in">`read_csv()`</span>, then combine them in one step with <span class="in">`dplyr::bind_rows()`</span>, the natural job for</span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">iteration</span><span class="co">](iteration-and-functional-programming.qmd)</span>. The book sets this as a for-loop exercise</span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>; the <span class="in">`map()`</span> version below is mine.</span>
 <span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wrong delimiter / decimal mark.** European CSVs use <span class="in">`;`</span> and decimal commas — <span class="in">`read_csv2()`</span>, not</span>
-<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>  <span class="in">`read_csv()`</span>. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Round-tripping types through CSV.** Factors and dates degrade to text; use <span class="in">`write_rds()`</span> to keep them.</span>
-<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reaching for base `read.csv`.** Slower, factor-coercing, name-munging; <span class="in">`read_csv()`</span> avoids all three.</span>
-<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">dir</span>(<span class="st">"data/"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.csv$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>all   <span class="ot">&lt;-</span> files <span class="sc">%&gt;%</span> <span class="fu">map</span>(read_csv) <span class="sc">%&gt;%</span> <span class="fu">bind_rows</span>()</span>
+<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
 <span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham, Çetinkaya-Rundel &amp; Grolemund, *R for Data Science*** — import as the essential first step ("if</span>
-<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a>  you can't get your data into R…"); **readr** (`read_csv`/`read_csv2`/`read_tsv`), the **tibble** and its</span>
-<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>  print method; header handling (<span class="in">`skip`</span>, <span class="in">`comment`</span>, <span class="in">`col_names`</span>); **type guessing from the first 1000 rows**</span>
-<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a>  and the rule to **set `col_types`** (with `problems()` to diagnose); **`read_csv` vs `read.csv`** (≈10×</span>
-<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a>  faster, no factor coercion / name munging); **`write_csv`** vs **`write_rds`** (type preservation); and</span>
-<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a>  reading **many files** with <span class="in">`map()`</span>.</span>
-<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">beyond flat files</span><span class="co">](beyond-flat-files.qmd)</span> (spreadsheets, databases, JSON, the web),</span>
-<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">tidy data</span><span class="co">](tidy-data.qmd)</span> (the next station), and <span class="co">[</span><span class="ot">iteration</span><span class="co">](iteration-and-functional-programming.qmd)</span></span>
-<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a>  (reading many files).</span>
-<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pairs with:** <span class="co">[</span><span class="ot">strings &amp; regex</span><span class="co">](strings-and-regular-expressions.qmd)</span> (parsing is where text becomes typed</span>
-<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a>  columns) and <span class="co">[</span><span class="ot">the workflow</span><span class="co">](the-data-science-workflow.qmd)</span> (the *import* box).</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Accepting guessed column types.** The 1000-row heuristic misreads unrepresentative early rows; pin</span>
+<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a>  <span class="in">`col_types`</span> for anything you'll rerun. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wrong delimiter or decimal mark.** Files from countries where the comma is the decimal mark are often</span>
+<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>  semicolon-separated: use <span class="in">`read_csv2()`</span>, not <span class="in">`read_csv()`</span>, or set <span class="in">`locale(decimal_mark = ",")`</span>. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Round-tripping types through CSV.** Column types are lost; use <span class="in">`write_rds()`</span> to keep them.</span>
+<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reaching for base `read.csv`.** Slower, factor-coercing, name-munging; <span class="in">`read_csv()`</span> avoids all three.</span>
+<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham &amp; Grolemund, *R for Data Science* (1st ed., 2017)**, Ch 8 "Data Import with readr": the readr</span>
+<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a>  family (<span class="in">`read_csv`</span>/<span class="in">`read_csv2`</span>/<span class="in">`read_tsv`</span>/<span class="in">`read_delim`</span>) and the printed column specification; header</span>
+<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a>  handling (<span class="in">`skip`</span>, <span class="in">`comment`</span>, <span class="in">`col_names`</span>); **type guessing from the first 1000 rows**, its two failure</span>
+<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a>  cases, and the advice to always supply <span class="in">`col_types`</span> (with <span class="in">`problems()`</span> to diagnose); **readr vs</span>
+<span id="cb4-117"><a href="#cb4-117" aria-hidden="true" tabindex="-1"></a>  <span class="in">`read.csv`</span>** (about 10× faster, no factor coercion, row names or name munging, more reproducible);</span>
+<span id="cb4-118"><a href="#cb4-118" aria-hidden="true" tabindex="-1"></a>  <span class="in">`write_csv`</span> loses types, <span class="in">`write_rds`</span> keeps them. Preface: import as the first step ("If you can't get your</span>
+<span id="cb4-119"><a href="#cb4-119" aria-hidden="true" tabindex="-1"></a>  data into R…"), and ingest and tidying as 80% routine, 20% frustrating. Ch 3: tibbles as slightly tweaked</span>
+<span id="cb4-120"><a href="#cb4-120" aria-hidden="true" tabindex="-1"></a>  data frames; Ch 7: the tibble print method. Ch 17 exercise: reading a directory of CSVs with a for loop,</span>
+<span id="cb4-121"><a href="#cb4-121" aria-hidden="true" tabindex="-1"></a>  <span class="in">`bind_rows()`</span> to combine.</span>
+<span id="cb4-122"><a href="#cb4-122" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the claim that the frustrating 20% is where analyses silently go wrong; the <span class="in">`map()`</span></span>
+<span id="cb4-123"><a href="#cb4-123" aria-hidden="true" tabindex="-1"></a>  one-liner for many files; the example <span class="in">`col_types`</span> spec.</span>
+<span id="cb4-124"><a href="#cb4-124" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb4-125"><a href="#cb4-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-126"><a href="#cb4-126" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb4-127"><a href="#cb4-127" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-128"><a href="#cb4-128" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">beyond flat files</span><span class="co">](beyond-flat-files.qmd)</span> (spreadsheets, databases, JSON, the web),</span>
+<span id="cb4-129"><a href="#cb4-129" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">tidy data</span><span class="co">](tidy-data.qmd)</span> (the next station), and <span class="co">[</span><span class="ot">iteration</span><span class="co">](iteration-and-functional-programming.qmd)</span></span>
+<span id="cb4-130"><a href="#cb4-130" aria-hidden="true" tabindex="-1"></a>  (reading many files).</span>
+<span id="cb4-131"><a href="#cb4-131" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pairs with:** <span class="co">[</span><span class="ot">strings &amp; regex</span><span class="co">](strings-and-regular-expressions.qmd)</span> (parsing is where text becomes typed</span>
+<span id="cb4-132"><a href="#cb4-132" aria-hidden="true" tabindex="-1"></a>  columns) and <span class="co">[</span><span class="ot">the workflow</span><span class="co">](the-data-science-workflow.qmd)</span> (the *import* box).</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
