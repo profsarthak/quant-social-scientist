@@ -128,7 +128,7 @@ div.csl-indent {
 
 
 <meta property="og:title" content="Strings &amp; Regular Expressions – The Quantitative Social Scientist">
-<meta property="og:description" content="Real data is full of text — odd codes, free responses, inconsistent labels. The terse pattern language that tames it, and the package that makes it humane.">
+<meta property="og:description" content="Real data is full of text: odd codes, free responses, inconsistent labels. The terse pattern language that tames it, and the package that makes it humane.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/dataframes/og.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
 <meta property="og:image:alt" content="The Quantitative Social Scientist — an intuition-first encyclopedia for quantitative social science">
@@ -2150,7 +2150,7 @@ div.csl-indent {
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../content/dataframes/index.html">Thinking in Dataframes (R)</a></li><li class="breadcrumb-item"><a href="../../content/dataframes/grammar-of-data-manipulation.html">Transform</a></li><li class="breadcrumb-item"><a href="../../content/dataframes/strings-and-regular-expressions.html">Strings &amp; Regular Expressions</a></li></ol></nav>
 <div class="quarto-title">
 <div class="quarto-title-block"><div><h1 class="title">Strings &amp; Regular Expressions</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
-<p class="subtitle lead">Real data is full of text — odd codes, free responses, inconsistent labels. The terse pattern language that tames it, and the package that makes it humane.</p>
+<p class="subtitle lead">Real data is full of text: odd codes, free responses, inconsistent labels. The terse pattern language that tames it, and the package that makes it humane.</p>
 </div>
 
 
@@ -2168,21 +2168,22 @@ div.csl-indent {
 
 
 <div class="lead-kernel">
-<p>A surprising share of wrangling is <strong>text surgery</strong>: a column called <code>new_sp_m014</code> that secretly holds three variables, a date trapped in a sentence, a category spelled four different ways. Two tools handle almost all of it — the <strong>stringr</strong> package for clean, consistent string operations, and <strong>regular expressions</strong>, a <em>“terse language”</em> for describing patterns. Master them and “unstructured” data stops being a wall.</p>
+<p>A surprising share of wrangling is <strong>text surgery</strong>: a column called <code>new_sp_m014</code> that secretly holds three variables, a date trapped in a sentence, a category spelled four different ways. Two tools handle almost all of it: the <strong>stringr</strong> package for clean, consistent string operations, and <strong>regular expressions</strong>, a <em>“terse language”</em> for describing patterns. Master them and unstructured text stops being a wall.</p>
 </div>
 <section id="why-it-matters" class="level2">
 <h2 class="anchored" data-anchor-id="why-it-matters">Why it matters</h2>
-<p>Strings are where messy reality leaks into the dataframe. Real datasets are full of <em>“unstructured or semi-structured data”</em> and <em>“odd variable codes”</em> that must be parsed before they mean anything. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> The <a href="../../content/dataframes/tidy-data.html">tidy</a> shape you need often lives <em>inside</em> a text column, and getting it out is a string problem. This is among the least glamorous and most decisive skills in the craft.</p>
+<p>Strings are where messy reality leaks into the dataframe. Strings usually contain <em>“unstructured or semi-structured data,”</em> the book says, and its real-life WHO dataset comes with <em>“odd variable codes”</em> that must be parsed before they mean anything. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> The <a href="../../content/dataframes/tidy-data.html">tidy</a> shape you need often lives <em>inside</em> a text column, and getting it out is a string problem. It is unglamorous work, and the rest of the analysis waits on it.</p>
 </section>
 <section id="string-basics" class="level2">
 <h2 class="anchored" data-anchor-id="string-basics">String basics</h2>
-<p>A string is text in quotes — single <code>'</code> or double <code>"</code>, with no behavioural difference, though the authors recommend <strong>double quotes</strong> as the default. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> The wrinkle is <strong>escapes</strong>: to put a literal quote <em>inside</em> a double-quoted string you escape it with a backslash, <code>"\""</code>; to put a literal backslash you double it, <code>"\\"</code>. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>A string is text in quotes, single <code>'</code> or double <code>"</code>, with no difference in behaviour, though the book recommends <strong>double quotes</strong> unless the string itself contains several <code>"</code>. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> The wrinkle is <strong>escapes</strong>: to put a literal quote <em>inside</em> a double-quoted string you escape it with a backslash, <code>"\""</code>; to put a literal backslash you double it, <code>"\\"</code>. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="st">"She said </span><span class="sc">\"</span><span class="st">hi</span><span class="sc">\"</span><span class="st"> and left.</span><span class="sc">\n</span><span class="st">Then </span><span class="sc">\\</span><span class="st"> appeared."</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>x              <span class="co"># printed form SHOWS the escapes: "She said \"hi\"...</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">writeLines</span>(x)  <span class="co"># writeLines() shows the ACTUAL content (the quotes, newline, backslash)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Because the printed representation shows the escapes, use <strong><code>writeLines()</code></strong> to see what a string <em>really</em> contains. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> Common special characters: <code>\n</code> (newline), <code>\t</code> (tab), and Unicode escapes like <code>"µ"</code> for <strong>µ</strong>. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(stringr)   <span class="co"># not part of the core tidyverse in the book's edition, so load it explicitly</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="st">"She said </span><span class="sc">\"</span><span class="st">hi</span><span class="sc">\"</span><span class="st"> and left.</span><span class="sc">\n</span><span class="st">Then </span><span class="sc">\\</span><span class="st"> appeared."</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>x              <span class="co"># printed form SHOWS the escapes: "She said \"hi\"...</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">writeLines</span>(x)  <span class="co"># writeLines() shows the ACTUAL content (the quotes, newline, backslash)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Because the printed representation shows the escapes, use <strong><code>writeLines()</code></strong> to see what a string <em>really</em> contains. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> Common special characters: <code>\n</code> (newline), <code>\t</code> (tab), and Unicode escapes like <code>"\u00b5"</code> for <strong>µ</strong>, which work on all platforms. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 <div class="callout callout-style-default callout-note callout-titled" title="Under the hood: the global string pool">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -2193,13 +2194,13 @@ div.csl-indent {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>R stores text efficiently through a <strong>“global string pool”</strong> — each unique string is held in memory <strong>once</strong>, and every later use is just a pointer to it. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> So a million-row column with five distinct labels costs about five strings of memory, not a million. (This is also why <a href="../../content/dataframes/factors-categorical-data.html">factors</a> are cheap.)</p>
+<p>R stores text through a <strong>“global string pool”</strong>: each unique string is held in memory <strong>once</strong>, and every use of it points to that copy, which reduces the memory duplicated strings need. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> My gloss: a million-row column with five distinct labels stores the text of five strings plus a million pointers, not a million copies of the text. (Compare <a href="../../content/dataframes/factors-categorical-data.html">factors</a>, which store integer codes plus a set of levels.)</p>
 </div>
 </div>
 </section>
 <section id="stringr-the-str_-verbs" class="level2">
 <h2 class="anchored" data-anchor-id="stringr-the-str_-verbs">stringr: the str_ verbs</h2>
-<p>Base R has string functions, but <strong>stringr</strong> is preferred for consistent, guessable names — they all start with <strong><code>str_</code></strong> and take the string as the first argument (so they <a href="../../content/dataframes/grammar-of-data-manipulation.html">pipe</a>). <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> The core set:</p>
+<p>Base R has string functions, but the book avoids them because they can be inconsistent and hard to remember; <strong>stringr</strong>’s functions have more intuitive names and all start with <strong><code>str_</code></strong>. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> They also take the string as their first argument, so they <a href="../../content/dataframes/grammar-of-data-manipulation.html">pipe</a> with <code>%&gt;%</code> (my note). The core set:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -2214,7 +2215,7 @@ div.csl-indent {
 </tr>
 <tr class="even">
 <td><code>str_c()</code></td>
-<td><strong>combine</strong> strings — vectorised, recycles shorter vectors; <code>collapse=</code> joins a vector into one</td>
+<td><strong>combine</strong> strings: vectorised, recycles shorter vectors; <code>collapse=</code> joins a vector into one</td>
 </tr>
 <tr class="odd">
 <td><code>str_sub()</code></td>
@@ -2226,7 +2227,7 @@ div.csl-indent {
 </tr>
 <tr class="odd">
 <td><code>str_count()</code></td>
-<td>how many matches — <strong>matches never overlap</strong> (<code>"aba"</code> hits <code>"abababa"</code> twice, not three times)</td>
+<td>how many matches; <strong>matches never overlap</strong> (<code>"aba"</code> hits <code>"abababa"</code> twice, not three times)</td>
 </tr>
 <tr class="even">
 <td><code>str_extract()</code> / <code>_all()</code></td>
@@ -2249,16 +2250,16 @@ div.csl-indent {
 </section>
 <section id="regular-expressions" class="level2">
 <h2 class="anchored" data-anchor-id="regular-expressions">Regular expressions</h2>
-<p>A <strong>regular expression</strong> describes a <em>pattern</em>, not a literal string — the engine behind <code>str_detect</code>, <code>str_extract</code>, and friends. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> The pieces:</p>
+<p>A <strong>regular expression</strong> describes a <em>pattern</em>, not a literal string: the engine behind <code>str_detect</code>, <code>str_extract</code>, and friends. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> The pieces:</p>
 <ul>
-<li><strong>Literals</strong> match themselves; the <strong><code>.</code></strong> (dot) is a wildcard for <em>any character except a newline</em>. To match a <strong>literal dot</strong> you escape it: the regex is <code>\.</code>, which in an R string is written <strong><code>"\\."</code></strong> (the double-backslash trips everyone up at first). <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></li>
-<li><strong>Anchors:</strong> <strong><code>^</code></strong> matches the <strong>start</strong>, <strong><code>$</code></strong> the <strong>end</strong>. The book’s mnemonic: <em>“if you begin with power (<code>^</code>), you end up with money (<code>$</code>).”</em> <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></li>
-<li><strong>Character classes:</strong> <code>\d</code> any digit, <code>\s</code> whitespace, <code>[abc]</code> any of a/b/c, <code>[^abc]</code> anything <em>but</em>. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></li>
-<li><strong>Quantifiers (repetition):</strong> <code>?</code> 0-or-1, <code>+</code> 1-or-more, <code>*</code> 0-or-more, <code>{n}</code> exactly n, <code>{n,m}</code> between n and m. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></li>
-<li><strong>Alternation &amp; groups:</strong> <code>|</code> is “or” (<code>red|blue</code>); parentheses <code>()</code> make <strong>groups</strong>, referenced later by <strong>backreferences</strong> <code>\1</code>, <code>\2</code>. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></li>
+<li><strong>Literals</strong> match themselves; the <strong><code>.</code></strong> (dot) is a wildcard for <em>any character except a newline</em>. To match a <strong>literal dot</strong> you escape it: the regex is <code>\.</code>, which in an R string is written <strong><code>"\\."</code></strong>, because the string needs its own escape for the backslash. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></li>
+<li><strong>Anchors:</strong> <strong><code>^</code></strong> matches the <strong>start</strong>, <strong><code>$</code></strong> the <strong>end</strong>. The book passes on a mnemonic from Evan Misshula: <em>“if you begin with power (<code>^</code>), you end up with money (<code>$</code>).”</em> <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></li>
+<li><strong>Character classes:</strong> <code>\d</code> any digit, <code>\s</code> whitespace, <code>[abc]</code> any of a/b/c, <code>[^abc]</code> anything <em>but</em>. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></li>
+<li><strong>Quantifiers (repetition):</strong> <code>?</code> 0-or-1, <code>+</code> 1-or-more, <code>*</code> 0-or-more, <code>{n}</code> exactly n, <code>{n,m}</code> between n and m. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></li>
+<li><strong>Alternation &amp; groups:</strong> <code>|</code> is “or” (<code>red|blue</code>); parentheses <code>()</code> make <strong>groups</strong>, referenced later by <strong>backreferences</strong> <code>\1</code>, <code>\2</code>. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(<span class="fu">c</span>(<span class="st">"grey"</span>, <span class="st">"gray"</span>), <span class="st">"gr(e|a)y"</span>)   <span class="co"># TRUE TRUE  — one pattern, both spellings</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract</span>(<span class="st">"Order #4821 shipped"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">d+"</span>)  <span class="co"># "4821"     — one or more digits</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(<span class="fu">c</span>(<span class="st">"grey"</span>, <span class="st">"gray"</span>), <span class="st">"gr(e|a)y"</span>)   <span class="co"># TRUE TRUE: one pattern, both spellings</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract</span>(<span class="st">"Order #4821 shipped"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">d+"</span>)  <span class="co"># "4821": one or more digits</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(words, <span class="st">"^p"</span>)                      <span class="co"># words starting with p</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-warning callout-titled" title="Don't reach for one giant regex">
 <div class="callout-header d-flex align-content-center">
@@ -2270,13 +2271,13 @@ div.csl-indent {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>The authors quote Jamie Zawinski’s famous warning: <em>“Some people, when confronted with a problem, think ‘I know, I’ll use regular expressions.’ Now they have two problems.”</em> <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> The fix is to <strong>break it down</strong> — a <em>“series of simpler regexps”</em>, or several <code>str_detect()</code> calls combined with logical operators (<code>!</code>, <code>&amp;</code>, <code>|</code>) — rather than one unreadable monster. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>The book quotes Jamie Zawinski’s warning: <em>“Some people, when confronted with a problem, think “I know, I’ll use regular expressions.” Now they have two problems.”</em> <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> The fix is to <strong>break it down</strong> into a <em>“series of simpler regexps,”</em> or several <code>str_detect()</code> calls combined with logical operators (<code>!</code>, <code>&amp;</code>, <code>|</code>), rather than one unreadable monster. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 </div>
 </div>
 </section>
 <section id="the-payoff-parsing-codes-into-tidy-columns" class="level2">
 <h2 class="anchored" data-anchor-id="the-payoff-parsing-codes-into-tidy-columns">The payoff: parsing codes into tidy columns</h2>
-<p>Strings and <a href="../../content/dataframes/tidy-data.html">tidying</a> meet in the book’s <strong>WHO tuberculosis</strong> case study. A column named <strong><code>new_sp_m014</code></strong> secretly encodes <em>three</em> variables: the diagnosis method (<code>sp</code>), the gender (<code>m</code>), and the age group (<code>014</code>). <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> The cleaning recipe is pure string work: first <code>str_replace()</code> fixes an inconsistency (<code>"newrel"</code> → <code>"new_rel"</code>) so the fields line up, then <code>separate()</code> splits the code into its constituent columns. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> <code>tidyr::extract()</code> does the same job straight from regex groups, pulling each <code>()</code> capture into its own column. This is the moment a string column becomes a tidy table.</p>
+<p>Strings and <a href="../../content/dataframes/tidy-data.html">tidying</a> meet in the book’s <strong>WHO tuberculosis</strong> case study (in its tidy-data chapter). A column named <strong><code>new_sp_m014</code></strong> secretly encodes <em>three</em> variables: the type of TB (<code>sp</code>, smear positive), the sex (<code>m</code>), and the age group (<code>014</code>, 0–14 years), behind a <code>new_</code> prefix that marks new cases. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> The cleaning recipe is string work: first <code>str_replace()</code> fixes an inconsistency (<code>"newrel"</code> → <code>"new_rel"</code>) so the fields line up, then two passes of <code>separate()</code> split the code into its constituent columns. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> <code>tidyr::extract()</code>, which the book recommends over <code>str_match()</code> for data in a tibble, pulls each <code>()</code> group into its own named column, so it could do the same job from a single regex (my suggestion; the book uses <code>separate()</code>). This is the moment a string column becomes a tidy table.</p>
 </section>
 <section id="common-pitfalls" class="level2">
 <h2 class="anchored" data-anchor-id="common-pitfalls">Common pitfalls</h2>
@@ -2291,11 +2292,11 @@ div.csl-indent {
 </div>
 <div class="callout-body-container callout-body">
 <ul>
-<li><p><strong>Forgetting the double escape.</strong> A literal dot is <code>\.</code> in regex but <strong><code>"\\."</code></strong> in an R string; one backslash isn’t enough. The same trap bites <code>\d</code> (<code>"\\d"</code>). <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Expecting <code>.</code> to match a newline.</strong> The wildcard skips newlines by default — multi-line text needs care. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Assuming matches can overlap.</strong> <code>str_count</code> counts <strong>non-overlapping</strong> matches; <code>"aba"</code> in <code>"abababa"</code> is 2, not 3. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>One regex to rule them all.</strong> Unreadable and unmaintainable. Compose simpler patterns and logical operators instead. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Reading a printed string literally.</strong> The console shows escapes; use <code>writeLines()</code> to see the true content before you debug a pattern. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
+<li><p><strong>Forgetting the double escape.</strong> A literal dot is <code>\.</code> in regex but <strong><code>"\\."</code></strong> in an R string; one backslash isn’t enough. The same trap bites <code>\d</code> (<code>"\\d"</code>). <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Expecting <code>.</code> to match a newline.</strong> The wildcard matches any character except a newline; for multi-line text, <code>regex(..., dotall = TRUE)</code> lets <code>.</code> match <code>\n</code> too. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Assuming matches can overlap.</strong> <code>str_count</code> counts <strong>non-overlapping</strong> matches; <code>"aba"</code> in <code>"abababa"</code> is 2, not 3. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>One regex to rule them all.</strong> Unreadable and unmaintainable. Compose simpler patterns and logical operators instead. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Reading a printed string literally.</strong> The console shows escapes; use <code>writeLines()</code> to see the true content before you debug a pattern. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
 </ul>
 </div>
 </div>
@@ -2315,7 +2316,8 @@ div.csl-indent {
 <div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
-<li><strong>Wickham, Çetinkaya-Rundel &amp; Grolemund, <em>R for Data Science</em></strong> — strings (quotes, <strong>escapes</strong>, <code>writeLines()</code>, special characters, the <strong>global string pool</strong>); <strong>stringr</strong>’s <code>str_</code> verbs (<code>str_length/c/sub/detect/count/extract/replace/split</code>, vectorisation &amp; recycling, non-overlapping counts); <strong>regular expressions</strong> as a “terse language” (literals &amp; <code>.</code>, <strong>anchors <code>^ $</code></strong>, character classes, quantifiers, alternation, groups &amp; backreferences, the double-escape); the <strong>Zawinski</strong> “two problems” warning and “series of simpler regexps”; and the <strong>WHO</strong> <code>new_sp_m014</code> parsing case study (<code>str_replace</code> → <code>separate</code>/<code>extract</code>).</li>
+<li><strong>Wickham &amp; Grolemund, <em>R for Data Science</em> (1st ed., 2017)</strong>, Ch 11 “Strings with stringr”: strings as unstructured or semi-structured data; quotes, <strong>escapes</strong>, <code>writeLines()</code>, special characters and <code>"\u00b5"</code>; stringr loaded explicitly; base R’s inconsistent functions vs the <code>str_</code> prefix; <code>str_length/c/sub/detect/count/extract/replace/split</code> (vectorisation and recycling, <code>collapse</code>, negative positions, non-overlapping counts, <code>_all</code> lists and <code>simplify = TRUE</code>, named-vector replacement); <strong>regular expressions</strong> as a “terse language” (literals and <code>.</code>, the double escape, <strong>anchors <code>^ $</code></strong> and the Misshula mnemonic, character classes, alternation, repetition, groups and backreferences, <code>dotall</code>); the <strong>Zawinski</strong> “two problems” warning, a “series of simpler regexps” and combining <code>str_detect()</code> calls; <code>tidyr::extract()</code> for tibbles. Ch 9 “Tidy Data with tidyr”: the <strong>WHO</strong> case study (“odd variable codes”, <code>str_replace()</code> of <code>newrel</code>, two passes of <code>separate()</code>). Ch 16 “Vectors”: the <strong>global string pool</strong>.</li>
+<li><strong>My additions:</strong> the lead’s examples (a date in a sentence, a category spelled four ways); the pipe note; the memory arithmetic and the factor comparison; the code examples (<code>"Order #4821"</code>, <code>"2024-01-31"</code>, <code>"id_1"</code>); using <code>extract()</code> on the WHO codes.</li>
 </ul>
 </div>
 </div>
@@ -2326,7 +2328,7 @@ div.csl-indent {
 <ul>
 <li><strong>Builds on:</strong> <a href="../../content/dataframes/grammar-of-data-manipulation.html">the grammar of manipulation</a> (<code>str_detect</code> inside <code>filter</code>, <code>str_replace</code> inside <code>mutate</code>) and <a href="../../content/dataframes/tidy-data.html">tidy data</a> (parsing codes into columns).</li>
 <li><strong>Leads to:</strong> <a href="../../content/dataframes/factors-categorical-data.html">factors</a> (once text is clean, categoricals get explicit levels) and <a href="../../content/dataframes/importing-data.html">importing data</a> (parsing is where raw text becomes typed columns).</li>
-<li><strong>Reappears in:</strong> <a href="../../content/dataframes/the-data-science-workflow.html">the data-science workflow</a> — text cleaning is a large, unglamorous slice of <em>wrangling</em>.</li>
+<li><strong>Reappears in:</strong> <a href="../../content/dataframes/the-data-science-workflow.html">the data-science workflow</a>, where text cleaning is a large, unglamorous slice of <em>wrangling</em>.</li>
 </ul>
 
 
@@ -2336,8 +2338,8 @@ div.csl-indent {
 </section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a><div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
-<div id="ref-wickham_r4ds" class="csl-entry" role="listitem">
-Wickham, Hadley, Mine Çetinkaya-Rundel, and Garrett Grolemund. 2023. <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>. 2nd ed. O’Reilly Media. <a href="https://r4ds.hadley.nz/">https://r4ds.hadley.nz/</a>.
+<div id="ref-wickham_grolemund_r4ds_1e" class="csl-entry" role="listitem">
+Wickham, Hadley, and Garrett Grolemund. 2017. <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>. 1st ed. O’Reilly Media.
 </div>
 </div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -2810,154 +2812,167 @@ Wickham, Hadley, Mine Çetinkaya-Rundel, and Garrett Grolemund. 2023. <em>R for 
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Strings &amp; Regular Expressions"</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Real data is full of text — odd codes, free responses, inconsistent labels. The terse pattern language that tames it, and the package that makes it humane."</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Real data is full of text: odd codes, free responses, inconsistent labels. The terse pattern language that tames it, and the package that makes it humane."</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>::: {.lead-kernel}</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>A surprising share of wrangling is **text surgery**: a column called <span class="in">`new_sp_m014`</span> that secretly holds</span>
 <span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>three variables, a date trapped in a sentence, a category spelled four different ways. Two tools handle</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>almost all of it — the **stringr** package for clean, consistent string operations, and **regular</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>expressions**, a *"terse language"* for describing patterns. Master them and "unstructured" data stops</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>being a wall.</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>almost all of it: the **stringr** package for clean, consistent string operations, and **regular</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>expressions**, a *"terse language"* for describing patterns. Master them and unstructured text stops being</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>a wall.</span>
 <span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why it matters</span></span>
 <span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>Strings are where messy reality leaks into the dataframe. Real datasets are full of *"unstructured or</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>semi-structured data"* and *"odd variable codes"* that must be parsed before they mean anything.</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> The <span class="co">[</span><span class="ot">tidy</span><span class="co">](tidy-data.qmd)</span> shape you need often lives *inside* a text column, and getting</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>it out is a string problem. This is among the least glamorous and most decisive skills in the craft.</span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="fu">## String basics</span></span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>A string is text in quotes — single <span class="in">`'`</span> or double <span class="in">`"`</span>, with no behavioural difference, though the authors</span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>recommend **double quotes** as the default. [@wickham_r4ds] The wrinkle is **escapes**: to put a literal</span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>quote *inside* a double-quoted string you escape it with a backslash, <span class="in">`"\""`</span>; to put a literal backslash you</span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>double it, <span class="in">`"\\"`</span>. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="st">"She said </span><span class="sc">\"</span><span class="st">hi</span><span class="sc">\"</span><span class="st"> and left.</span><span class="sc">\n</span><span class="st">Then </span><span class="sc">\\</span><span class="st"> appeared."</span></span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>x              <span class="co"># printed form SHOWS the escapes: "She said \"hi\"...</span></span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a><span class="fu">writeLines</span>(x)  <span class="co"># writeLines() shows the ACTUAL content (the quotes, newline, backslash)</span></span>
-<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>Because the printed representation shows the escapes, use **`writeLines()`** to see what a string *really*</span>
-<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>contains. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> Common special characters: <span class="in">`\n`</span> (newline), <span class="in">`\t`</span> (tab), and Unicode escapes like</span>
-<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a><span class="in">`"µ"`</span> for **µ**. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="Under the hood: the global string pool"}</span>
-<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>R stores text efficiently through a **"global string pool"** — each unique string is held in memory **once**,</span>
-<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>and every later use is just a pointer to it. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> So a million-row column with five distinct</span>
-<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>labels costs about five strings of memory, not a million. (This is also why <span class="co">[</span><span class="ot">factors</span><span class="co">](factors-categorical-data.qmd)</span></span>
-<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>are cheap.)</span>
-<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a><span class="fu">## stringr: the str_ verbs</span></span>
-<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>Base R has string functions, but **stringr** is preferred for consistent, guessable names — they all start</span>
-<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>with **`str_`** and take the string as the first argument (so they <span class="co">[</span><span class="ot">pipe</span><span class="co">](grammar-of-data-manipulation.qmd)</span>).</span>
-<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> The core set:</span>
-<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Function <span class="pp">|</span> What it does <span class="pp">|</span></span>
-<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_length()`</span> <span class="pp">|</span> number of characters <span class="pp">|</span></span>
-<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_c()`</span> <span class="pp">|</span> **combine** strings — vectorised, recycles shorter vectors; <span class="in">`collapse=`</span> joins a vector into one <span class="pp">|</span></span>
-<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_sub()`</span> <span class="pp">|</span> extract by position (inclusive); **negative counts from the end** (<span class="in">`-3, -1`</span> = last three) <span class="pp">|</span></span>
-<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_detect()`</span> <span class="pp">|</span> logical: does the pattern match? (pairs with <span class="co">[</span><span class="ot">`filter()`</span><span class="co">](grammar-of-data-manipulation.qmd)</span>) <span class="pp">|</span></span>
-<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_count()`</span> <span class="pp">|</span> how many matches — **matches never overlap** (<span class="in">`"aba"`</span> hits <span class="in">`"abababa"`</span> twice, not three times) <span class="pp">|</span></span>
-<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_extract()`</span> / <span class="in">`_all()`</span> <span class="pp">|</span> pull out the matched text (<span class="in">`_all`</span> returns a list; <span class="in">`simplify=TRUE`</span> → matrix) <span class="pp">|</span></span>
-<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_replace()`</span> / <span class="in">`_all()`</span> <span class="pp">|</span> substitute matches (a **named vector** does several replacements at once) <span class="pp">|</span></span>
-<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_split()`</span> <span class="pp">|</span> break a string into pieces on a pattern <span class="pp">|</span></span>
-<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>fruits <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"apple"</span>, <span class="st">"banana"</span>, <span class="st">"pear"</span>)</span>
-<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(fruits, <span class="st">"an"</span>)          <span class="co"># FALSE  TRUE FALSE</span></span>
-<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a><span class="fu">str_replace_all</span>(<span class="st">"2024-01-31"</span>, <span class="fu">c</span>(<span class="st">"-"</span> <span class="ot">=</span> <span class="st">"/"</span>))   <span class="co"># "2024/01/31"</span></span>
-<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a><span class="fu">str_c</span>(<span class="st">"id"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">sep =</span> <span class="st">"_"</span>)       <span class="co"># "id_1" "id_2" "id_3"  (vectorised + recycled)</span></span>
-<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a><span class="fu">## Regular expressions</span></span>
-<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>A **regular expression** describes a *pattern*, not a literal string — the engine behind <span class="in">`str_detect`</span>,</span>
-<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a><span class="in">`str_extract`</span>, and friends. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> The pieces:</span>
-<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Literals** match themselves; the **`.`** (dot) is a wildcard for *any character except a newline*. To</span>
-<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a>  match a **literal dot** you escape it: the regex is `\.`, which in an R string is written **`"\\."`** (the</span>
-<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>  double-backslash trips everyone up at first). <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Anchors:** **`^`** matches the **start**, **`$`** the **end**. The book's mnemonic: *"if you begin with</span>
-<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a>  power (<span class="in">`^`</span>), you end up with money (<span class="in">`$`</span>)."* <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Character classes:** <span class="in">`\d`</span> any digit, <span class="in">`\s`</span> whitespace, <span class="in">`[abc]`</span> any of a/b/c, <span class="in">`[^abc]`</span> anything *but*.</span>
-<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Quantifiers (repetition):** <span class="in">`?`</span> 0-or-1, <span class="in">`+`</span> 1-or-more, <span class="in">`*`</span> 0-or-more, <span class="in">`{n}`</span> exactly n, <span class="in">`{n,m}`</span> between n</span>
-<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>  and m. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Alternation &amp; groups:** `|` is "or" (`red|blue`); parentheses `()` make **groups**, referenced later by</span>
-<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>  **backreferences** <span class="in">`\1`</span>, <span class="in">`\2`</span>. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(<span class="fu">c</span>(<span class="st">"grey"</span>, <span class="st">"gray"</span>), <span class="st">"gr(e|a)y"</span>)   <span class="co"># TRUE TRUE  — one pattern, both spellings</span></span>
-<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract</span>(<span class="st">"Order #4821 shipped"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">d+"</span>)  <span class="co"># "4821"     — one or more digits</span></span>
-<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(words, <span class="st">"^p"</span>)                      <span class="co"># words starting with p</span></span>
-<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Don't reach for one giant regex"}</span>
-<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a>The authors quote Jamie Zawinski's famous warning: *"Some people, when confronted with a problem, think 'I</span>
-<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a>know, I'll use regular expressions.' Now they have two problems."* <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> The fix is to **break it</span>
-<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a>down** — a *"series of simpler regexps"*, or several <span class="in">`str_detect()`</span> calls combined with logical operators</span>
-<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a>(<span class="in">`!`</span>, <span class="in">`&amp;`</span>, <span class="in">`|`</span>) — rather than one unreadable monster. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a><span class="fu">## The payoff: parsing codes into tidy columns</span></span>
-<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>Strings and <span class="co">[</span><span class="ot">tidying</span><span class="co">](tidy-data.qmd)</span> meet in the book's **WHO tuberculosis** case study. A column named</span>
-<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a>**`new_sp_m014`** secretly encodes *three* variables: the diagnosis method (<span class="in">`sp`</span>), the gender (<span class="in">`m`</span>), and the</span>
-<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a>age group (<span class="in">`014`</span>). <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> The cleaning recipe is pure string work: first <span class="in">`str_replace()`</span> fixes an</span>
-<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a>inconsistency (<span class="in">`"newrel"`</span> → <span class="in">`"new_rel"`</span>) so the fields line up, then <span class="in">`separate()`</span> splits the code into its</span>
-<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a>constituent columns. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> <span class="in">`tidyr::extract()`</span> does the same job straight from regex groups,</span>
-<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a>pulling each <span class="in">`()`</span> capture into its own column. This is the moment a string column becomes a tidy table.</span>
-<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting the double escape.** A literal dot is `\.` in regex but **`"\\."`** in an R string; one</span>
-<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a>  backslash isn't enough. The same trap bites <span class="in">`\d`</span> (<span class="in">`"\\d"`</span>). <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-117"><a href="#cb4-117" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting `.` to match a newline.** The wildcard skips newlines by default — multi-line text needs care.</span>
-<span id="cb4-118"><a href="#cb4-118" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>Strings are where messy reality leaks into the dataframe. Strings usually contain *"unstructured or</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>semi-structured data,"* the book says, and its real-life WHO dataset comes with *"odd variable codes"* that</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>must be parsed before they mean anything. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> The <span class="co">[</span><span class="ot">tidy</span><span class="co">](tidy-data.qmd)</span> shape you need often lives</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>*inside* a text column, and getting it out is a string problem. It is unglamorous work, and the rest of the</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>analysis waits on it.</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="fu">## String basics</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>A string is text in quotes, single <span class="in">`'`</span> or double <span class="in">`"`</span>, with no difference in behaviour, though the book</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>recommends **double quotes** unless the string itself contains several <span class="in">`"`</span>. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> The wrinkle is</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>**escapes**: to put a literal quote *inside* a double-quoted string you escape it with a backslash, <span class="in">`"\""`</span>;</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>to put a literal backslash you double it, <span class="in">`"\\"`</span>. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(stringr)   <span class="co"># not part of the core tidyverse in the book's edition, so load it explicitly</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="st">"She said </span><span class="sc">\"</span><span class="st">hi</span><span class="sc">\"</span><span class="st"> and left.</span><span class="sc">\n</span><span class="st">Then </span><span class="sc">\\</span><span class="st"> appeared."</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>x              <span class="co"># printed form SHOWS the escapes: "She said \"hi\"...</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="fu">writeLines</span>(x)  <span class="co"># writeLines() shows the ACTUAL content (the quotes, newline, backslash)</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>Because the printed representation shows the escapes, use **`writeLines()`** to see what a string *really*</span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>contains. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> Common special characters: <span class="in">`\n`</span> (newline), <span class="in">`\t`</span> (tab), and Unicode escapes like</span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a><span class="in">`"\u00b5"`</span> for **µ**, which work on all platforms. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="Under the hood: the global string pool"}</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>R stores text through a **"global string pool"**: each unique string is held in memory **once**, and every</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>use of it points to that copy, which reduces the memory duplicated strings need. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> My gloss: a</span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>million-row column with five distinct labels stores the text of five strings plus a million pointers, not a</span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>million copies of the text. (Compare <span class="co">[</span><span class="ot">factors</span><span class="co">](factors-categorical-data.qmd)</span>, which store integer codes plus</span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>a set of levels.)</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a><span class="fu">## stringr: the str_ verbs</span></span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>Base R has string functions, but the book avoids them because they can be inconsistent and hard to</span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>remember; **stringr**'s functions have more intuitive names and all start with **`str_`**. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>They also take the string as their first argument, so they <span class="co">[</span><span class="ot">pipe</span><span class="co">](grammar-of-data-manipulation.qmd)</span> with</span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a><span class="in">`%&gt;%`</span> (my note). The core set:</span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Function <span class="pp">|</span> What it does <span class="pp">|</span></span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_length()`</span> <span class="pp">|</span> number of characters <span class="pp">|</span></span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_c()`</span> <span class="pp">|</span> **combine** strings: vectorised, recycles shorter vectors; <span class="in">`collapse=`</span> joins a vector into one <span class="pp">|</span></span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_sub()`</span> <span class="pp">|</span> extract by position (inclusive); **negative counts from the end** (<span class="in">`-3, -1`</span> = last three) <span class="pp">|</span></span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_detect()`</span> <span class="pp">|</span> logical: does the pattern match? (pairs with <span class="co">[</span><span class="ot">`filter()`</span><span class="co">](grammar-of-data-manipulation.qmd)</span>) <span class="pp">|</span></span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_count()`</span> <span class="pp">|</span> how many matches; **matches never overlap** (<span class="in">`"aba"`</span> hits <span class="in">`"abababa"`</span> twice, not three times) <span class="pp">|</span></span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_extract()`</span> / <span class="in">`_all()`</span> <span class="pp">|</span> pull out the matched text (<span class="in">`_all`</span> returns a list; <span class="in">`simplify=TRUE`</span> → matrix) <span class="pp">|</span></span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_replace()`</span> / <span class="in">`_all()`</span> <span class="pp">|</span> substitute matches (a **named vector** does several replacements at once) <span class="pp">|</span></span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_split()`</span> <span class="pp">|</span> break a string into pieces on a pattern <span class="pp">|</span></span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>fruits <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"apple"</span>, <span class="st">"banana"</span>, <span class="st">"pear"</span>)</span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(fruits, <span class="st">"an"</span>)          <span class="co"># FALSE  TRUE FALSE</span></span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a><span class="fu">str_replace_all</span>(<span class="st">"2024-01-31"</span>, <span class="fu">c</span>(<span class="st">"-"</span> <span class="ot">=</span> <span class="st">"/"</span>))   <span class="co"># "2024/01/31"</span></span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a><span class="fu">str_c</span>(<span class="st">"id"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">sep =</span> <span class="st">"_"</span>)       <span class="co"># "id_1" "id_2" "id_3"  (vectorised + recycled)</span></span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a><span class="fu">## Regular expressions</span></span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a>A **regular expression** describes a *pattern*, not a literal string: the engine behind <span class="in">`str_detect`</span>,</span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a><span class="in">`str_extract`</span>, and friends. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> The pieces:</span>
+<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Literals** match themselves; the **`.`** (dot) is a wildcard for *any character except a newline*. To</span>
+<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a>  match a **literal dot** you escape it: the regex is `\.`, which in an R string is written **`"\\."`**,</span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a>  because the string needs its own escape for the backslash. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Anchors:** **`^`** matches the **start**, **`$`** the **end**. The book passes on a mnemonic from Evan</span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>  Misshula: *"if you begin with power (`^`), you end up with money (`$`)."* <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Character classes:** <span class="in">`\d`</span> any digit, <span class="in">`\s`</span> whitespace, <span class="in">`[abc]`</span> any of a/b/c, <span class="in">`[^abc]`</span> anything *but*.</span>
+<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Quantifiers (repetition):** <span class="in">`?`</span> 0-or-1, <span class="in">`+`</span> 1-or-more, <span class="in">`*`</span> 0-or-more, <span class="in">`{n}`</span> exactly n, <span class="in">`{n,m}`</span> between n</span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>  and m. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Alternation &amp; groups:** `|` is "or" (`red|blue`); parentheses `()` make **groups**, referenced later by</span>
+<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a>  **backreferences** <span class="in">`\1`</span>, <span class="in">`\2`</span>. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(<span class="fu">c</span>(<span class="st">"grey"</span>, <span class="st">"gray"</span>), <span class="st">"gr(e|a)y"</span>)   <span class="co"># TRUE TRUE: one pattern, both spellings</span></span>
+<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract</span>(<span class="st">"Order #4821 shipped"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">d+"</span>)  <span class="co"># "4821": one or more digits</span></span>
+<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(words, <span class="st">"^p"</span>)                      <span class="co"># words starting with p</span></span>
+<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Don't reach for one giant regex"}</span>
+<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a>The book quotes Jamie Zawinski's warning: *"Some people, when confronted with a problem, think “I know,</span>
+<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>I'll use regular expressions.” Now they have two problems."* <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> The fix is to **break it down**</span>
+<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>into a *"series of simpler regexps,"* or several <span class="in">`str_detect()`</span> calls combined with logical operators (<span class="in">`!`</span>,</span>
+<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a><span class="in">`&amp;`</span>, <span class="in">`|`</span>), rather than one unreadable monster. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a><span class="fu">## The payoff: parsing codes into tidy columns</span></span>
+<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a>Strings and <span class="co">[</span><span class="ot">tidying</span><span class="co">](tidy-data.qmd)</span> meet in the book's **WHO tuberculosis** case study (in its tidy-data</span>
+<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a>chapter). A column named **`new_sp_m014`** secretly encodes *three* variables: the type of TB (<span class="in">`sp`</span>, smear</span>
+<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a>positive), the sex (<span class="in">`m`</span>), and the age group (<span class="in">`014`</span>, 0–14 years), behind a <span class="in">`new_`</span> prefix that marks new cases.</span>
+<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> The cleaning recipe is string work: first <span class="in">`str_replace()`</span> fixes an inconsistency (<span class="in">`"newrel"`</span> →</span>
+<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a><span class="in">`"new_rel"`</span>) so the fields line up, then two passes of <span class="in">`separate()`</span> split the code into its constituent</span>
+<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>columns. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> <span class="in">`tidyr::extract()`</span>, which the book recommends over <span class="in">`str_match()`</span> for data in a tibble,</span>
+<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a>pulls each <span class="in">`()`</span> group into its own named column, so it could do the same job from a single regex (my</span>
+<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a>suggestion; the book uses <span class="in">`separate()`</span>). This is the moment a string column becomes a tidy table.</span>
+<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb4-117"><a href="#cb4-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-118"><a href="#cb4-118" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
 <span id="cb4-119"><a href="#cb4-119" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-120"><a href="#cb4-120" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assuming matches can overlap.** `str_count` counts **non-overlapping** matches; <span class="in">`"aba"`</span> in <span class="in">`"abababa"`</span></span>
-<span id="cb4-121"><a href="#cb4-121" aria-hidden="true" tabindex="-1"></a>  is 2, not 3. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
+<span id="cb4-120"><a href="#cb4-120" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting the double escape.** A literal dot is `\.` in regex but **`"\\."`** in an R string; one</span>
+<span id="cb4-121"><a href="#cb4-121" aria-hidden="true" tabindex="-1"></a>  backslash isn't enough. The same trap bites <span class="in">`\d`</span> (<span class="in">`"\\d"`</span>). <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
 <span id="cb4-122"><a href="#cb4-122" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-123"><a href="#cb4-123" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**One regex to rule them all.** Unreadable and unmaintainable. Compose simpler patterns and logical</span>
-<span id="cb4-124"><a href="#cb4-124" aria-hidden="true" tabindex="-1"></a>  operators instead. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
+<span id="cb4-123"><a href="#cb4-123" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting `.` to match a newline.** The wildcard matches any character except a newline; for</span>
+<span id="cb4-124"><a href="#cb4-124" aria-hidden="true" tabindex="-1"></a>  multi-line text, <span class="in">`regex(..., dotall = TRUE)`</span> lets <span class="in">`.`</span> match <span class="in">`\n`</span> too. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
 <span id="cb4-125"><a href="#cb4-125" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-126"><a href="#cb4-126" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading a printed string literally.** The console shows escapes; use <span class="in">`writeLines()`</span> to see the true</span>
-<span id="cb4-127"><a href="#cb4-127" aria-hidden="true" tabindex="-1"></a>  content before you debug a pattern. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
+<span id="cb4-126"><a href="#cb4-126" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assuming matches can overlap.** `str_count` counts **non-overlapping** matches; <span class="in">`"aba"`</span> in <span class="in">`"abababa"`</span></span>
+<span id="cb4-127"><a href="#cb4-127" aria-hidden="true" tabindex="-1"></a>  is 2, not 3. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
 <span id="cb4-128"><a href="#cb4-128" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-129"><a href="#cb4-129" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-130"><a href="#cb4-130" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-131"><a href="#cb4-131" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb4-132"><a href="#cb4-132" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-133"><a href="#cb4-133" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb4-134"><a href="#cb4-134" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham, Çetinkaya-Rundel &amp; Grolemund, *R for Data Science*** — strings (quotes, **escapes**,</span>
-<span id="cb4-135"><a href="#cb4-135" aria-hidden="true" tabindex="-1"></a>  <span class="in">`writeLines()`</span>, special characters, the **global string pool**); **stringr**'s <span class="in">`str_`</span> verbs</span>
-<span id="cb4-136"><a href="#cb4-136" aria-hidden="true" tabindex="-1"></a>  (<span class="in">`str_length/c/sub/detect/count/extract/replace/split`</span>, vectorisation &amp; recycling, non-overlapping</span>
-<span id="cb4-137"><a href="#cb4-137" aria-hidden="true" tabindex="-1"></a>  counts); **regular expressions** as a "terse language" (literals &amp; `.`, **anchors `^ $`**, character</span>
-<span id="cb4-138"><a href="#cb4-138" aria-hidden="true" tabindex="-1"></a>  classes, quantifiers, alternation, groups &amp; backreferences, the double-escape); the **Zawinski** "two</span>
-<span id="cb4-139"><a href="#cb4-139" aria-hidden="true" tabindex="-1"></a>  problems" warning and "series of simpler regexps"; and the **WHO** <span class="in">`new_sp_m014`</span> parsing case study</span>
-<span id="cb4-140"><a href="#cb4-140" aria-hidden="true" tabindex="-1"></a>  (<span class="in">`str_replace`</span> → <span class="in">`separate`</span>/<span class="in">`extract`</span>).</span>
-<span id="cb4-141"><a href="#cb4-141" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb4-142"><a href="#cb4-142" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-143"><a href="#cb4-143" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb4-144"><a href="#cb4-144" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-145"><a href="#cb4-145" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">the grammar of manipulation</span><span class="co">](grammar-of-data-manipulation.qmd)</span> (<span class="in">`str_detect`</span> inside</span>
-<span id="cb4-146"><a href="#cb4-146" aria-hidden="true" tabindex="-1"></a>  <span class="in">`filter`</span>, <span class="in">`str_replace`</span> inside <span class="in">`mutate`</span>) and <span class="co">[</span><span class="ot">tidy data</span><span class="co">](tidy-data.qmd)</span> (parsing codes into columns).</span>
-<span id="cb4-147"><a href="#cb4-147" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">factors</span><span class="co">](factors-categorical-data.qmd)</span> (once text is clean, categoricals get explicit</span>
-<span id="cb4-148"><a href="#cb4-148" aria-hidden="true" tabindex="-1"></a>  levels) and <span class="co">[</span><span class="ot">importing data</span><span class="co">](importing-data.qmd)</span> (parsing is where raw text becomes typed columns).</span>
-<span id="cb4-149"><a href="#cb4-149" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reappears in:** <span class="co">[</span><span class="ot">the data-science workflow</span><span class="co">](the-data-science-workflow.qmd)</span> — text cleaning is a large,</span>
-<span id="cb4-150"><a href="#cb4-150" aria-hidden="true" tabindex="-1"></a>  unglamorous slice of *wrangling*.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb4-129"><a href="#cb4-129" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**One regex to rule them all.** Unreadable and unmaintainable. Compose simpler patterns and logical</span>
+<span id="cb4-130"><a href="#cb4-130" aria-hidden="true" tabindex="-1"></a>  operators instead. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-131"><a href="#cb4-131" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-132"><a href="#cb4-132" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading a printed string literally.** The console shows escapes; use <span class="in">`writeLines()`</span> to see the true</span>
+<span id="cb4-133"><a href="#cb4-133" aria-hidden="true" tabindex="-1"></a>  content before you debug a pattern. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb4-134"><a href="#cb4-134" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-135"><a href="#cb4-135" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb4-136"><a href="#cb4-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-137"><a href="#cb4-137" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb4-138"><a href="#cb4-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-139"><a href="#cb4-139" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb4-140"><a href="#cb4-140" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham &amp; Grolemund, *R for Data Science* (1st ed., 2017)**, Ch 11 "Strings with stringr": strings</span>
+<span id="cb4-141"><a href="#cb4-141" aria-hidden="true" tabindex="-1"></a>  as unstructured or semi-structured data; quotes, **escapes**, <span class="in">`writeLines()`</span>, special characters and</span>
+<span id="cb4-142"><a href="#cb4-142" aria-hidden="true" tabindex="-1"></a>  <span class="in">`"\u00b5"`</span>; stringr loaded explicitly; base R's inconsistent functions vs the <span class="in">`str_`</span> prefix;</span>
+<span id="cb4-143"><a href="#cb4-143" aria-hidden="true" tabindex="-1"></a>  <span class="in">`str_length/c/sub/detect/count/extract/replace/split`</span> (vectorisation and recycling, <span class="in">`collapse`</span>, negative</span>
+<span id="cb4-144"><a href="#cb4-144" aria-hidden="true" tabindex="-1"></a>  positions, non-overlapping counts, <span class="in">`_all`</span> lists and <span class="in">`simplify = TRUE`</span>, named-vector replacement);</span>
+<span id="cb4-145"><a href="#cb4-145" aria-hidden="true" tabindex="-1"></a>  **regular expressions** as a "terse language" (literals and `.`, the double escape, **anchors `^ $`** and</span>
+<span id="cb4-146"><a href="#cb4-146" aria-hidden="true" tabindex="-1"></a>  the Misshula mnemonic, character classes, alternation, repetition, groups and backreferences,</span>
+<span id="cb4-147"><a href="#cb4-147" aria-hidden="true" tabindex="-1"></a>  <span class="in">`dotall`</span>); the **Zawinski** "two problems" warning, a "series of simpler regexps" and combining</span>
+<span id="cb4-148"><a href="#cb4-148" aria-hidden="true" tabindex="-1"></a>  <span class="in">`str_detect()`</span> calls; <span class="in">`tidyr::extract()`</span> for tibbles. Ch 9 "Tidy Data with tidyr": the **WHO** case study</span>
+<span id="cb4-149"><a href="#cb4-149" aria-hidden="true" tabindex="-1"></a>  ("odd variable codes", <span class="in">`str_replace()`</span> of <span class="in">`newrel`</span>, two passes of <span class="in">`separate()`</span>). Ch 16 "Vectors": the</span>
+<span id="cb4-150"><a href="#cb4-150" aria-hidden="true" tabindex="-1"></a>  **global string pool**.</span>
+<span id="cb4-151"><a href="#cb4-151" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the lead's examples (a date in a sentence, a category spelled four ways); the pipe note;</span>
+<span id="cb4-152"><a href="#cb4-152" aria-hidden="true" tabindex="-1"></a>  the memory arithmetic and the factor comparison; the code examples (<span class="in">`"Order #4821"`</span>, <span class="in">`"2024-01-31"`</span>,</span>
+<span id="cb4-153"><a href="#cb4-153" aria-hidden="true" tabindex="-1"></a>  <span class="in">`"id_1"`</span>); using <span class="in">`extract()`</span> on the WHO codes.</span>
+<span id="cb4-154"><a href="#cb4-154" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb4-155"><a href="#cb4-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-156"><a href="#cb4-156" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb4-157"><a href="#cb4-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-158"><a href="#cb4-158" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">the grammar of manipulation</span><span class="co">](grammar-of-data-manipulation.qmd)</span> (<span class="in">`str_detect`</span> inside</span>
+<span id="cb4-159"><a href="#cb4-159" aria-hidden="true" tabindex="-1"></a>  <span class="in">`filter`</span>, <span class="in">`str_replace`</span> inside <span class="in">`mutate`</span>) and <span class="co">[</span><span class="ot">tidy data</span><span class="co">](tidy-data.qmd)</span> (parsing codes into columns).</span>
+<span id="cb4-160"><a href="#cb4-160" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">factors</span><span class="co">](factors-categorical-data.qmd)</span> (once text is clean, categoricals get explicit</span>
+<span id="cb4-161"><a href="#cb4-161" aria-hidden="true" tabindex="-1"></a>  levels) and <span class="co">[</span><span class="ot">importing data</span><span class="co">](importing-data.qmd)</span> (parsing is where raw text becomes typed columns).</span>
+<span id="cb4-162"><a href="#cb4-162" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reappears in:** <span class="co">[</span><span class="ot">the data-science workflow</span><span class="co">](the-data-science-workflow.qmd)</span>, where text cleaning is a</span>
+<span id="cb4-163"><a href="#cb4-163" aria-hidden="true" tabindex="-1"></a>  large, unglamorous slice of *wrangling*.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

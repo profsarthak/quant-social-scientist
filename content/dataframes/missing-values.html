@@ -2167,32 +2167,32 @@ div.csl-indent {
 
 
 <div class="lead-kernel">
-<p>Real data has holes. How you handle them quietly decides your results — drop the wrong rows and you bias the sample; ignore an <code>NA</code> and a whole summary collapses to <code>NA</code>. R is deliberately strict here: a missing value is <em>unknown</em>, and the unknown is <strong>contagious</strong>. This entry covers what <code>NA</code> means, the crucial split between <strong>explicit</strong> and <strong>implicit</strong> missingness, and the tools to handle each.</p>
+<p>Real data has holes. How you handle them quietly decides your results: drop the wrong rows and you bias the sample; ignore an <code>NA</code> and a whole summary collapses to <code>NA</code>. R is deliberately strict here: a missing value is <em>unknown</em>, and the unknown is <strong>contagious</strong>. This entry covers what <code>NA</code> means, the split between <strong>explicit</strong> and <strong>implicit</strong> missingness, and the tools to handle each.</p>
 </div>
 <section id="why-it-matters" class="level2">
 <h2 class="anchored" data-anchor-id="why-it-matters">Why it matters</h2>
-<p>Missingness is not a formatting nuisance; it is a substantive feature of the data with its own statistics. Where the holes are, and <em>why</em>, can bias every estimate downstream — the same selection logic that breaks <a href="../../content/03-regression/survival-analysis.html">censored survival data</a> or an <a href="../../content/05-causal-inference/randomized-experiments.html">experiment with attrition</a>. R forces you to confront it rather than letting it pass silently, which is a feature, not an annoyance. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>Missingness is not a formatting nuisance; it is a substantive feature of the data with its own statistics. Where the holes are, and <em>why</em>, can bias every estimate downstream: the same selection logic that breaks <a href="../../content/03-regression/survival-analysis.html">censored survival data</a> or an <a href="../../content/05-causal-inference/randomized-experiments.html">experiment with attrition</a>. R makes you confront it: like R, ggplot2 follows the philosophy that “missing values should never silently go missing”, and warns when it drops them from a plot. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> I count that as a feature, not an annoyance.</p>
 </section>
 <section id="na-is-contagious" class="level2">
 <h2 class="anchored" data-anchor-id="na-is-contagious"><code>NA</code> is contagious</h2>
-<p>In R, <strong><code>NA</code> represents an <em>unknown</em> value.</strong> <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> And because it’s unknown, almost any operation touching it is <em>also</em> unknown — <em>“<code>NA</code> is contagious.”</em> <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cn">NA</span> <span class="sc">&gt;</span> <span class="dv">5</span>      <span class="co"># NA  — is an unknown number bigger than 5? unknown.</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="dv">10</span> <span class="sc">==</span> <span class="cn">NA</span>    <span class="co"># NA  — does 10 equal an unknown? unknown.</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cn">NA</span> <span class="sc">==</span> <span class="cn">NA</span>    <span class="co"># NA  — are two unknowns equal? STILL unknown (the confusing one)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>That last line is the trap: <strong><code>NA == NA</code> is <code>NA</code>,</strong> not <code>TRUE</code>. So you can never test for missingness with <code>== NA</code>; you must use <strong><code>is.na()</code></strong>. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>In R, <strong><code>NA</code> represents an <em>unknown</em> value</strong>, so missing values are “contagious”: almost any operation involving an unknown value will <em>also</em> be unknown. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cn">NA</span> <span class="sc">&gt;</span> <span class="dv">5</span>      <span class="co"># NA: is an unknown number bigger than 5? unknown.</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="dv">10</span> <span class="sc">==</span> <span class="cn">NA</span>    <span class="co"># NA: does 10 equal an unknown? unknown.</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cn">NA</span> <span class="sc">==</span> <span class="cn">NA</span>    <span class="co"># NA: are two unknowns equal? STILL unknown (the confusing one)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>That last line is the trap: <strong><code>NA == NA</code> is <code>NA</code>,</strong> not <code>TRUE</code>. (The book’s illustration: if Mary’s age and John’s age are both unknown, are they the same age? We don’t know.) So you can never test for missingness with <code>== NA</code>; you must use <strong><code>is.na()</code></strong>. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 </section>
 <section id="explicit-vs-implicit-missingness" class="level2">
 <h2 class="anchored" data-anchor-id="explicit-vs-implicit-missingness">Explicit vs implicit missingness</h2>
-<p>A subtle and important distinction: <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>A value can be missing in one of two ways: <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 <ul>
-<li>An <strong>explicit</strong> missing value is <em>“the presence of an absence”</em> — a cell flagged <code>NA</code>. You can see it.</li>
-<li>An <strong>implicit</strong> missing value is <em>“the absence of a presence”</em> — a row that simply <strong>isn’t in the table</strong>. A respondent-quarter with no record; a product-month with no sales row. You <em>can’t</em> see it, and it’s the more dangerous kind because a naive count treats “no row” as if the case didn’t exist.</li>
+<li>An <strong>explicit</strong> missing value is <em>“the presence of an absence”</em>: a cell flagged <code>NA</code>. You can see it.</li>
+<li>An <strong>implicit</strong> missing value is <em>“the absence of a presence”</em>: a row that simply <strong>isn’t in the data</strong>. In the book’s <code>stocks</code> table, the return for the fourth quarter of 2015 is <code>NA</code> (explicit), while the first quarter of 2016 has no row at all (implicit). In survey work it is a respondent-quarter with no record (my example). You <em>can’t</em> see it, and in my view it’s the more dangerous kind, because a naive count treats “no row” as if the case didn’t exist.</li>
 </ul>
-<p>Much of careful data work is <strong>making implicit missings explicit</strong> so you can decide what to do with them.</p>
+<p>Changing how a dataset is represented can make implicit missing values explicit, and the book gives tools for doing it on purpose, so you can decide what to do with them. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
 </section>
 <section id="tools" class="level2">
 <h2 class="anchored" data-anchor-id="tools">Tools</h2>
-<p><strong>Summaries propagate <code>NA</code> by default</strong> — <code>mean()</code>, <code>sum()</code>, <code>median()</code> return <code>NA</code> if <em>any</em> input is missing, which is R insisting you make a choice. Pass <strong><code>na.rm = TRUE</code></strong> to drop missings before computing. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span> For wrangling:</p>
+<p><strong>Summaries propagate <code>NA</code> by default:</strong> aggregation functions such as <code>mean()</code>, <code>sum()</code> and <code>median()</code> return <code>NA</code> if <em>any</em> input is missing, which I read as R insisting you make a choice. Pass <strong><code>na.rm = TRUE</code></strong> to drop missings before computing. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> For wrangling:</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -2211,7 +2211,7 @@ div.csl-indent {
 </tr>
 <tr class="even">
 <td><code>coalesce(x, y, …)</code></td>
-<td>take the <strong>first non-missing</strong> value across several vectors — fill from a backup</td>
+<td>take the <strong>first non-missing</strong> value across several vectors, filling from a backup (newer dplyr; my addition, not in the book)</td>
 </tr>
 <tr class="odd">
 <td><code>tidyr::complete()</code></td>
@@ -2219,7 +2219,7 @@ div.csl-indent {
 </tr>
 <tr class="even">
 <td><code>tidyr::fill()</code></td>
-<td><strong>last observation carried forward</strong> — fill a gap with the most recent non-missing value</td>
+<td><strong>last observation carried forward:</strong> fill a gap with the most recent non-missing value</td>
 </tr>
 <tr class="odd">
 <td><code>str_replace_na()</code></td>
@@ -2227,10 +2227,13 @@ div.csl-indent {
 </tr>
 </tbody>
 </table>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Make implicit missings explicit, then carry the last value forward</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>stocks <span class="sc">|&gt;</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">complete</span>(year, quarter) <span class="sc">|&gt;</span>     <span class="co"># every year x quarter now has a row (NA where absent)</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fill</span>(price)                    <span class="co"># fill the new gaps with the prior price</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Make implicit missings explicit: every year x qtr now has a row (NA where absent)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>stocks <span class="sc">%&gt;%</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">complete</span>(year, qtr)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Data-entry sheet where a blank means "same as above": carry the name forward</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>treatment <span class="sc">%&gt;%</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fill</span>(person)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-warning callout-titled" title="`na.rm = TRUE` is a decision, not a default">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -2241,7 +2244,7 @@ div.csl-indent {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Silently dropping missings changes <em>which units</em> you’re averaging over. If the missingness is related to the outcome (the unhappiest customers don’t respond), <code>na.rm = TRUE</code> gives a <strong>biased</strong> answer that <em>looks</em> clean. The honest move is to know <strong>why</strong> values are missing before you remove them — exactly the selection concern at the heart of <a href="../../content/05-causal-inference/potential-outcomes.html">causal inference</a>. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p>
+<p>Silently dropping missings changes <em>which units</em> you’re averaging over. If the missingness is related to the outcome (the unhappiest customers don’t respond), <code>na.rm = TRUE</code> gives a <strong>biased</strong> answer that <em>looks</em> clean. The honest move is to know <strong>why</strong> values are missing before you remove them: exactly the selection concern at the heart of <a href="../../content/05-causal-inference/potential-outcomes.html">causal inference</a>. (This warning is mine; the book covers the mechanics of <code>na.rm</code>, not the bias.)</p>
 </div>
 </div>
 </section>
@@ -2258,10 +2261,10 @@ div.csl-indent {
 </div>
 <div class="callout-body-container callout-body">
 <ul>
-<li><p><strong>Testing <code>x == NA</code>.</strong> Always <code>NA</code>; use <strong><code>is.na()</code></strong>. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>A summary that mysteriously returns <code>NA</code>.</strong> One missing input poisoned it; add <code>na.rm = TRUE</code> — but only after deciding that dropping is appropriate. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Ignoring implicit missingness.</strong> “No row” is invisible to <code>is.na()</code>; use <code>complete()</code> to surface the gaps before they bias a count. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
-<li><p><strong>Filling blindly with <code>fill()</code>.</strong> Last-observation-carried-forward assumes the value persisted; that’s a modelling assumption, not a fact. <span class="citation" data-cites="wickham_r4ds">(<a href="#ref-wickham_r4ds" role="doc-biblioref">Wickham et al. 2023</a>)</span></p></li>
+<li><p><strong>Testing <code>x == NA</code>.</strong> Always <code>NA</code>; use <strong><code>is.na()</code></strong>. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>A summary that mysteriously returns <code>NA</code>.</strong> One missing input poisoned it; add <code>na.rm = TRUE</code>, but only after deciding that dropping is appropriate. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Ignoring implicit missingness.</strong> “No row” is invisible to <code>is.na()</code>; use <code>complete()</code> to surface the gaps before they bias a count. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
+<li><p><strong>Filling blindly with <code>fill()</code>.</strong> The book uses it for data-entry sources, where a missing value means the previous value should be carried forward. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> Anywhere else, carrying forward assumes the value persisted; in my view that’s a modelling assumption, not a fact.</p></li>
 </ul>
 </div>
 </div>
@@ -2281,7 +2284,8 @@ div.csl-indent {
 <div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
-<li><strong>Wickham, Çetinkaya-Rundel &amp; Grolemund, <em>R for Data Science</em></strong> — <code>NA</code> as an <strong>unknown</strong> value and <strong>“<code>NA</code> is contagious”</strong> (<code>NA &gt; 5</code>, <code>10 == NA</code>, and the trap that <strong><code>NA == NA</code> is <code>NA</code></strong>, so use <strong><code>is.na()</code></strong>); <strong>explicit</strong> (“presence of an absence”) vs <strong>implicit</strong> (“absence of a presence”) missingness; summaries propagating <code>NA</code> and the <strong><code>na.rm</code></strong> argument; and the wrangling tools <strong><code>coalesce</code></strong>, <strong><code>complete</code></strong> (implicit → explicit), and <strong><code>fill</code></strong> (last observation carried forward).</li>
+<li><strong>Wickham &amp; Grolemund, <em>R for Data Science</em> (1st ed., 2017)</strong>, Ch 3 “Data Transformation with dplyr”: <code>NA</code> as an <strong>unknown</strong> value and missing values as contagious (<code>NA &gt; 5</code>, <code>10 == NA</code>, and the trap that <strong><code>NA == NA</code> is <code>NA</code></strong>, with the Mary and John ages example, so use <strong><code>is.na()</code></strong>); aggregation functions propagating <code>NA</code> and the <strong><code>na.rm</code></strong> argument. Ch 5: ggplot2’s philosophy that missing values should never silently go missing. Ch 9 “Tidy Data with tidyr”, Missing Values section: <strong>explicit</strong> (“presence of an absence”) vs <strong>implicit</strong> (“absence of a presence”) missingness in the <code>stocks</code> example, <strong><code>complete</code></strong> (implicit → explicit) and <strong><code>fill</code></strong> (last observation carried forward, for data-entry sources). Ch 11: <code>str_replace_na()</code>. Ch 15: <code>x == NA</code> doesn’t do anything useful.</li>
+<li><strong>My additions:</strong> <code>coalesce()</code> (newer dplyr, not in the book); the respondent-quarter example and the view that implicit missingness is the more dangerous kind; the <code>na.rm</code> selection-bias warning and its link to causal inference; the caution that <code>fill()</code> outside data entry is a modelling assumption; the connections.</li>
 </ul>
 </div>
 </div>
@@ -2291,8 +2295,8 @@ div.csl-indent {
 <h2 class="unnumbered anchored" data-anchor-id="connections">Connections</h2>
 <ul>
 <li><strong>Builds on:</strong> <a href="../../content/dataframes/logical-numbers-and-summaries.html">logical vectors &amp; summaries</a> (<code>is.na()</code> is a logical test; <code>na.rm</code> governs summaries) and <a href="../../content/dataframes/tidy-data.html">tidy data</a> (implicit missing = a row that should exist).</li>
-<li><strong>Leads to:</strong> the statistical treatment of missingness — <a href="../../content/01-foundations/messy-real-data.html">messy real data</a> and the selection logic of <a href="../../content/03-regression/survival-analysis.html">survival/censoring</a> and <a href="../../content/05-causal-inference/randomized-experiments.html">attrition</a>.</li>
-<li><strong>Underwrites:</strong> every honest analysis — <em>why</em> data is missing is a substantive question, not a cleaning detail.</li>
+<li><strong>Leads to:</strong> the statistical treatment of missingness: <a href="../../content/01-foundations/messy-real-data.html">messy real data</a> and the selection logic of <a href="../../content/03-regression/survival-analysis.html">survival/censoring</a> and <a href="../../content/05-causal-inference/randomized-experiments.html">attrition</a>.</li>
+<li><strong>Underwrites:</strong> every honest analysis; <em>why</em> data is missing is a substantive question, not a cleaning detail.</li>
 </ul>
 
 
@@ -2302,8 +2306,8 @@ div.csl-indent {
 </section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a><div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
-<div id="ref-wickham_r4ds" class="csl-entry" role="listitem">
-Wickham, Hadley, Mine Çetinkaya-Rundel, and Garrett Grolemund. 2023. <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>. 2nd ed. O’Reilly Media. <a href="https://r4ds.hadley.nz/">https://r4ds.hadley.nz/</a>.
+<div id="ref-wickham_grolemund_r4ds_1e" class="csl-entry" role="listitem">
+Wickham, Hadley, and Garrett Grolemund. 2017. <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>. 1st ed. O’Reilly Media.
 </div>
 </div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -2780,110 +2784,127 @@ Wickham, Hadley, Mine Çetinkaya-Rundel, and Garrett Grolemund. 2023. <em>R for 
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>::: {.lead-kernel}</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>Real data has holes. How you handle them quietly decides your results — drop the wrong rows and you bias the</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>Real data has holes. How you handle them quietly decides your results: drop the wrong rows and you bias the</span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>sample; ignore an <span class="in">`NA`</span> and a whole summary collapses to <span class="in">`NA`</span>. R is deliberately strict here: a missing value</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>is *unknown*, and the unknown is **contagious**. This entry covers what <span class="in">`NA`</span> means, the crucial split between</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>is *unknown*, and the unknown is **contagious**. This entry covers what <span class="in">`NA`</span> means, the split between</span>
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>**explicit** and **implicit** missingness, and the tools to handle each.</span>
 <span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why it matters</span></span>
 <span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>Missingness is not a formatting nuisance; it is a substantive feature of the data with its own statistics.</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>Where the holes are, and *why*, can bias every estimate downstream — the same selection logic that breaks</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>Where the holes are, and *why*, can bias every estimate downstream: the same selection logic that breaks</span>
 <span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">censored survival data</span><span class="co">](../03-regression/survival-analysis.qmd)</span> or an</span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">experiment with attrition</span><span class="co">](../05-causal-inference/randomized-experiments.qmd)</span>. R forces you to confront it</span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>rather than letting it pass silently, which is a feature, not an annoyance. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="fu">## `NA` is contagious</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">experiment with attrition</span><span class="co">](../05-causal-inference/randomized-experiments.qmd)</span>. R makes you</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>confront it: like R, ggplot2 follows the philosophy that "missing values should never silently go</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>missing", and warns when it drops them from a plot. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> I count that as a feature,</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>not an annoyance.</span>
 <span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>In R, **`NA` represents an *unknown* value.** <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> And because it's unknown, almost any operation</span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>touching it is *also* unknown — *"`NA` is contagious."* <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a><span class="cn">NA</span> <span class="sc">&gt;</span> <span class="dv">5</span>      <span class="co"># NA  — is an unknown number bigger than 5? unknown.</span></span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="dv">10</span> <span class="sc">==</span> <span class="cn">NA</span>    <span class="co"># NA  — does 10 equal an unknown? unknown.</span></span>
-<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="cn">NA</span> <span class="sc">==</span> <span class="cn">NA</span>    <span class="co"># NA  — are two unknowns equal? STILL unknown (the confusing one)</span></span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>That last line is the trap: **`NA == NA` is `NA`,** not <span class="in">`TRUE`</span>. So you can never test for missingness with</span>
-<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="in">`== NA`</span>; you must use **`is.na()`**. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a><span class="fu">## Explicit vs implicit missingness</span></span>
-<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>A subtle and important distinction: <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>An **explicit** missing value is *"the presence of an absence"* — a cell flagged <span class="in">`NA`</span>. You can see it.</span>
-<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>An **implicit** missing value is *"the absence of a presence"* — a row that simply **isn't in the table**.</span>
-<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>  A respondent-quarter with no record; a product-month with no sales row. You *can't* see it, and it's the</span>
-<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>  more dangerous kind because a naive count treats "no row" as if the case didn't exist.</span>
-<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>Much of careful data work is **making implicit missings explicit** so you can decide what to do with them.</span>
-<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a><span class="fu">## Tools</span></span>
-<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>**Summaries propagate `NA` by default** — <span class="in">`mean()`</span>, <span class="in">`sum()`</span>, <span class="in">`median()`</span> return <span class="in">`NA`</span> if *any* input is</span>
-<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>missing, which is R insisting you make a choice. Pass **`na.rm = TRUE`** to drop missings before computing.</span>
-<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span> For wrangling:</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a><span class="fu">## `NA` is contagious</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>In R, **`NA` represents an *unknown* value**, so missing values are "contagious": almost any operation</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>involving an unknown value will *also* be unknown. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="cn">NA</span> <span class="sc">&gt;</span> <span class="dv">5</span>      <span class="co"># NA: is an unknown number bigger than 5? unknown.</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="dv">10</span> <span class="sc">==</span> <span class="cn">NA</span>    <span class="co"># NA: does 10 equal an unknown? unknown.</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a><span class="cn">NA</span> <span class="sc">==</span> <span class="cn">NA</span>    <span class="co"># NA: are two unknowns equal? STILL unknown (the confusing one)</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>That last line is the trap: **`NA == NA` is `NA`,** not <span class="in">`TRUE`</span>. (The book's illustration: if Mary's age and</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>John's age are both unknown, are they the same age? We don't know.) So you can never test for missingness</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>with <span class="in">`== NA`</span>; you must use **`is.na()`**. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a><span class="fu">## Explicit vs implicit missingness</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>A value can be missing in one of two ways: <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>An **explicit** missing value is *"the presence of an absence"*: a cell flagged <span class="in">`NA`</span>. You can see it.</span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>An **implicit** missing value is *"the absence of a presence"*: a row that simply **isn't in the data**.</span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>  In the book's <span class="in">`stocks`</span> table, the return for the fourth quarter of 2015 is <span class="in">`NA`</span> (explicit), while the first</span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>  quarter of 2016 has no row at all (implicit). In survey work it is a respondent-quarter with no record</span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>  (my example). You *can't* see it, and in my view it's the more dangerous kind, because a naive count treats</span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>  "no row" as if the case didn't exist.</span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>Changing how a dataset is represented can make implicit missing values explicit, and the book gives tools</span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>for doing it on purpose, so you can decide what to do with them. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
 <span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Tool <span class="pp">|</span> What it does <span class="pp">|</span></span>
-<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`is.na(x)`</span> <span class="pp">|</span> the **only** correct test for missingness (logical vector) <span class="pp">|</span></span>
-<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`coalesce(x, y, …)`</span> <span class="pp">|</span> take the **first non-missing** value across several vectors — fill from a backup <span class="pp">|</span></span>
-<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`tidyr::complete()`</span> <span class="pp">|</span> generate **all combinations** of given columns, inserting explicit <span class="in">`NA`</span> rows where they were implicitly missing <span class="pp">|</span></span>
-<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`tidyr::fill()`</span> <span class="pp">|</span> **last observation carried forward** — fill a gap with the most recent non-missing value <span class="pp">|</span></span>
-<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_replace_na()`</span> <span class="pp">|</span> turn <span class="in">`NA`</span> into the literal string <span class="in">`"NA"`</span> for display <span class="pp">|</span></span>
-<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a><span class="co"># Make implicit missings explicit, then carry the last value forward</span></span>
-<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a>stocks <span class="sc">|&gt;</span></span>
-<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>  <span class="fu">complete</span>(year, quarter) <span class="sc">|&gt;</span>     <span class="co"># every year x quarter now has a row (NA where absent)</span></span>
-<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fill</span>(price)                    <span class="co"># fill the new gaps with the prior price</span></span>
-<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="<span class="in">`na.rm = TRUE`</span> is a decision, not a default"}</span>
-<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>Silently dropping missings changes *which units* you're averaging over. If the missingness is related to the</span>
-<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>outcome (the unhappiest customers don't respond), <span class="in">`na.rm = TRUE`</span> gives a **biased** answer that *looks*</span>
-<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>clean. The honest move is to know **why** values are missing before you remove them — exactly the selection</span>
-<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>concern at the heart of <span class="co">[</span><span class="ot">causal inference</span><span class="co">](../05-causal-inference/potential-outcomes.qmd)</span>. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a><span class="fu">## Tools</span></span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>**Summaries propagate `NA` by default:** aggregation functions such as <span class="in">`mean()`</span>, <span class="in">`sum()`</span> and <span class="in">`median()`</span></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>return <span class="in">`NA`</span> if *any* input is missing, which I read as R insisting you make a choice. Pass **`na.rm = TRUE`**</span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>to drop missings before computing. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> For wrangling:</span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Tool <span class="pp">|</span> What it does <span class="pp">|</span></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`is.na(x)`</span> <span class="pp">|</span> the **only** correct test for missingness (logical vector) <span class="pp">|</span></span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`coalesce(x, y, …)`</span> <span class="pp">|</span> take the **first non-missing** value across several vectors, filling from a backup (newer dplyr; my addition, not in the book) <span class="pp">|</span></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`tidyr::complete()`</span> <span class="pp">|</span> generate **all combinations** of given columns, inserting explicit <span class="in">`NA`</span> rows where they were implicitly missing <span class="pp">|</span></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`tidyr::fill()`</span> <span class="pp">|</span> **last observation carried forward:** fill a gap with the most recent non-missing value <span class="pp">|</span></span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`str_replace_na()`</span> <span class="pp">|</span> turn <span class="in">`NA`</span> into the literal string <span class="in">`"NA"`</span> for display <span class="pp">|</span></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a><span class="co"># Make implicit missings explicit: every year x qtr now has a row (NA where absent)</span></span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>stocks <span class="sc">%&gt;%</span></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>  <span class="fu">complete</span>(year, qtr)</span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a><span class="co"># Data-entry sheet where a blank means "same as above": carry the name forward</span></span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>treatment <span class="sc">%&gt;%</span></span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fill</span>(person)</span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Testing `x == NA`.** Always `NA`; use **`is.na()`**. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**A summary that mysteriously returns `NA`.** One missing input poisoned it; add <span class="in">`na.rm = TRUE`</span> — but only</span>
-<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a>  after deciding that dropping is appropriate. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring implicit missingness.** "No row" is invisible to <span class="in">`is.na()`</span>; use <span class="in">`complete()`</span> to surface the gaps</span>
-<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a>  before they bias a count. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="<span class="in">`na.rm = TRUE`</span> is a decision, not a default"}</span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a>Silently dropping missings changes *which units* you're averaging over. If the missingness is related to the</span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a>outcome (the unhappiest customers don't respond), <span class="in">`na.rm = TRUE`</span> gives a **biased** answer that *looks*</span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a>clean. The honest move is to know **why** values are missing before you remove them: exactly the selection</span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a>concern at the heart of <span class="co">[</span><span class="ot">causal inference</span><span class="co">](../05-causal-inference/potential-outcomes.qmd)</span>. (This warning is</span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a>mine; the book covers the mechanics of <span class="in">`na.rm`</span>, not the bias.)</span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
 <span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Filling blindly with `fill()`.** Last-observation-carried-forward assumes the value persisted; that's a</span>
-<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a>  modelling assumption, not a fact. <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span></span>
-<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Testing `x == NA`.** Always `NA`; use **`is.na()`**. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**A summary that mysteriously returns `NA`.** One missing input poisoned it; add <span class="in">`na.rm = TRUE`</span>, but only</span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a>  after deciding that dropping is appropriate. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
 <span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham, Çetinkaya-Rundel &amp; Grolemund, *R for Data Science*** — `NA` as an **unknown** value and</span>
-<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a>  **"`NA` is contagious"** (`NA &gt; 5`, `10 == NA`, and the trap that **`NA == NA` is `NA`**, so use</span>
-<span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a>  **`is.na()`**); **explicit** ("presence of an absence") vs **implicit** ("absence of a presence")</span>
-<span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a>  missingness; summaries propagating <span class="in">`NA`</span> and the **`na.rm`** argument; and the wrangling tools</span>
-<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a>  **`coalesce`**, **`complete`** (implicit → explicit), and **`fill`** (last observation carried forward).</span>
-<span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">logical vectors &amp; summaries</span><span class="co">](logical-numbers-and-summaries.qmd)</span> (<span class="in">`is.na()`</span> is a logical</span>
-<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a>  test; <span class="in">`na.rm`</span> governs summaries) and <span class="co">[</span><span class="ot">tidy data</span><span class="co">](tidy-data.qmd)</span> (implicit missing = a row that should</span>
-<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a>  exist).</span>
-<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** the statistical treatment of missingness — <span class="co">[</span><span class="ot">messy real data</span><span class="co">](../01-foundations/messy-real-data.qmd)</span></span>
-<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a>  and the selection logic of <span class="co">[</span><span class="ot">survival/censoring</span><span class="co">](../03-regression/survival-analysis.qmd)</span> and</span>
-<span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">attrition</span><span class="co">](../05-causal-inference/randomized-experiments.qmd)</span>.</span>
-<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Underwrites:** every honest analysis — *why* data is missing is a substantive question, not a cleaning</span>
-<span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a>  detail.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring implicit missingness.** "No row" is invisible to <span class="in">`is.na()`</span>; use <span class="in">`complete()`</span> to surface the gaps</span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a>  before they bias a count. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Filling blindly with `fill()`.** The book uses it for data-entry sources, where a missing value means the</span>
+<span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a>  previous value should be carried forward. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> Anywhere else, carrying forward</span>
+<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a>  assumes the value persisted; in my view that's a modelling assumption, not a fact.</span>
+<span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham &amp; Grolemund, *R for Data Science* (1st ed., 2017)**, Ch 3 "Data Transformation with dplyr": <span class="in">`NA`</span></span>
+<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a>  as an **unknown** value and missing values as contagious (<span class="in">`NA &gt; 5`</span>, <span class="in">`10 == NA`</span>, and the trap that</span>
+<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a>  **`NA == NA` is `NA`**, with the Mary and John ages example, so use **`is.na()`**); aggregation functions</span>
+<span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a>  propagating <span class="in">`NA`</span> and the **`na.rm`** argument. Ch 5: ggplot2's philosophy that missing values should never</span>
+<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a>  silently go missing. Ch 9 "Tidy Data with tidyr", Missing Values section: **explicit** ("presence of an</span>
+<span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a>  absence") vs **implicit** ("absence of a presence") missingness in the `stocks` example, **`complete`**</span>
+<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a>  (implicit → explicit) and **`fill`** (last observation carried forward, for data-entry sources). Ch 11:</span>
+<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a>  <span class="in">`str_replace_na()`</span>. Ch 15: <span class="in">`x == NA`</span> doesn't do anything useful.</span>
+<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** <span class="in">`coalesce()`</span> (newer dplyr, not in the book); the respondent-quarter example and the view</span>
+<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a>  that implicit missingness is the more dangerous kind; the <span class="in">`na.rm`</span> selection-bias warning and its link to</span>
+<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a>  causal inference; the caution that <span class="in">`fill()`</span> outside data entry is a modelling assumption; the connections.</span>
+<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">logical vectors &amp; summaries</span><span class="co">](logical-numbers-and-summaries.qmd)</span> (<span class="in">`is.na()`</span> is a logical</span>
+<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a>  test; <span class="in">`na.rm`</span> governs summaries) and <span class="co">[</span><span class="ot">tidy data</span><span class="co">](tidy-data.qmd)</span> (implicit missing = a row that should</span>
+<span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a>  exist).</span>
+<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** the statistical treatment of missingness: <span class="co">[</span><span class="ot">messy real data</span><span class="co">](../01-foundations/messy-real-data.qmd)</span></span>
+<span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a>  and the selection logic of <span class="co">[</span><span class="ot">survival/censoring</span><span class="co">](../03-regression/survival-analysis.qmd)</span> and</span>
+<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">attrition</span><span class="co">](../05-causal-inference/randomized-experiments.qmd)</span>.</span>
+<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Underwrites:** every honest analysis; *why* data is missing is a substantive question, not a cleaning</span>
+<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a>  detail.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
