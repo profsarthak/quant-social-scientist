@@ -1000,7 +1000,56 @@
   },
   "k-group-tests": {
    "name": "Comparing several groups: ANOVA & Kruskal–Wallis",
-   "status": "draft",
+   "estimates": "Whether the average outcome differs anywhere among three or more groups (the ANOVA F-test) and how much of the variation the groups explain (eta squared). If the F-test says yes, Tukey's HSD shows which pairs differ and by how much. Kruskal–Wallis asks the first question with ranks.",
+   "because": "Your outcome is a measurement or an ordered scale, and you are comparing three or more groups, with each person in only one of them.",
+   "idea": "Testing every pair separately multiplies the chances of a false positive: four groups make six pairs, each with its own 5% risk. ANOVA asks one question first. Do the group means spread out more than the scatter inside the groups would lead you to expect? F is that ratio of between-group to within-group variance, and it sits near 1 when the groups are alike. Only if F is large do you look for which pairs differ.",
+   "assumptions": [
+    {
+     "text": "The observations are independent: nobody appears in two groups or twice in one, and no two people share something the rest don't, such as a household or a school.",
+     "check": "Ask how the data were collected. The same people measured in every group call for a repeated-measures design; people in clusters call for a mixed-effects model."
+    },
+    {
+     "text": "Within each group the outcome is roughly Normal.",
+     "check": "Judge on the weight of evidence: histograms, Q–Q plots, skewness and kurtosis, not one test. In large samples Shapiro–Wilk rejects almost any real data, and approximately Normal is enough. For strongly skewed, outlier-heavy or ordinal data, use Kruskal–Wallis or a transformation, and report both versions."
+    },
+    {
+     "text": "The groups have similar spreads.",
+     "check": "Divide the largest group variance by the smallest (the code prints it). Ratios under 4 are commonly accepted, and up to 10 when group sizes are within 4 to 1 of each other. With group sizes as unequal as 9 to 1, a ratio as low as 3 can inflate false positives. Levene's test is a second check."
+    }
+   ],
+   "pitfalls": [
+    "Hunting for a significant pair after a non-significant F. That is p-hacking: run follow-up comparisons only after a significant F.",
+    "Stopping at a significant F. It says some group differs, not which or by how much. Follow up with Tukey's HSD and report effect sizes.",
+    "Deciding what to do with outliers after seeing the p-value. In Martin & Bridgmon's mindfulness data, keeping or log-transforming one extreme score gives p = .128 or .072; dropping it, in the entry's own reanalysis, gives .011. Screen the data first (one mistyped 500 for 50 gave a standard deviation of 72 on a scale whose norm group has 9.9), fix your outlier rule in advance, and report every version you ran.",
+    "Concluding that two groups differ because one differed significantly from the control and the other didn't. A difference in significance is not a significant difference: compare the two groups directly.",
+    "Crossing two factors (treatment by patient type) and reporting each one's main effect. When the factors interact, a main effect can average a large effect with none. Use a factorial ANOVA and look at the interaction first."
+   ],
+   "power": "F is signal over noise: the same gaps between group means give a weak or a strong F depending on how scattered people are within each group. In Bruce & Bruce's example, four page layouts with 5 visitors each had a 23-second gap between the best and worst, which ANOVA could not tell from chance (p = 0.0776). Plan the sample size before you start, from a target effect size such as eta squared, as Martin & Bridgmon do with G*Power. A covariate measured before treatment that predicts the outcome reduces the noise (ANCOVA), but adjusting is no guaranteed route to a smaller p-value.",
+   "methodologist_when": "Group sizes and spreads are both very unequal; you have two or more factors, or a covariate to adjust for, which needs a factorial ANOVA, ANCOVA or a regression; the same people appear in several groups; or you plan many follow-up comparisons, each of which is another chance for a false positive.",
+   "related": [
+    {
+     "label": "Only two groups?",
+     "result": "two-group-tests"
+    },
+    {
+     "label": "The same people measured in every condition?",
+     "result": "repeated-and-mixed"
+    },
+    {
+     "label": "Two factors, or a covariate to adjust for?",
+     "result": "linear-regression"
+    },
+    {
+     "label": "A yes-or-no or category outcome?",
+     "result": "proportions-and-chi-square"
+    }
+   ],
+   "sources": [
+    "bruce_practical",
+    "martin_bridgmon",
+    "reinhart_swrong"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/02-inference/comparing-groups.qmd",
@@ -1017,7 +1066,27 @@
      "href": "content/02-inference/resampling-and-nonparametric-tests.html",
      "title": "Resampling & Distribution-Free Tests"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV)",
+      "default": "my_data.csv"
+     },
+     "outcome": {
+      "label": "Outcome (a number; code an ordered scale as 1, 2, 3 and so on)",
+      "default": "outcome"
+     },
+     "group": {
+      "label": "Column naming each person's group (three or more values)",
+      "default": "group"
+     }
+    },
+    "code": {
+     "python": "# Comparing three or more groups: screening, one-way ANOVA, Tukey's HSD and the rank-based Kruskal–Wallis test.\n# Assumes separate groups, nobody in two of them, and independent people. If the same people appear in every\n# group, see the repeated-measures card; if people come in clusters (households, schools), the mixed-effects card.\n# An ordered scale must be coded as numbers (1 = strongly disagree ... 5 = strongly agree).\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom scipy import stats\n\n\ndef p_text(p):                                     # tiny p-values: report the resolution, not 0.0000\n    return f\"= {p:.4f}\" if p >= 0.0001 else \"< 0.0001\"\n\n\ndf =pd.read_csv(\"{{data_file}}\").dropna(subset=[\"{{outcome}}\", \"{{group}}\"])\ng = df[\"{{group}}\"].astype(str)\nlabels = sorted(g.unique())\nk = len(labels)\nif k < 3:\n    raise SystemExit(f\"Found {k} group(s): {labels}. For two groups, use the two-group card.\")\ngroups = [df.loc[g == lab, \"{{outcome}}\"].to_numpy(float) for lab in labels]\n\n# 1. Describe and screen each group: implausible values (a mistyped 500 for 50), outliers, unequal spreads.\nfor lab, x in zip(labels, groups):\n    print(f\"{lab}: n = {x.size}, mean = {x.mean():.3f}, SD = {x.std(ddof=1):.3f}, \"\n          f\"min = {x.min():.3f}, max = {x.max():.3f}\")\nvariances, sizes = [x.var(ddof=1) for x in groups], [x.size for x in groups]\nprint(f\"Largest variance / smallest = {max(variances) / min(variances):.2f}; \"\n      f\"largest group / smallest = {max(sizes) / min(sizes):.2f}\")\n# Levene's test: a one-way ANOVA on each person's distance from their group mean. A small p means unequal spreads.\nlev = stats.f_oneway(*[np.abs(x - x.mean()) for x in groups])\nprint(f\"Levene's test: F = {lev.statistic:.3f}, p {p_text(lev.pvalue)}\")\n\n# 2. One-way ANOVA: between-group variance over within-group variance. F near 1 means the groups look alike.\ny = np.concatenate(groups)\nN, grand = y.size, y.mean()\nss_between = sum(x.size * (x.mean() - grand) ** 2 for x in groups)\nss_within = sum(((x - x.mean()) ** 2).sum() for x in groups)\nF = (ss_between / (k - 1)) / (ss_within / (N - k))\np = stats.f.sf(F, k - 1, N - k)\neta2 = ss_between / (ss_between + ss_within)          # share of the variation explained by group\nprint(f\"ANOVA: F({k - 1}, {N - k}) = {F:.3f}, p {p_text(p)}; eta squared = {eta2:.3f}\")\n\n# 3. Which pairs differ? Tukey's HSD, run only after a significant F.\nif p < 0.05:\n    hsd = stats.tukey_hsd(*groups)\n    ci = hsd.confidence_interval(0.95)\n    for i in range(k):\n        for j in range(i + 1, k):\n            print(f\"{labels[j]} minus {labels[i]}: {hsd.statistic[j, i]:.3f}  \"\n                  f\"(95% CI {ci.low[j, i]:.3f} to {ci.high[j, i]:.3f}), p {p_text(hsd.pvalue[j, i])}\")\nelse:\n    print(\"F is not significant: don't go hunting through the pairs.\")\n\n# 4. Kruskal–Wallis: for skewed, outlier-heavy or ordinal outcomes. It compares ranks, not means.\nkw = stats.kruskal(*groups)\nprint(f\"Kruskal–Wallis H = {kw.statistic:.3f}, df = {k - 1}, p {p_text(kw.pvalue)}\")\n\nfig, ax = plt.subplots()\nrng = np.random.default_rng(1)\nmarkers = [\"o\", \"s\", \"^\", \"D\", \"v\", \"P\"]                     # a different marker for each group\nfor i, x in enumerate(groups):\n    ax.scatter(i + rng.uniform(-0.12, 0.12, x.size), x, s=14, marker=markers[i % len(markers)],\n               facecolors=\"none\", edgecolors=\"#5e5e54\", linewidths=0.8)\n    ax.plot([i - 0.25, i + 0.25], [x.mean()] * 2, color=\"#161613\", lw=3)   # the group mean\nax.axhline(grand, color=\"#5e5e54\", lw=1.2, ls=\"--\")\nax.set_xticks(range(k), labels)\nplt.ylabel(\"{{outcome}}\")\nplt.title(\"Each person (points), each group's mean (bar), everyone's mean (dashed)\")\nplt.show()\n",
+     "r": "# Comparing three or more groups: screening, one-way ANOVA, Tukey's HSD and the rank-based Kruskal–Wallis test.\n# Assumes separate groups, nobody in two of them, and independent people. If the same people appear in every\n# group, see the repeated-measures card; if people come in clusters (households, schools), the mixed-effects card.\n# An ordered scale must be coded as numbers (1 = strongly disagree ... 5 = strongly agree).\n\np_text <- function(p) if (p >= 1e-4) sprintf(\"= %.4f\", p) else \"< 0.0001\"   # tiny p-values: not 0.0000\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\ny <- df[[\"{{outcome}}\"]]\ngrp <- df[[\"{{group}}\"]]\nkeep <- !is.na(y) & !is.na(grp) & as.character(grp) != \"\"\ny <- y[keep]\nlabels <- sort(unique(as.character(grp[keep])), method = \"radix\")\nk <- length(labels)\nif (k < 3) stop(sprintf(\"Found %d group(s): %s. For two groups, use the two-group card.\", k,\n                        paste(labels, collapse = \", \")))\ng <- factor(as.character(grp[keep]), levels = labels)\ngroups <- split(y, g)\n\n# 1. Describe and screen each group: implausible values (a mistyped 500 for 50), outliers, unequal spreads.\nfor (lab in labels) {\n  x <- groups[[lab]]\n  cat(sprintf(\"%s: n = %d, mean = %.3f, SD = %.3f, min = %.3f, max = %.3f\\n\",\n              lab, length(x), mean(x), sd(x), min(x), max(x)))\n}\nv <- sapply(groups, var)\nn <- sapply(groups, length)\ncat(sprintf(\"Largest variance / smallest = %.2f; largest group / smallest = %.2f\\n\", max(v) / min(v), max(n) / min(n)))\n# Levene's test: a one-way ANOVA on each person's distance from their group mean. A small p means unequal spreads.\nlev <- anova(lm(abs(y - ave(y, g)) ~ g))\ncat(sprintf(\"Levene's test: F = %.3f, p %s\\n\", lev[[\"F value\"]][1], p_text(lev[[\"Pr(>F)\"]][1])))\n\n# 2. One-way ANOVA: between-group variance over within-group variance. F near 1 means the groups look alike.\nfit <- aov(y ~ g)\ntab <- summary(fit)[[1]]\nf_stat <- tab[[\"F value\"]][1]\np <- tab[[\"Pr(>F)\"]][1]\neta2 <- tab[[\"Sum Sq\"]][1] / sum(tab[[\"Sum Sq\"]])     # share of the variation explained by group\ncat(sprintf(\"ANOVA: F(%d, %d) = %.3f, p %s; eta squared = %.3f\\n\", tab$Df[1], tab$Df[2], f_stat, p_text(p), eta2))\n\n# 3. Which pairs differ? Tukey's HSD, run only after a significant F. A row \"B-A\" is B's mean minus A's.\nif (p < 0.05) {\n  print(round(TukeyHSD(fit)$g, 4))\n} else {\n  cat(\"F is not significant: don't go hunting through the pairs.\\n\")\n}\n\n# 4. Kruskal–Wallis: for skewed, outlier-heavy or ordinal outcomes. It compares ranks, not means.\nkw <- kruskal.test(y ~ g)\ncat(sprintf(\"Kruskal–Wallis H = %.3f, df = %d, p %s\\n\", kw$statistic, kw$parameter, p_text(kw$p.value)))\n\nset.seed(1)\nstripchart(groups, vertical = TRUE, method = \"jitter\", jitter = 0.12, pch = rep(c(1, 0, 2, 5, 6, 3), length.out = k),\n           col = \"#5e5e54\", ylab = \"{{outcome}}\",\n           main = \"Each person (points), each group's mean (bar), everyone's mean (dashed)\")\nsegments(1:k - 0.25, sapply(groups, mean), 1:k + 0.25, sapply(groups, mean), lwd = 4, col = \"#161613\")\nabline(h = mean(y), lty = 2, col = \"#5e5e54\")\n"
+    }
+   }
   },
   "latent-classes-and-clustering": {
    "name": "Latent classes, mixtures & clustering",
@@ -1881,7 +1950,57 @@
   },
   "two-group-tests": {
    "name": "Comparing two groups: t-test & Mann–Whitney",
-   "status": "draft",
+   "estimates": "The difference between the two groups' average outcomes, with a confidence interval and a standardised size (Cohen's d). The rank-based Mann–Whitney test asks a related question: do values in one group tend to rank higher than values in the other?",
+   "because": "Your outcome is a measurement or an ordered scale, you are comparing exactly two groups, and each person is in only one of them.",
+   "idea": "Measure the gap between the two group means in standard errors: that is the t-statistic, and it tells you how surprising the gap would be if the groups really had the same mean. When the data are skewed, dominated by a few outliers, ordinal or very small, replace each value by its rank and compare the ranks instead (Mann–Whitney). Or shuffle the group labels thousands of times and see how large a gap chance alone produces (a permutation test).",
+   "assumptions": [
+    {
+     "text": "The observations are independent: nobody appears twice, and no two people share something the rest don't, such as a household or a classroom.",
+     "check": "Ask how the data were collected. If the same people were measured twice, or people were matched in pairs, use a paired test. If people come in clusters, treating them as independent makes the standard errors far too small: work with cluster averages or use a mixed-effects model."
+    },
+    {
+     "text": "For the t-test, the mean is a sensible summary and the outcome is roughly Normal in each group, or the groups are large enough for the central limit theorem to help.",
+     "check": "Plot each group. Heavy skew, a few extreme values, a 1–5 rating or a sample too small to judge are the cues for Mann–Whitney or a permutation test. Decide which test you will report before you see either p-value."
+    },
+    {
+     "text": "Equal spread in both groups, for the classical pooled t-test. Welch's version, used in the code below, drops this assumption.",
+     "check": "Compare the two standard deviations. For Mann–Whitney, very different shapes or spreads change the question: the test compares ranks, and then that is not the same as comparing means."
+    }
+   ],
+   "pitfalls": [
+    "Running a t-test, then a Mann–Whitney, and reporting whichever clears 0.05. That is p-hacking. Choose the test from the design and the outcome's scale in advance.",
+    "Reading p > 0.05 as 'no difference'. It can also mean the study was too small to see one. A narrow confidence interval around zero suggests the effect is small; a wide one says you can't tell.",
+    "Reporting only the p-value. In a large sample a trivial difference is significant, and in a small one an important difference may not be. Report the difference, its confidence interval and Cohen's d.",
+    "Judging the difference by whether the two groups' error bars overlap. Two 95% intervals can overlap while the test of the difference is significant. Test the difference itself.",
+    "Choosing a one-tailed test after seeing which way the data went. The direction has to be fixed before you look."
+   ],
+   "power": "For 80% power at the 5% level you need roughly 15.7 / d² people in each group, where d is the difference in standard deviations: about 393 per group for a small effect (d = 0.2) and about 25 for a large one (d = 0.8). An effect four times smaller needs sixteen times the sample. If you can measure the same people twice, pairing strips out the differences between people and is often far more powerful.",
+   "methodologist_when": "People share clusters (households, schools) or some appear in both groups; you need to hold other variables fixed, which a two-group test can't do but a regression can; or you want to stop collecting data as soon as the result looks significant, which needs a sequential design with stricter thresholds.",
+   "related": [
+    {
+     "label": "The same people measured twice, or matched pairs?",
+     "result": "paired-tests"
+    },
+    {
+     "label": "Three or more groups?",
+     "result": "k-group-tests"
+    },
+    {
+     "label": "Need to hold other variables fixed?",
+     "result": "linear-regression"
+    },
+    {
+     "label": "Groups assigned at random, and you want the treatment's effect?",
+     "result": "randomised-experiment"
+    }
+   ],
+   "sources": [
+    "bruce_practical",
+    "martin_bridgmon",
+    "reinhart_swrong",
+    "clark_bryman_2021"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/02-inference/hypothesis-testing.qmd",
@@ -1897,8 +2016,38 @@
      "path": "content/02-inference/effect-sizes.qmd",
      "href": "content/02-inference/effect-sizes.html",
      "title": "Effect Sizes"
+    },
+    {
+     "path": "content/02-inference/statistical-power.qmd",
+     "href": "content/02-inference/statistical-power.html",
+     "title": "Statistical Power & Sample Size"
+    },
+    {
+     "path": "content/02-inference/choosing-a-statistical-test.qmd",
+     "href": "content/02-inference/choosing-a-statistical-test.html",
+     "title": "Choosing the Right Statistical Test"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV)",
+      "default": "my_data.csv"
+     },
+     "outcome": {
+      "label": "Outcome (a number; code an ordered scale as 1, 2, 3 and so on)",
+      "default": "outcome"
+     },
+     "group": {
+      "label": "Column naming each person's group (two values)",
+      "default": "group"
+     }
+    },
+    "code": {
+     "python": "# Comparing two groups: Welch's t-test, Cohen's d and the rank-based Mann–Whitney test.\n# Assumes two separate groups, nobody in both, and independent people. If the same people were measured twice,\n# or people were matched in pairs, use a paired test. If people come in clusters (households, schools), see the\n# mixed-effects card. An ordered scale must be coded as numbers (1 = strongly disagree ... 5 = strongly agree).\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom scipy import stats\n\n\ndef p_text(p):                                     # tiny p-values: report the resolution, not 0.0000\n    return f\"= {p:.4f}\" if p >= 0.0001 else \"< 0.0001\"\n\n\ndf =pd.read_csv(\"{{data_file}}\").dropna(subset=[\"{{outcome}}\", \"{{group}}\"])\ng = df[\"{{group}}\"].astype(str)\nlabels = sorted(g.unique())\nif len(labels) != 2:\n    raise SystemExit(f\"Expected exactly two groups, found {len(labels)}: {labels}\")\na = df.loc[g == labels[0], \"{{outcome}}\"].to_numpy(float)\nb = df.loc[g == labels[1], \"{{outcome}}\"].to_numpy(float)\n\n# 1. Describe each group. Look at the spread and the shape before trusting any test.\nfor lab, x in zip(labels, (a, b)):\n    print(f\"{lab}: n = {x.size}, mean = {x.mean():.3f}, SD = {x.std(ddof=1):.3f}, median = {np.median(x):.3f}\")\n\n# 2. Welch's t-test: the gap between the means, measured in standard errors. It allows unequal spreads.\ndiff = b.mean() - a.mean()\nt = stats.ttest_ind(b, a, equal_var=False)\nci = t.confidence_interval(0.95)\nprint(f\"Difference in means ({labels[1]} minus {labels[0]}): {diff:.3f}  (95% CI {ci.low:.3f} to {ci.high:.3f})\")\nprint(f\"Welch t = {t.statistic:.3f}, df = {t.df:.1f}, p {p_text(t.pvalue)}\")\n\n# 3. Cohen's d: the difference in pooled standard deviations, a size that doesn't grow with the sample.\nsp = np.sqrt(((a.size - 1) * a.var(ddof=1) + (b.size - 1) * b.var(ddof=1)) / (a.size + b.size - 2))\nprint(f\"Cohen's d = {diff / sp:.3f}\")\n\n# 4. Mann–Whitney: for skewed, outlier-heavy or ordinal outcomes. It compares ranks, not means: does one group\n#    tend to rank higher than the other? (Normal approximation, corrected for ties.)\nmw = stats.mannwhitneyu(b, a, alternative=\"two-sided\", method=\"asymptotic\")\nprint(f\"Mann–Whitney U = {mw.statistic:.1f}, p {p_text(mw.pvalue)}\")\n\nfig, ax = plt.subplots()\nrng = np.random.default_rng(1)\nfor i, (x, marker) in enumerate(((a, \"o\"), (b, \"s\"))):          # a different marker for each group\n    ax.scatter(i + rng.uniform(-0.12, 0.12, x.size), x, s=14, marker=marker, facecolors=\"none\",\n               edgecolors=\"#5e5e54\", linewidths=0.8)\n    ax.plot([i - 0.25, i + 0.25], [x.mean()] * 2, color=\"#161613\", lw=3)   # the group mean\nax.set_xticks([0, 1], labels)\nax.set_xlim(-0.6, 1.6)\nplt.ylabel(\"{{outcome}}\")\nplt.title(\"Each person (points) and each group's mean (bar)\")\nplt.show()\n",
+     "r": "# Comparing two groups: Welch's t-test, Cohen's d and the rank-based Mann–Whitney test.\n# Assumes two separate groups, nobody in both, and independent people. If the same people were measured twice,\n# or people were matched in pairs, use a paired test. If people come in clusters (households, schools), see the\n# mixed-effects card. An ordered scale must be coded as numbers (1 = strongly disagree ... 5 = strongly agree).\n\np_text <- function(p) if (p >= 1e-4) sprintf(\"= %.4f\", p) else \"< 0.0001\"   # tiny p-values: not 0.0000\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\ny <- df[[\"{{outcome}}\"]]\ngrp <- df[[\"{{group}}\"]]\nkeep <- !is.na(y) & !is.na(grp) & as.character(grp) != \"\"\ny <- y[keep]\ng <- as.character(grp[keep])\nlabels <- sort(unique(g), method = \"radix\")\nif (length(labels) != 2) stop(sprintf(\"Expected exactly two groups, found %d: %s\", length(labels),\n                                      paste(labels, collapse = \", \")))\na <- y[g == labels[1]]\nb <- y[g == labels[2]]\n\n# 1. Describe each group. Look at the spread and the shape before trusting any test.\nfor (i in 1:2) {\n  x <- list(a, b)[[i]]\n  cat(sprintf(\"%s: n = %d, mean = %.3f, SD = %.3f, median = %.3f\\n\", labels[i], length(x), mean(x), sd(x), median(x)))\n}\n\n# 2. Welch's t-test: the gap between the means, measured in standard errors. It allows unequal spreads.\ndiff <- mean(b) - mean(a)\ntt <- t.test(b, a)                                      # Welch is R's default\ncat(sprintf(\"Difference in means (%s minus %s): %.3f  (95%% CI %.3f to %.3f)\\n\",\n            labels[2], labels[1], diff, tt$conf.int[1], tt$conf.int[2]))\ncat(sprintf(\"Welch t = %.3f, df = %.1f, p %s\\n\", tt$statistic, tt$parameter, p_text(tt$p.value)))\n\n# 3. Cohen's d: the difference in pooled standard deviations, a size that doesn't grow with the sample.\nsp <- sqrt(((length(a) - 1) * var(a) + (length(b) - 1) * var(b)) / (length(a) + length(b) - 2))\ncat(sprintf(\"Cohen's d = %.3f\\n\", diff / sp))\n\n# 4. Mann–Whitney: for skewed, outlier-heavy or ordinal outcomes. It compares ranks, not means: does one group\n#    tend to rank higher than the other? (Normal approximation, corrected for ties.)\nmw <- wilcox.test(b, a, exact = FALSE)\ncat(sprintf(\"Mann–Whitney U = %.1f, p %s\\n\", mw$statistic, p_text(mw$p.value)))\n\nset.seed(1)\nstripchart(list(a, b), vertical = TRUE, method = \"jitter\", jitter = 0.12, pch = c(1, 0), col = \"#5e5e54\",\n           group.names = labels, ylab = \"{{outcome}}\", main = \"Each person (points) and each group's mean (bar)\")\nsegments(1:2 - 0.25, c(mean(a), mean(b)), 1:2 + 0.25, c(mean(a), mean(b)), lwd = 4, col = \"#161613\")\n"
+    }
+   }
   }
  },
  "checks": [
