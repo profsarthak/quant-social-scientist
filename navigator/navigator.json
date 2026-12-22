@@ -662,7 +662,60 @@
  "methods": {
   "correlation": {
    "name": "Correlation: Pearson & Spearman",
-   "status": "draft",
+   "estimates": "How closely two measurements move together along a straight line, as one number from −1 to +1 (Pearson's r), with a confidence interval. Spearman's rho asks the same question of the ranks instead of the values.",
+   "because": "Your outcome is a measurement or an ordered scale, you are relating it to another measurement taken on the same units, and each unit is different and unrelated to the others.",
+   "idea": "Covariance asks whether the two variables tend to sit above their averages at the same time, but its size depends on the units: measure height in inches instead of feet and it changes twelvefold. Dividing by both standard deviations removes the units and gives Pearson's r, which runs from −1 (a perfect falling line) through 0 to +1 (a perfect rising line). Its square is the share of the variation the two have in common: r = .40 means 16 percent shared variance. Spearman's rho is built from the ranks, so it is robust to outliers and can handle some kinds of curve.",
+   "assumptions": [
+    {
+     "text": "For Pearson's r, the relationship is a straight line. r sees only straight-line co-movement: Y = X² is completely determined by X and can still have a correlation of zero with it.",
+     "check": "Plot the data before you compute anything (the template draws the scatterplot). A U-shape, a cycle or a threshold can hide behind a near-zero r. If the points curve, describe the shape or model it instead of reporting one coefficient."
+    },
+    {
+     "text": "No single point dominates. Like the mean and the standard deviation, Pearson's r is sensitive to outliers.",
+     "check": "Look for points far from the rest of the cloud, and compare Pearson's r with Spearman's rho, which works with ranks and so resists outliers. If the two disagree, go back to the scatterplot to see why before you report either."
+    },
+    {
+     "text": "Each pair of values comes from a different, independent unit.",
+     "check": "Ask how the data were collected. If the same people appear more than once, or come in clusters such as schools or households, the usual p-value and interval are too optimistic: see the mixed-effects card."
+    },
+    {
+     "text": "For the p-value and confidence interval of Pearson's r: the scatter around the line is roughly Normal and evenly spread (Martin & Bridgmon call this normality and homogeneity in arrays).",
+     "check": "Look at the scatterplot for a fan shape or a long tail. Rank-based coefficients such as Spearman's appeal mostly for smaller data sets and specific hypothesis tests, so a small sample with a doubtful shape is where they earn their place."
+    }
+   ],
+   "pitfalls": [
+    "Reading a correlation as a cause. Ice-cream sales and shark attacks rise together because hot weather sends more people to the beach, where they buy ice cream and swim. For every correlation, name a third variable that could produce it.",
+    "Taking r = 0 to mean 'no relationship'. It means no straight-line relationship. Plot the data.",
+    "Mining for correlations. Random data produce positive and negative correlations by chance, and check enough pairs and chance hands you a striking one, like Nicolas Cage films and swimming-pool drownings. A correlation you went looking for deserves far more doubt than one you predicted in advance.",
+    "Forgetting what shrinks r. A sample where one variable barely varies hides a real association: age and cognitive function will show almost no correlation among people aged 65 to 69. A noisy measuring instrument also dilutes r toward zero.",
+    "Reading r as a slope or a direction. r has no units and is symmetric, so it can't say which variable came first or how much one changes when the other moves by one unit. For the size of the change, fit a regression."
+   ],
+   "power": "The uncertainty in r depends almost entirely on the sample size: on the Fisher's z scale its standard error is 1 / √(n − 3), whatever the correlation. Cohen's rough benchmarks are about 0.1 small, 0.3 moderate and 0.5 large, rules of thumb at best. Worked from that standard error, 80% power at the 5% level needs about 85 people to detect r = 0.3 and about 780 to detect r = 0.1: a correlation a third the size needs roughly nine times the sample.",
+   "methodologist_when": "You need to hold other variables fixed, which takes a regression; the data are clustered or repeated; your measures are unreliable or the sample covers a narrow range and you want to correct the correlation for it; or you are testing many correlations at once.",
+   "related": [
+    {
+     "label": "Need the size of the change, or to hold other variables fixed?",
+     "result": "linear-regression"
+    },
+    {
+     "label": "One of the two is a yes or no?",
+     "result": "logistic-regression"
+    },
+    {
+     "label": "Comparing groups rather than two measurements?",
+     "result": "two-group-tests"
+    }
+   ],
+   "sources": [
+    "ross_first_course",
+    "bruce_practical",
+    "islr",
+    "albers_quant_data",
+    "martin_bridgmon",
+    "harrer_doing_meta",
+    "wooldridge_intro"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/01-foundations/covariance-and-correlation.qmd",
@@ -673,8 +726,38 @@
      "path": "content/03-regression/simple-linear-regression.qmd",
      "href": "content/03-regression/simple-linear-regression.html",
      "title": "Simple Linear Regression: The Line of Best Fit"
+    },
+    {
+     "path": "content/02-inference/choosing-a-statistical-test.qmd",
+     "href": "content/02-inference/choosing-a-statistical-test.html",
+     "title": "Choosing the Right Statistical Test"
+    },
+    {
+     "path": "content/meta-research/effect-sizes-for-synthesis.qmd",
+     "href": "content/meta-research/effect-sizes-for-synthesis.html",
+     "title": "Effect Sizes for Synthesis: Computing & Converting Them"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV)",
+      "default": "my_data.csv"
+     },
+     "first": {
+      "label": "First measurement (a number; code an ordered scale as 1, 2, 3 and so on)",
+      "default": "x"
+     },
+     "second": {
+      "label": "Second measurement (a number)",
+      "default": "y"
+     }
+    },
+    "code": {
+     "python": "# Correlation: Pearson's r (with a 95% confidence interval) and the rank-based Spearman's rho.\n# Assumes each row is a different, independent unit. If the same people appear more than once, or come in\n# clusters (households, schools), see the mixed-effects card. Code an ordered scale as numbers (1, 2, 3 ...).\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom scipy import stats\n\n\ndef p_text(p):                                     # tiny p-values: report the resolution, not 0.0000\n    return f\"= {p:.4f}\" if p >= 0.0001 else \"< 0.0001\"\n\n\ndf = pd.read_csv(\"{{data_file}}\")\nd = df[[\"{{first}}\", \"{{second}}\"]].dropna()\nx = d[\"{{first}}\"].to_numpy(float)\ny = d[\"{{second}}\"].to_numpy(float)\nn = x.size\nprint(f\"Pairs used: {n} (rows with either value missing were dropped: {len(df) - n})\")\n\n# 1. Pearson's r: straight-line co-movement, from -1 to +1. The interval uses Fisher's z, SE = 1 / sqrt(n - 3).\npr = stats.pearsonr(x, y)\nr = pr.statistic\nci = pr.confidence_interval(0.95)\nprint(f\"Pearson's r = {r:.3f}  (95% CI {ci.low:.3f} to {ci.high:.3f}), p {p_text(pr.pvalue)}\")\nprint(f\"r squared = {r ** 2:.3f}: the share of variation the two have in common\")\n\n# 2. Spearman's rho: the same question asked of the ranks. It resists outliers and handles some curves.\n#    If it disagrees with Pearson's r, look at the scatterplot for an outlier or a bend.\nsp = stats.spearmanr(x, y)                         # p from the t approximation\nprint(f\"Spearman's rho = {sp.statistic:.3f}, p {p_text(sp.pvalue)}\")\n\n# 3. r has no units. The slope says how much the second changes, on average, per unit of the first.\nslope = r * y.std(ddof=1) / x.std(ddof=1)\nprint(f\"Slope of {{second}} on {{first}}: {slope:.3f} per unit (a description, not an effect)\")\n\n# Left: the values, with the least-squares line. Right: the ranks, which is what Spearman's rho correlates.\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))\nax1.scatter(x, y, s=14, facecolors=\"none\", edgecolors=\"#5e5e54\", linewidths=0.8)\nxs = np.linspace(x.min(), x.max(), 50)\nax1.plot(xs, y.mean() + slope * (xs - x.mean()), color=\"#161613\", lw=2)\nax1.set_xlabel(\"{{first}}\"); ax1.set_ylabel(\"{{second}}\")\nax1.set_title(f\"Values: Pearson's r = {r:.2f}\")\nax2.scatter(stats.rankdata(x), stats.rankdata(y), s=14, marker=\"s\", facecolors=\"none\", edgecolors=\"#5e5e54\",\n            linewidths=0.8)\nax2.set_xlabel(\"rank of {{first}}\"); ax2.set_ylabel(\"rank of {{second}}\")\nax2.set_title(f\"Ranks: Spearman's rho = {sp.statistic:.2f}\")\nplt.tight_layout()\nplt.show()\n",
+     "r": "# Correlation: Pearson's r (with a 95% confidence interval) and the rank-based Spearman's rho.\n# Assumes each row is a different, independent unit. If the same people appear more than once, or come in\n# clusters (households, schools), see the mixed-effects card. Code an ordered scale as numbers (1, 2, 3 ...).\n\np_text <- function(p) if (p >= 1e-4) sprintf(\"= %.4f\", p) else \"< 0.0001\"   # tiny p-values: not 0.0000\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\nkeep <- !is.na(df[[\"{{first}}\"]]) & !is.na(df[[\"{{second}}\"]])\nx <- as.numeric(df[[\"{{first}}\"]][keep])\ny <- as.numeric(df[[\"{{second}}\"]][keep])\nn <- length(x)\ncat(sprintf(\"Pairs used: %d (rows with either value missing were dropped: %d)\\n\", n, nrow(df) - n))\n\n# 1. Pearson's r: straight-line co-movement, from -1 to +1. The interval uses Fisher's z, SE = 1 / sqrt(n - 3).\npr <- cor.test(x, y)\nr <- unname(pr$estimate)\ncat(sprintf(\"Pearson's r = %.3f  (95%% CI %.3f to %.3f), p %s\\n\", r, pr$conf.int[1], pr$conf.int[2],\n            p_text(pr$p.value)))\ncat(sprintf(\"r squared = %.3f: the share of variation the two have in common\\n\", r^2))\n\n# 2. Spearman's rho: the same question asked of the ranks. It resists outliers and handles some curves.\n#    If it disagrees with Pearson's r, look at the scatterplot for an outlier or a bend.\nsp <- cor.test(x, y, method = \"spearman\", exact = FALSE)   # p from the t approximation\nrho <- unname(sp$estimate)\ncat(sprintf(\"Spearman's rho = %.3f, p %s\\n\", rho, p_text(sp$p.value)))\n\n# 3. r has no units. The slope says how much the second changes, on average, per unit of the first.\nslope <- r * sd(y) / sd(x)\ncat(sprintf(\"Slope of %s on %s: %.3f per unit (a description, not an effect)\\n\", \"{{second}}\", \"{{first}}\", slope))\n\n# Left: the values, with the least-squares line. Right: the ranks, which is what Spearman's rho correlates.\npar(mfrow = c(1, 2))\nplot(x, y, pch = 1, col = \"#5e5e54\", xlab = \"{{first}}\", ylab = \"{{second}}\",\n     main = sprintf(\"Values: Pearson's r = %.2f\", r))\nabline(a = mean(y) - slope * mean(x), b = slope, lwd = 2, col = \"#161613\")\nplot(rank(x), rank(y), pch = 0, col = \"#5e5e54\", xlab = \"rank of {{first}}\", ylab = \"rank of {{second}}\",\n     main = sprintf(\"Ranks: Spearman's rho = %.2f\", rho))\npar(mfrow = c(1, 1))\n"
+    }
+   }
   },
   "count-models": {
    "name": "Count models: Poisson & negative binomial",
@@ -1111,7 +1194,72 @@
   },
   "linear-regression": {
    "name": "Linear regression",
-   "status": "draft",
+   "estimates": "How much the average outcome changes with a one-unit increase in each predictor, holding the other predictors in the model fixed, with a confidence interval for each slope. R² adds how much of the outcome's variation the predictors account for together.",
+   "because": "Your outcome is a measurement, you want its association with several variables at once, and each observation is a different, unrelated unit.",
+   "idea": "Ordinary least squares chooses the coefficients that make the sum of squared misses (the residuals) as small as possible. Each slope uses only the part of its predictor that the other predictors can't explain: regress the predictor on the others, keep what is left over, and the slope of the outcome on those leftovers is the multiple-regression coefficient. That is what holding the others fixed means. In Wooldridge's data on 408 Michigan high schools, the coefficient on log spending falls from 11.16 to 7.75 once poverty and enrolment are held fixed, because poorer districts both spend less and score lower.",
+   "assumptions": [
+    {
+     "text": "The form is right. If the relationship curves and you fit a straight line, the estimates are biased.",
+     "check": "Plot the residuals against the fitted values (the template does). A curve in the residuals points to a missing log or squared term. The RESET test adds powers of the fitted values and tests them jointly, but Wooldridge warns against using it as a general check for omitted variables or unequal variance: it is a functional form test and nothing more."
+    },
+    {
+     "text": "Each observation is independent of the others.",
+     "check": "If observations share a classroom, a household or a village, their errors are correlated and the ordinary standard errors come out too small. In the Tennessee class-size experiment they needed to be about 2.65 times larger. Cluster the standard errors by group, or see the mixed-effects card."
+    },
+    {
+     "text": "Constant error variance, for the ordinary standard errors.",
+     "check": "Look for a fan in the residuals-versus-fitted plot. Unequal variance leaves the coefficients unbiased but makes the usual standard errors wrong, even in large samples, so the template reports heteroskedasticity-robust ones. In small samples robust standard errors are themselves too small; Angrist and Pischke's rule of thumb is to take the larger of the robust and the ordinary one."
+    },
+    {
+     "text": "For exact t-tests and intervals in a small sample, Normal errors. In large samples the central limit theorem makes them approximately right anyway.",
+     "check": "With a small sample, look at a histogram or a P–P plot of the residuals, as Martin & Bridgmon do before they read their model."
+    },
+    {
+     "text": "For a causal reading only: nothing left in the error term is related to the predictors. Without this the slopes describe associations, not effects.",
+     "check": "Name each variable you couldn't measure that affects the outcome and moves with your predictor, and sign the bias it causes: the sign of its effect on the outcome times the sign of its link to the predictor. If you need a cause, take the cause path instead."
+    }
+   ],
+   "pitfalls": [
+    "Reading a controlled slope as an effect. Holding measured variables fixed does nothing about unmeasured ones. Leave ability out of a wage regression and the education slope is usually assumed to be biased upward, though Angrist and Pischke note that ability bias can be negative as easily as positive.",
+    "Controlling for everything. A control that your predictor itself changes closes off part of the effect you wanted: in a wage regression, holding occupation fixed blocks one of the routes by which education raises pay. Control for things fixed before the predictor, chosen in advance.",
+    "Judging the model by R². Adding any variable, even a random one, never lowers R². A high R² doesn't make a model right or causal, and a low one doesn't make a slope useless. To compare models of different sizes with the same outcome, use adjusted R².",
+    "Dropping a control because its variance inflation factor (VIF) is high. Correlation among the controls doesn't make the coefficient you care about harder to estimate, and dropping a variable that belongs brings back omitted-variable bias. Wooldridge calls cutoffs such as 10 arbitrary and not especially helpful.",
+    "Ignoring influential points, or deleting them by reflex. In Ashley's regression of deaths on marriages across states, Nevada alone pulled the slope from .89 to .82. Find out why a point is unusual; a dummy for it is usually better than dropping it.",
+    "Reading stars instead of sizes. With a large sample a trivial slope is significant. Report each coefficient in real units with its confidence interval, and test a group of coefficients with one F-test, not one t-test at a time."
+   ],
+   "power": "A slope is estimated more precisely with more data, less scatter around the line and more spread in its predictor. Overlap with the other predictors inflates its variance by the VIF, 1 / (1 − R²) from regressing that predictor on the others. Controls that predict the outcome soak up noise and can sharpen the estimate. To plan a sample, run an a priori power analysis: Martin & Bridgmon expected R² of about .09 with two predictors (f² ≈ .099), which needed 101 people for 80% power at the 5% level.",
+   "methodologist_when": "Observations are clustered or repeated; the outcome is a yes or no, a count or a time until an event, which have their own models; you want the causal effect of one predictor from observational data; you are choosing among many candidate predictors, where stepwise selection overfits; or the residual plot shows a pattern you can't fix with a log or a squared term.",
+   "related": [
+    {
+     "label": "One predictor, and you want only the strength of the association?",
+     "result": "correlation"
+    },
+    {
+     "label": "A yes or no outcome?",
+     "result": "logistic-regression"
+    },
+    {
+     "label": "A count outcome?",
+     "result": "count-models"
+    },
+    {
+     "label": "Observations clustered in groups?",
+     "result": "mixed-effects"
+    },
+    {
+     "label": "You want the causal effect of one predictor?",
+     "result": "selection-on-observables"
+    }
+   ],
+   "sources": [
+    "wooldridge_intro",
+    "angrist_mastering",
+    "angrist_mostly_harmless",
+    "ashley_econometrics",
+    "bruce_practical",
+    "martin_bridgmon"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/03-regression/simple-linear-regression.qmd",
@@ -1133,7 +1281,27 @@
      "href": "content/03-regression/regression-diagnostics.html",
      "title": "Diagnostics & Robust Inference"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV)",
+      "default": "my_data.csv"
+     },
+     "outcome": {
+      "label": "Outcome (a number)",
+      "default": "outcome"
+     },
+     "predictors": {
+      "label": "Predictors, separated by commas (the one you care most about first)",
+      "default": "x1, x2, x3"
+     }
+    },
+    "code": {
+     "python": "# Linear regression (ordinary least squares) with heteroskedasticity-robust (HC1) standard errors, R² and\n# adjusted R², variance inflation factors, the most influential rows, and two diagnostic plots.\n# Assumes independent rows. If they come in clusters (pupils in schools), cluster the standard errors or see the\n# mixed-effects card. A text predictor becomes one 0/1 column per category, compared with the first in sort order.\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nimport statsmodels.formula.api as smf\n\n\ndef p_cell(p):                                     # tiny p-values: report the resolution, not 0.0000\n    return f\"{p:.4f}\" if p >= 0.0001 else \"<0.0001\"\n\n\ndf = pd.read_csv(\"{{data_file}}\")\npreds = [c.strip() for c in \"{{predictors}}\".split(\",\")]\nd = df[[\"{{outcome}}\"] + preds].dropna()\nprint(f\"Rows used: {len(d)} of {len(df)} (rows with a missing value were dropped)\")\nxs = [f\"x{i + 1}\" for i in range(len(preds))]\nd.columns = [\"y\"] + xs                             # short names, so spaces in yours don't matter\nols = smf.ols(\"y ~ \" + \" + \".join(xs), data=d)\nplain = ols.fit()                                  # ordinary standard errors\nfit = ols.fit(cov_type=\"HC1\", use_t=True)          # robust to unequal error variance\n\n\ndef label(term):                                   # x2[T.south] -> \"region: south\"\n    for i in range(len(preds), 0, -1):             # x10 before x1\n        k = f\"x{i}\"\n        if term == k:\n            return preds[i - 1]\n        if term.startswith(k + \"[T.\"):\n            return f\"{preds[i - 1]}: {term[len(k) + 3:-1]}\"\n    return term\n\n\ndef position(term):                                # keep your order (statsmodels lists text predictors first)\n    return 0 if term == \"Intercept\" else int(term[1:].split(\"[\")[0])\n\n\n# 1. The coefficients. Each slope holds the other predictors fixed. If the robust and ordinary standard errors\n#    differ a lot, the spread is unequal; in a small sample, report the larger of the two.\nci = fit.conf_int()\nprint(f\"\\n{'':30}{'coef':>10}{'robust SE':>11}{'ordinary SE':>13}{'95% CI (robust)':>24}{'p':>9}\")\nfor term in sorted(fit.params.index, key=position):\n    print(f\"{label(term)[:29]:30}{fit.params[term]:10.3f}{fit.bse[term]:11.3f}{plain.bse[term]:13.3f}\"\n          f\"{ci.loc[term, 0]:12.3f} to {ci.loc[term, 1]:8.3f}{p_cell(fit.pvalues[term]):>9}\")\nprint(f\"\\nR² = {plain.rsquared:.3f}, adjusted R² = {plain.rsquared_adj:.3f}, n = {int(plain.nobs)}\")\n\n# 2. Variance inflation factors: how much overlap with the other predictors inflates each coefficient's variance.\n#    A high VIF on a control is no reason to drop it.\nX, names = plain.model.exog, plain.model.exog_names      # one column per coefficient, intercept first\n\n\ndef leftover(v, others):                           # the part of v that the other columns can't explain\n    return v - others @ np.linalg.lstsq(others, v, rcond=None)[0]\n\n\nvifs = []\nfor j in sorted(range(1, X.shape[1]), key=lambda j: position(names[j])):\n    r2 = 1 - np.sum(leftover(X[:, j], np.delete(X, j, 1)) ** 2) / np.sum((X[:, j] - X[:, j].mean()) ** 2)\n    vifs.append(f\"{label(names[j])} {1 / (1 - r2):.2f}\")\nprint(\"\\nVIF:\", \", \".join(vifs))\n\n# 3. Influence: rows whose removal would move the estimates most (Cook's distance). Find out why they are\n#    unusual before deciding anything; a dummy for a special case usually beats deleting it.\ncook = plain.get_influence().cooks_distance[0]\ntop = np.argsort(cook)[::-1][:3]\nprint(\"Most influential rows (data row, Cook's distance):\",\n      \", \".join(f\"row {d.index[i] + 1}: {cook[i]:.3f}\" for i in top))\n\nb1 = fit.params.get(\"x1\", np.nan)                  # the first predictor's coefficient\n\n# Left: residuals against fitted values. Look for a curve (wrong form) or a fan (unequal spread).\n# Right (numeric first predictor only): the added-variable plot. Both axes have the other predictors removed,\n# so its slope is exactly the first predictor's coefficient.\nnumeric_first = \"x1\" in names\nfig, axes = plt.subplots(1, 2 if numeric_first else 1, figsize=(10 if numeric_first else 5, 4), squeeze=False)\nax = axes[0, 0]\nax.scatter(plain.fittedvalues, plain.resid, s=14, facecolors=\"none\", edgecolors=\"#5e5e54\", linewidths=0.8)\nax.axhline(0, color=\"#161613\", lw=1.2, ls=\"--\")\nax.set_xlabel(\"fitted value\"); ax.set_ylabel(\"residual\")\nax.set_title(\"Residuals against fitted values\")\nif numeric_first:\n    j = names.index(\"x1\")\n    others = np.delete(X, j, 1)\n    rx, ry = leftover(X[:, j], others), leftover(plain.model.endog, others)\n    ax = axes[0, 1]\n    ax.scatter(rx, ry, s=14, marker=\"s\", facecolors=\"none\", edgecolors=\"#5e5e54\", linewidths=0.8)\n    grid = np.linspace(rx.min(), rx.max(), 50)\n    ax.plot(grid, b1 * grid, color=\"#161613\", lw=2)\n    ax.set_xlabel(f\"{preds[0]}, others removed\"); ax.set_ylabel(\"{{outcome}}, others removed\")\n    ax.set_title(f\"{preds[0]}, others held fixed: slope {b1:.3f}\")\nplt.tight_layout()\nplt.show()\n",
+     "r": "# Linear regression (ordinary least squares) with heteroskedasticity-robust (HC1) standard errors, R² and\n# adjusted R², variance inflation factors, the most influential rows, and two diagnostic plots.\n# Assumes independent rows. If they come in clusters (pupils in schools), cluster the standard errors or see the\n# mixed-effects card. A text predictor becomes one 0/1 column per category, compared with the first in sort order.\n\np_cell <- function(p) if (p >= 1e-4) sprintf(\"%.4f\", p) else \"<0.0001\"   # tiny p-values: not 0.0000\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\npreds <- trimws(strsplit(\"{{predictors}}\", \",\")[[1]])\nd <- data.frame(y = df[[\"{{outcome}}\"]], df[preds], check.names = FALSE)\nd[] <- lapply(d, function(v) if (is.character(v)) replace(v, v == \"\", NA) else v)   # empty text = missing\nd <- na.omit(d)\ncat(sprintf(\"Rows used: %d of %d (rows with a missing value were dropped)\\n\", nrow(d), nrow(df)))\nxs <- paste0(\"x\", seq_along(preds))\nnames(d) <- c(\"y\", xs)                                  # short names, so spaces in yours don't matter\nplain <- lm(as.formula(paste(\"y ~\", paste(xs, collapse = \" + \"))), data = d)   # ordinary standard errors\n\n# Robust (HC1) standard errors, by hand: valid when the error variance is unequal.\nX <- model.matrix(plain)                                # one column per coefficient, intercept first\nn <- nrow(X); k <- ncol(X)\nbread <- solve(crossprod(X))\nV <- bread %*% crossprod(X * resid(plain)) %*% bread * n / (n - k)\nb <- coef(plain); se_rob <- sqrt(diag(V)); se_ols <- sqrt(diag(vcov(plain)))\ntcrit <- qt(0.975, n - k)\np <- 2 * pt(-abs(b / se_rob), n - k)\n\nlabel <- function(term) {                               # x2south -> \"region: south\"\n  for (i in rev(seq_along(preds))) {                    # x10 before x1\n    if (term == xs[i]) return(preds[i])\n    if (!is.numeric(d[[xs[i]]]) && startsWith(term, xs[i])) return(paste0(preds[i], \": \", substring(term, nchar(xs[i]) + 1)))\n  }\n  term\n}\n\n# 1. The coefficients. Each slope holds the other predictors fixed. If the robust and ordinary standard errors\n#    differ a lot, the spread is unequal; in a small sample, report the larger of the two.\ncat(sprintf(\"\\n%-30s%10s%11s%13s%24s%9s\\n\", \"\", \"coef\", \"robust SE\", \"ordinary SE\", \"95% CI (robust)\", \"p\"))\nfor (j in seq_along(b))\n  cat(sprintf(\"%-30s%10.3f%11.3f%13.3f%12.3f to %8.3f%9s\\n\", substr(label(names(b)[j]), 1, 29), b[j], se_rob[j],\n              se_ols[j], b[j] - tcrit * se_rob[j], b[j] + tcrit * se_rob[j], p_cell(p[j])))\ns <- summary(plain)\ncat(sprintf(\"\\nR² = %.3f, adjusted R² = %.3f, n = %d\\n\", s$r.squared, s$adj.r.squared, n))\n\n# 2. Variance inflation factors: how much overlap with the other predictors inflates each coefficient's variance.\n#    A high VIF on a control is no reason to drop it.\nleftover <- function(v, others) resid(lm.fit(others, v))  # the part of v that the other columns can't explain\nvifs <- sapply(2:k, function(j) {\n  r2 <- 1 - sum(leftover(X[, j], X[, -j, drop = FALSE])^2) / sum((X[, j] - mean(X[, j]))^2)\n  sprintf(\"%s %.2f\", label(colnames(X)[j]), 1 / (1 - r2))\n})\ncat(\"\\nVIF:\", paste(vifs, collapse = \", \"), \"\\n\")\n\n# 3. Influence: rows whose removal would move the estimates most (Cook's distance). Find out why they are\n#    unusual before deciding anything; a dummy for a special case usually beats deleting it.\ncook <- cooks.distance(plain)\ntop <- order(cook, decreasing = TRUE)[1:min(3, n)]\ncat(\"Most influential rows (data row, Cook's distance):\",\n    paste(sprintf(\"row %s: %.3f\", names(cook)[top], cook[top]), collapse = \", \"), \"\\n\")\n\nb1 <- if (\"x1\" %in% names(b)) b[[\"x1\"]] else NA        # the first predictor's coefficient\n\n# Left: residuals against fitted values. Look for a curve (wrong form) or a fan (unequal spread).\n# Right (numeric first predictor only): the added-variable plot. Both axes have the other predictors removed,\n# so its slope is exactly the first predictor's coefficient.\nnumeric_first <- \"x1\" %in% colnames(X)\npar(mfrow = c(1, if (numeric_first) 2 else 1))\nplot(fitted(plain), resid(plain), pch = 1, col = \"#5e5e54\", xlab = \"fitted value\", ylab = \"residual\",\n     main = \"Residuals against fitted values\")\nabline(h = 0, lty = 2, lwd = 1.5, col = \"#161613\")\nif (numeric_first) {\n  others <- X[, colnames(X) != \"x1\", drop = FALSE]\n  rx <- leftover(X[, \"x1\"], others); ry <- leftover(d$y, others)\n  plot(rx, ry, pch = 0, col = \"#5e5e54\", xlab = paste0(preds[1], \", others removed\"),\n       ylab = \"{{outcome}}, others removed\", main = sprintf(\"%s, others held fixed: slope %.3f\", preds[1], b1))\n  abline(a = 0, b = b1, lwd = 2, col = \"#161613\")\n}\npar(mfrow = c(1, 1))\n"
+    }
+   }
   },
   "logistic-regression": {
    "name": "Logistic regression",
