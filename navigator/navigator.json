@@ -1181,7 +1181,55 @@
   },
   "randomised-experiment": {
    "name": "Randomised experiment",
-   "status": "draft",
+   "estimates": "The average effect of the treatment across the people in the experiment (the ATE). If some people didn't take what they were assigned, the same comparison gives the effect of being assigned (the intention-to-treat effect, or ITT).",
+   "because": "You, or a lottery, decided at random who got the treatment.",
+   "idea": "A coin decided who was treated, so the two groups are alike on average in everything, measured or not. The difference between their average outcomes is then the treatment's effect plus chance. No control variables and no model are needed.",
+   "assumptions": [
+    {
+     "text": "Assignment really was random, and the analysis follows the procedure you actually used: blocks, clusters, or any rule for re-drawing an unlucky assignment.",
+     "check": "Make a balance table: average age, baseline outcome and other traits measured before treatment should differ between the groups only by chance. If a joint balance test gives a tiny p-value, it may be bad luck, but check the code and the procedure before believing that. Balance covers only what you measured, so it is evidence, not proof."
+    },
+    {
+     "text": "Outcomes are observed for everyone, or the people who drop out aren't the ones whose outcomes would have looked different.",
+     "check": "See whether dropout differs between the groups. Then fill the missing outcomes with the worst and the best plausible values and see whether your conclusion survives both (extreme-value bounds)."
+    },
+    {
+     "text": "People took the treatment they were assigned, or you know who took it up.",
+     "check": "Compare take-up in each group. Report the effect of assignment (the ITT) first. Dividing it by the difference in take-up gives the effect of taking the treatment for the people who comply with their assignment. That step assumes there are no defiers, people who would do the opposite of whatever they were assigned."
+    },
+    {
+     "text": "One person's treatment doesn't change another person's outcome.",
+     "check": "Ask whether treated people talk to, share with or compete with people in the control group. If they might, randomise whole groups (classrooms, villages) so the effect stays inside them."
+    }
+   ],
+   "pitfalls": [
+    "Adding control variables to fix bias. Randomisation already balances everything on average, so the difference in means is unbiased on its own. Use covariates for precision (blocking, regression adjustment), not as a rescue.",
+    "Assigning whole groups but analysing individuals as if they were independent. People in the same group are alike, so this understates the uncertainty, sometimes massively.",
+    "Dropping or reclassifying the people who didn't comply (a per-protocol analysis). That brings back the selection bias randomisation removed. Report the ITT.",
+    "Searching subgroups after the fact. With 20 unrelated covariates and no true effect for anyone, the chance that at least one interaction is significant at the 0.05 level is 0.64. Name your subgroups in advance, or confirm them on data you held back."
+   ],
+   "power": "Precision comes from the number of units you randomised. If you randomised whole groups, units in the same group carry less information than their count suggests. Blocking on strong predictors of the outcome, and adjusting for them, buys precision without more people. Work out the sample size before you start: a treatment that halves the death rate from 20% to 10% still needs about 400 patients for 80% power.",
+   "methodologist_when": "Some units had a different chance of treatment, as when the chance differed between blocks or a rule re-drew unlucky assignments; many people dropped out or didn't comply; treated and control people interact; or you want to search many subgroups for whom it worked (the machine-learning methods for that want samples in the thousands, not hundreds).",
+   "related": [
+    {
+     "label": "Many people didn't take what they were assigned?",
+     "result": "instrumental-variables"
+    },
+    {
+     "label": "Treatment went by a score cutoff instead?",
+     "result": "regression-discontinuity"
+    },
+    {
+     "label": "A change reached some units and not others, without randomisation?",
+     "result": "difference-in-differences"
+    }
+   ],
+   "sources": [
+    "gerber_green",
+    "reinhart_swrong",
+    "green_white_ml_experiments"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/05-causal-inference/randomized-experiments.qmd",
@@ -1198,7 +1246,27 @@
      "href": "content/02-inference/statistical-power.html",
      "title": "Statistical Power & Sample Size"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV)",
+      "default": "my_data.csv"
+     },
+     "outcome": {
+      "label": "Outcome",
+      "default": "outcome"
+     },
+     "treated": {
+      "label": "1 for people assigned to treatment, else 0",
+      "default": "treated"
+     }
+    },
+    "code": {
+     "python": "# Randomised experiment: difference in means, with a Neyman standard error and a randomisation-inference p-value.\n# Assumes people were randomised one by one, each with the same chance of treatment. If you randomised within\n# blocks or by whole groups (classes, villages), the analysis must follow that design: see the entry.\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\ndf = pd.read_csv(\"{{data_file}}\")\n\n# 0. Who is missing? If outcomes go missing more often in one group, the comparison is biased (see attrition).\nprint(\"Missing outcomes by group:\", df[\"{{outcome}}\"].isna().groupby(df[\"{{treated}}\"]).sum().to_dict())\ndf = df.dropna(subset=[\"{{outcome}}\"])\ny = df[\"{{outcome}}\"].to_numpy(float)\nd = df[\"{{treated}}\"].to_numpy() == 1\n\n# 1. Estimate: the difference in means. The Neyman standard error allows the effect to differ between people.\nate = y[d].mean() - y[~d].mean()\nse = np.sqrt(y[d].var(ddof=1) / d.sum() + y[~d].var(ddof=1) / (~d).sum())\nprint(f\"Treated n = {d.sum()}, control n = {(~d).sum()}\")\nprint(f\"Difference in means (ATE): {ate:.3f}  (95% CI {ate - 1.96 * se:.3f} to {ate + 1.96 * se:.3f})\")\n\n# 2. Randomisation inference: if the treatment did nothing for anyone, the labels are arbitrary. Reshuffle them\n#    many times and count how often chance alone gives a difference as large as the one observed.\nrng = np.random.default_rng(1)\nnull = np.empty(5000)\nfor b in range(null.size):\n    s = rng.permutation(d)\n    null[b] = y[s].mean() - y[~s].mean()\np = np.mean(np.abs(null) >= abs(ate))\np_text = f\"{p:.4f}\" if p > 0 else f\"< {1 / null.size:.4f}\"   # none as extreme: report the resolution\nprint(f\"Randomisation p-value: {p_text}  (from {null.size:,} reshuffles)\")\n\nfig, ax = plt.subplots()\nax.hist(null, bins=40, color=\"#5e5e54\", edgecolor=\"white\", label=\"reshuffled labels (no effect)\")   # filled bars\nax.axvline(ate, color=\"#161613\", lw=2, ls=\"--\", label=f\"observed difference = {ate:.2f}\")          # dashed line\nax.legend(frameon=False)\nplt.xlabel(\"difference in means of {{outcome}}\")\nplt.title(\"Could chance alone produce the observed difference?\")\nplt.show()\n",
+     "r": "# Randomised experiment: difference in means, with a Neyman standard error and a randomisation-inference p-value.\n# Assumes people were randomised one by one, each with the same chance of treatment. If you randomised within\n# blocks or by whole groups (classes, villages), the analysis must follow that design: see the entry.\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\n\n# 0. Who is missing? If outcomes go missing more often in one group, the comparison is biased (see attrition).\nmiss <- is.na(df[[\"{{outcome}}\"]])\ncat(\"Missing outcomes by group:\\n\"); print(tapply(miss, df[[\"{{treated}}\"]], sum))\ndf <- df[!miss, ]\ny <- df[[\"{{outcome}}\"]]\nd <- df[[\"{{treated}}\"]] == 1\n\n# 1. Estimate: the difference in means. The Neyman standard error allows the effect to differ between people.\nate <- mean(y[d]) - mean(y[!d])\nse <- sqrt(var(y[d]) / sum(d) + var(y[!d]) / sum(!d))\ncat(sprintf(\"Treated n = %d, control n = %d\\n\", sum(d), sum(!d)))\ncat(sprintf(\"Difference in means (ATE): %.3f  (95%% CI %.3f to %.3f)\\n\", ate, ate - 1.96 * se, ate + 1.96 * se))\n\n# 2. Randomisation inference: if the treatment did nothing for anyone, the labels are arbitrary. Reshuffle them\n#    many times and count how often chance alone gives a difference as large as the one observed.\nset.seed(1)\nnull <- replicate(5000, { s <- sample(d); mean(y[s]) - mean(y[!s]) })\np <- mean(abs(null) >= abs(ate))\np_text <- if (p > 0) sprintf(\"%.4f\", p) else sprintf(\"< %.4f\", 1 / 5000)   # none as extreme: report the resolution\ncat(sprintf(\"Randomisation p-value: %s  (from 5,000 reshuffles)\\n\", p_text))\n\nhist(null, breaks = 40, col = \"#5e5e54\", border = \"white\", xlim = range(c(null, ate)),\n     xlab = \"difference in means of {{outcome}}\", main = \"Could chance alone produce the observed difference?\")\nabline(v = ate, lwd = 2, lty = 2)\nlegend(\"topleft\", c(\"reshuffled labels (no effect)\", sprintf(\"observed difference = %.2f\", ate)),\n       fill = c(\"#5e5e54\", NA), border = c(\"white\", NA), lty = c(NA, 2), lwd = c(NA, 2), bty = \"n\")\n"
+    }
+   }
   },
   "rare-outcomes": {
    "name": "Predicting rare outcomes",
@@ -1213,14 +1281,89 @@
   },
   "regression-discontinuity": {
    "name": "Regression discontinuity",
-   "status": "draft",
+   "estimates": "The effect of the treatment for units right at the cutoff.",
+   "because": "Treatment went to units whose score crossed a cutoff, so units just either side of it differ by little more than luck.",
+   "idea": "A student who scores 79.9 and one who scores 80.1 are alike in every way that matters, yet only the second gets the scholarship. Fit a line to the outcome on each side of the cutoff, using only units close to it, and measure the gap where the two lines meet the cutoff. Nothing else changes at that exact point, so the jump is the treatment's effect.",
+   "assumptions": [
+    {
+     "text": "Continuity: without the treatment, the outcome would pass smoothly through the cutoff. The cutoff matters only because it switches the treatment on.",
+     "check": "It can't be tested directly, because it is a claim about what would have happened. Test what it implies: traits fixed before treatment (age, past scores, a district's income) should show no jump at the cutoff, and the outcome should show no jump at fake cutoffs where no rule applies."
+    },
+    {
+     "text": "No sorting: units couldn't place themselves precisely on the favourable side of the cutoff.",
+     "check": "Plot how many units sit at each value of the score. A pile-up just on the favourable side (what the McCrary density test looks for) is the fingerprint of manipulation. Ask whether people knew the cutoff and could move their score, as when they report their own income."
+    },
+    {
+     "text": "No other rule switches at the same cutoff.",
+     "check": "List every programme or rule tied to that score. If two benefits start at the same income line, the jump mixes their effects."
+    },
+    {
+     "text": "Crossing the cutoff switched the treatment on for everyone (a sharp design).",
+     "check": "Plot the share treated against the score. If it jumps from 0 to 1, the design is sharp. If it jumps by less, the design is fuzzy: divide the jump in the outcome by the jump in the share treated, which gives the effect for the units the rule actually moved."
+    }
+   ],
+   "pitfalls": [
+    "High-order polynomials fitted across the whole range overfit noise and can invent a jump at the cutoff. Use straight lines (or at most quadratics) near the cutoff, and show the estimate at more than one bandwidth.",
+    "Generalising too far. The estimate is for units at the cutoff: a scholarship's effect at a score of 80 says nothing about how it would help A-students or C-students.",
+    "Showing only the jump in the outcome. Readers also need the density plot, the plots of pre-treatment traits and a fake-cutoff test, with the binned outcome drawn at more than one bin width.",
+    "In a fuzzy design, reporting the raw jump in the outcome. It understates the effect until you scale it by the jump in treatment."
+   ],
+   "power": "Only units near the cutoff make the comparison, so the sample that counts is the one inside your window, not the whole dataset. A narrow window compares more similar units but is noisier; a wide one is more precise but biased if the trend curves. A small estimate with a wide interval is not evidence of no effect: Clark and Martorell's diploma effect was 52 dollars on average earnings of about 13,000 dollars, but its interval still allowed effects of nearly 10%.",
+   "methodologist_when": "The score's distribution bunches at the cutoff; another rule switches at the same score; the design is fuzzy (the template below handles only the sharp case); or the rule changes the slope of a benefit rather than its level, which calls for a regression kink design.",
+   "related": [
+    {
+     "label": "Crossing the cutoff only changed the chance of treatment?",
+     "result": "instrumental-variables"
+    },
+    {
+     "label": "Treatment assigned at random?",
+     "result": "randomised-experiment"
+    },
+    {
+     "label": "No sharp cutoff, but a change that reached some units and not others?",
+     "result": "difference-in-differences"
+    }
+   ],
+   "sources": [
+    "cunningham_mixtape",
+    "angrist_mastering"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/05-causal-inference/regression-discontinuity.qmd",
      "href": "content/05-causal-inference/regression-discontinuity.html",
      "title": "Regression Discontinuity"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV)",
+      "default": "my_data.csv"
+     },
+     "outcome": {
+      "label": "Outcome",
+      "default": "outcome"
+     },
+     "running": {
+      "label": "The score that decides treatment",
+      "default": "score"
+     },
+     "cutoff": {
+      "label": "Cutoff (a number)",
+      "default": "80"
+     },
+     "bandwidth": {
+      "label": "Window either side of the cutoff (a number, in score units)",
+      "default": "10"
+     }
+    },
+    "code": {
+     "python": "# Regression discontinuity (sharp): a straight line on each side of the cutoff, fitted only inside a bandwidth.\n# Assumes crossing the cutoff switched treatment on for everyone. If it only changed the chance of treatment\n# (a fuzzy design), divide this jump by the jump in the share treated: see the entry.\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nimport statsmodels.formula.api as smf\n\ndf = pd.read_csv(\"{{data_file}}\")\ncutoff, h = {{cutoff}}, {{bandwidth}}\nd = pd.DataFrame({\"y\": df[\"{{outcome}}\"], \"x\": df[\"{{running}}\"] - cutoff}).dropna()   # x = distance from cutoff\nd[\"above\"] = (d[\"x\"] >= 0).astype(int)\n\n\ndef rd_fit(bw):\n    \"\"\"Local linear fit within bw of the cutoff, with robust standard errors. The coefficient on above is the jump.\"\"\"\n    return smf.ols(\"y ~ above + x + above:x\", data=d[d[\"x\"].abs() <= bw]).fit(cov_type=\"HC1\")\n\n\nmodel = rd_fit(h)\nb = model.params\n\n# 1. Look first. Left: average outcome in bins (bins never straddle the cutoff) with the two fitted lines.\n#    Right: how many units sit at each score. A pile-up just on one side of the cutoff is a sign of sorting.\nwidth = h / 5\nedges = np.arange(np.floor(d[\"x\"].min() / width) * width, d[\"x\"].max() + width, width)\nd[\"bin\"] = np.floor(d[\"x\"] / width) * width + width / 2\nbinned = d.groupby(\"bin\")[\"y\"].mean()\nlo, hi = binned[binned.index < 0], binned[binned.index >= 0]\nxl, xr = np.linspace(-h, 0, 50), np.linspace(0, h, 50)\n\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))\nax1.plot(lo.index + cutoff, lo, \"o\", color=\"#5e5e54\", mfc=\"white\", label=\"below the cutoff\")   # open circles\nax1.plot(hi.index + cutoff, hi, \"s\", color=\"#161613\", label=\"above the cutoff\")                 # filled squares\nax1.plot(xl + cutoff, b[\"Intercept\"] + b[\"x\"] * xl, color=\"#161613\", lw=2)\nax1.plot(xr + cutoff, b[\"Intercept\"] + b[\"above\"] + (b[\"x\"] + b[\"above:x\"]) * xr, color=\"#161613\", lw=2)\nax1.axvline(cutoff, color=\"#5e5e54\", ls=\"--\")\nax1.set_xlabel(\"{{running}}\"); ax1.set_ylabel(\"{{outcome}}\"); ax1.legend(frameon=False)\nax1.set_title(\"A jump at the cutoff?\")\nax2.hist(d[\"x\"] + cutoff, bins=edges + cutoff, color=\"#5e5e54\", edgecolor=\"white\")\nax2.axvline(cutoff, color=\"#161613\", ls=\"--\")\nax2.set_xlabel(\"{{running}}\"); ax2.set_ylabel(\"number of units\")\nax2.set_title(\"Bunching on one side of the cutoff?\")\nplt.tight_layout()\nplt.show()\n\n# 2. Estimate: the jump at the cutoff, then the same fit at half and double the bandwidth. A real effect\n#    shouldn't hinge on one window.\nrd = b[\"above\"]\nci = model.conf_int().loc[\"above\"]\nprint(f\"Jump at the cutoff: {rd:.3f}  (95% CI {ci[0]:.3f} to {ci[1]:.3f}), using {int(model.nobs)} units within {h} of {cutoff}\")\nfor bw in (h / 2, h, 2 * h):\n    m = rd_fit(bw)\n    print(f\"  bandwidth {bw:g}: jump {m.params['above']:.3f}  (SE {m.bse['above']:.3f}, n = {int(m.nobs)})\")\n",
+     "r": "# Regression discontinuity (sharp): a straight line on each side of the cutoff, fitted only inside a bandwidth.\n# Assumes crossing the cutoff switched treatment on for everyone. If it only changed the chance of treatment\n# (a fuzzy design), divide this jump by the jump in the share treated: see the entry.\n# install.packages(\"fixest\")   # once\nlibrary(fixest)\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\ncutoff <- {{cutoff}}; h <- {{bandwidth}}\nd <- na.omit(data.frame(y = df[[\"{{outcome}}\"]], x = df[[\"{{running}}\"]] - cutoff))   # x = distance from cutoff\nd$above <- as.integer(d$x >= 0)\n\n# Local linear fit within bw of the cutoff, with robust standard errors. The coefficient on above is the jump.\nrd_fit <- function(bw) feols(y ~ above * x, data = d[abs(d$x) <= bw, ], vcov = \"hetero\")\nmodel <- rd_fit(h)\nb <- coef(model)\n\n# 1. Look first. Left: average outcome in bins (bins never straddle the cutoff) with the two fitted lines.\n#    Right: how many units sit at each score. A pile-up just on one side of the cutoff is a sign of sorting.\nwidth <- h / 5\nd$bin <- floor(d$x / width) * width + width / 2\nbinned <- aggregate(y ~ bin, data = d, FUN = mean)\nbelow <- binned$bin < 0\nxl <- seq(-h, 0, length.out = 50); xr <- seq(0, h, length.out = 50)\npar(mfrow = c(1, 2))\nplot(binned$bin + cutoff, binned$y, pch = ifelse(below, 1, 15), col = ifelse(below, \"#5e5e54\", \"#161613\"),\n     xlab = \"{{running}}\", ylab = \"{{outcome}}\", main = \"A jump at the cutoff?\")\nlines(xl + cutoff, b[[\"(Intercept)\"]] + b[[\"x\"]] * xl, lwd = 2, col = \"#161613\")\nlines(xr + cutoff, b[[\"(Intercept)\"]] + b[[\"above\"]] + (b[[\"x\"]] + b[[\"above:x\"]]) * xr, lwd = 2, col = \"#161613\")\nabline(v = cutoff, lty = 2, col = \"#5e5e54\")\nlegend(\"topleft\", c(\"below the cutoff\", \"above the cutoff\"), pch = c(1, 15), col = c(\"#5e5e54\", \"#161613\"), bty = \"n\")\nbrks <- seq(floor(min(d$x) / width) * width, ceiling(max(d$x) / width) * width + width, by = width)\nhist(d$x + cutoff, breaks = brks + cutoff, col = \"#5e5e54\", border = \"white\",\n     xlab = \"{{running}}\", ylab = \"number of units\", main = \"Bunching on one side of the cutoff?\")\nabline(v = cutoff, lty = 2, lwd = 2)\npar(mfrow = c(1, 1))\n\n# 2. Estimate: the jump at the cutoff, then the same fit at half and double the bandwidth. A real effect\n#    shouldn't hinge on one window.\nrd <- b[[\"above\"]]\nci <- confint(model)[\"above\", ]\ncat(sprintf(\"Jump at the cutoff: %.3f  (95%% CI %.3f to %.3f), using %d units within %g of %g\\n\",\n            rd, ci[[1]], ci[[2]], nobs(model), h, cutoff))\nfor (bw in c(h / 2, h, 2 * h)) {\n  m <- rd_fit(bw)\n  cat(sprintf(\"  bandwidth %g: jump %.3f  (SE %.3f, n = %d)\\n\", bw, coef(m)[[\"above\"]], se(m)[[\"above\"]], nobs(m)))\n}\n"
+    }
+   }
   },
   "regularised-regression": {
    "name": "Regularised regression: ridge & lasso",
