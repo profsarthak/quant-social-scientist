@@ -890,14 +890,87 @@
   },
   "instrumental-variables": {
    "name": "Instrumental variables",
-   "status": "draft",
+   "estimates": "The average effect of the treatment for the compliers: the units whose treatment the instrument actually changed (the local average treatment effect, or LATE). It equals the effect for everyone only if the effect is the same for everyone.",
+   "because": "Something nudged some units towards the treatment for reasons unrelated to the outcome. The treatment itself was chosen, and may be tangled up with things you can't measure, but the slice of it that the nudge created is as good as random.",
+   "idea": "Measure two links. The first stage is how much the instrument moved the treatment; the reduced form is how much it moved the outcome. The instrument can reach the outcome only through the treatment, so dividing the second by the first turns the effect of the nudge into the effect of the treatment. In the KIPP charter-school lottery, winning a seat raised math scores by .355 standard deviations and raised attendance by .741, so attending raised scores by about .48.",
+   "assumptions": [
+    {
+     "text": "Relevance: the instrument really moves the treatment.",
+     "check": "This is the one assumption you can test. Regress the treatment on the instrument and report the first-stage F statistic. Below about 10 is a red flag, though that threshold is a rule of thumb rather than a theorem."
+    },
+    {
+     "text": "Exclusion: the instrument affects the outcome only through the treatment, with no direct path and no other channel.",
+     "check": "It can't be tested; it is an argument about the world. Draw the DAG and name every other route from the instrument to the outcome. One partial check: in a group where the instrument doesn't move the treatment, it shouldn't move the outcome either. A passing overidentification test doesn't prove the instruments valid, and a significant instrument in a regression of the outcome on both treatment and instrument doesn't prove them invalid."
+    },
+    {
+     "text": "Independence: the instrument is as good as randomly assigned, so it is unrelated to the unmeasured things that drive the outcome.",
+     "check": "Check that it is unrelated to traits fixed before treatment, as the same-sex-siblings instrument is unrelated to the mother's age at birth and race. If it is random only within groups (draft eligibility within year of birth), control for those groups, in the first stage as well as the second."
+    },
+    {
+     "text": "Monotonicity: the instrument pushes everyone it affects in the same direction. Nobody refuses the treatment because the instrument encouraged it (there are no defiers).",
+     "check": "Argue it from how the instrument works. Defiers would break the reading of the estimate as an effect for the compliers."
+    }
+   ],
+   "pitfalls": [
+    "Reading the estimate as the effect for everyone. It is the effect for the compliers, so say who they are and how many. With a yes/no instrument and treatment, the first stage is their share: a draft lottery whose compliers are about a third of veterans, or a law that moves under 2% of high-school graduates, supports a narrower claim than the effect of military service or the return to schooling.",
+    "A weak instrument. Standard errors balloon, and the estimate is biased back towards the ordinary regression IV was meant to fix, worst when there are many weak instruments.",
+    "Running the two stages by hand. The second stage's standard errors come out wrong, and a probit first stage or a control left out of the first stage makes the estimate inconsistent. Use a 2SLS routine, with the same controls in both stages.",
+    "Reporting only the 2SLS number. IV is a ratio, so show the first stage and the reduced form too: a reduced form near zero already suggests the effect is near zero."
+   ],
+   "power": "IV uses only the variation in the treatment that the instrument creates, which can leave too little for a clear answer, and the weaker the first stage, the less there is. Two instruments can help: in the Angrist, Lavy and Schlosser family-size study, using twins and sibling sex mix together gave a standard error of .13, against about .17 and .21 for each instrument alone.",
+   "methodologist_when": "The first-stage F is near or below 10, or you have many instruments (weak-instrument-robust tools such as LIML exist for this); the instrument is valid only within groups of controls; the treatment comes in amounts, such as years of schooling, so the estimate averages effects at different steps; or the model has the treatment squared, which needs its own first stage.",
+   "related": [
+    {
+     "label": "The instrument is a random offer that not everyone took up?",
+     "result": "randomised-experiment"
+    },
+    {
+     "label": "Crossing a cutoff changed only the chance of treatment?",
+     "result": "regression-discontinuity"
+    },
+    {
+     "label": "No instrument, but the same units observed over time?",
+     "result": "panel-fixed-effects"
+    }
+   ],
+   "sources": [
+    "angrist_mostly_harmless",
+    "angrist_mastering",
+    "cunningham_mixtape",
+    "dayal_r_datascience"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/05-causal-inference/instrumental-variables.qmd",
      "href": "content/05-causal-inference/instrumental-variables.html",
      "title": "Instrumental Variables"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV)",
+      "default": "my_data.csv"
+     },
+     "outcome": {
+      "label": "Outcome",
+      "default": "outcome"
+     },
+     "treatment": {
+      "label": "Treatment (1 if treated, else 0, or an amount)",
+      "default": "treatment"
+     },
+     "instrument": {
+      "label": "Instrument (the nudge)",
+      "default": "instrument"
+     }
+    },
+    "code": {
+     "python": "# Instrumental variables: one treatment, one instrument, two-stage least squares (2SLS) with robust standard\n# errors. Assumes the instrument moves the treatment and reaches the outcome only through it (the exclusion\n# restriction, which no output below can test). The estimate is the effect for the compliers: see the entry.\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nimport statsmodels.formula.api as smf\nfrom statsmodels.sandbox.regression.gmm import IV2SLS\n\ndf = pd.read_csv(\"{{data_file}}\")\nd = pd.DataFrame({\"y\": df[\"{{outcome}}\"], \"d\": df[\"{{treatment}}\"], \"z\": df[\"{{instrument}}\"]}).dropna()\n\n# 1. Look first: the two links of the chain. Left, the first stage (does the instrument move the treatment?).\n#    Right, the reduced form (does it move the outcome?). Averages by instrument value, or in ten bins if it\n#    takes many values.\ngroups = d[\"z\"] if d[\"z\"].nunique() <= 10 else pd.qcut(d[\"z\"], 10, duplicates=\"drop\")\nmeans = d.groupby(np.asarray(groups)).mean()\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))\nax1.plot(means[\"z\"], means[\"d\"], \"o-\", color=\"#5e5e54\", mfc=\"white\")      # grey, open circles\nax1.set_xlabel(\"{{instrument}}\"); ax1.set_ylabel(\"average {{treatment}}\")\nax1.set_title(\"First stage: does the instrument move the treatment?\")\nax2.plot(means[\"z\"], means[\"y\"], \"s--\", color=\"#161613\")                  # ink, filled squares, dashed\nax2.set_xlabel(\"{{instrument}}\"); ax2.set_ylabel(\"average {{outcome}}\")\nax2.set_title(\"Reduced form: does it move the outcome?\")\nplt.tight_layout()\nplt.show()\n\n# 2. The chain reaction: reduced form / first stage. Report all three, not just the ratio.\nfirst = smf.ols(\"d ~ z\", data=d).fit(cov_type=\"HC1\")\nreduced = smf.ols(\"y ~ z\", data=d).fit(cov_type=\"HC1\")\nF = (first.params[\"z\"] / first.bse[\"z\"]) ** 2\nprint(f\"First stage:  {first.params['z']:.3f}  (F = {F:.1f}; below about 10 is a red flag for a weak instrument)\")\nprint(f\"Reduced form: {reduced.params['z']:.3f}\")\n\n# 3. 2SLS. statsmodels' IV2SLS gives the estimate; its standard errors assume equal variances, so the robust\n#    ones are computed below from the 2SLS residuals (outcome minus the fit on the ACTUAL treatment). Never\n#    run the second stage by hand with OLS: its standard errors are wrong.\nX = np.column_stack([np.ones(len(d)), d[\"d\"]])\nZ = np.column_stack([np.ones(len(d)), d[\"z\"]])\nmodel = IV2SLS(d[\"y\"].to_numpy(), X, Z).fit()\niv = model.params[1]\nXhat = Z @ np.linalg.lstsq(Z, X, rcond=None)[0]                 # treatment as predicted by the instrument\ne = d[\"y\"].to_numpy() - X @ model.params\nbread = np.linalg.inv(Xhat.T @ Xhat)\nV = bread @ (Xhat.T * e**2) @ Xhat @ bread * len(d) / (len(d) - 2)\nse = np.sqrt(V[1, 1])\nols = smf.ols(\"y ~ d\", data=d).fit(cov_type=\"HC1\")\nprint(f\"IV (2SLS) effect of {{treatment}}: {iv:.3f}  (robust SE {se:.3f}, 95% CI {iv - 1.96 * se:.3f} to {iv + 1.96 * se:.3f})\")\nprint(f\"Ordinary regression, for comparison: {ols.params['d']:.3f}  (biased if the treatment is confounded)\")\nif d[\"z\"].nunique() == 2 and d[\"d\"].nunique() == 2:   # yes/no instrument and treatment\n    print(f\"Compliers (the units the instrument moved): about {first.params['z']:.0%} of the sample. The IV estimate speaks for them.\")\n",
+     "r": "# Instrumental variables: one treatment, one instrument, two-stage least squares (2SLS) with robust standard\n# errors. Assumes the instrument moves the treatment and reaches the outcome only through it (the exclusion\n# restriction, which no output below can test). The estimate is the effect for the compliers: see the entry.\n# install.packages(\"fixest\")   # once\nlibrary(fixest)\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\nd <- na.omit(data.frame(y = df[[\"{{outcome}}\"]], d = df[[\"{{treatment}}\"]], z = df[[\"{{instrument}}\"]]))\n\n# 1. Look first: the two links of the chain. Left, the first stage (does the instrument move the treatment?).\n#    Right, the reduced form (does it move the outcome?). Averages by instrument value, or in ten bins if it\n#    takes many values.\nd$g <- if (length(unique(d$z)) <= 10) d$z else\n  cut(d$z, unique(quantile(d$z, 0:10 / 10)), include.lowest = TRUE)\nmeans <- aggregate(cbind(z, d, y) ~ g, data = d, FUN = mean)\npar(mfrow = c(1, 2))\nplot(means$z, means$d, type = \"b\", pch = 1, col = \"#5e5e54\", xlab = \"{{instrument}}\",\n     ylab = \"average {{treatment}}\", main = \"First stage: does the instrument\\nmove the treatment?\")\nplot(means$z, means$y, type = \"b\", pch = 15, lty = 2, col = \"#161613\", xlab = \"{{instrument}}\",\n     ylab = \"average {{outcome}}\", main = \"Reduced form: does it\\nmove the outcome?\")\npar(mfrow = c(1, 1))\n\n# 2. The chain reaction: reduced form / first stage. Report all three, not just the ratio.\nfirst <- feols(d ~ z, data = d, vcov = \"hetero\")\nreduced <- feols(y ~ z, data = d, vcov = \"hetero\")\nF <- (coef(first)[[\"z\"]] / se(first)[[\"z\"]])^2\ncat(sprintf(\"First stage:  %.3f  (F = %.1f; below about 10 is a red flag for a weak instrument)\\n\", coef(first)[[\"z\"]], F))\ncat(sprintf(\"Reduced form: %.3f\\n\", coef(reduced)[[\"z\"]]))\n\n# 3. 2SLS in one call (never run the second stage by hand with OLS: its standard errors are wrong).\nmodel <- feols(y ~ 1 | d ~ z, data = d, vcov = \"hetero\")\niv <- coef(model)[[\"fit_d\"]]\nci <- confint(model)[\"fit_d\", ]\nols <- feols(y ~ d, data = d, vcov = \"hetero\")\ncat(sprintf(\"IV (2SLS) effect of {{treatment}}: %.3f  (robust SE %.3f, 95%% CI %.3f to %.3f)\\n\",\n            iv, se(model)[[\"fit_d\"]], ci[[1]], ci[[2]]))\ncat(sprintf(\"Ordinary regression, for comparison: %.3f  (biased if the treatment is confounded)\\n\", coef(ols)[[\"d\"]]))\nif (length(unique(d$z)) == 2 && length(unique(d$d)) == 2)   # yes/no instrument and treatment\n  cat(sprintf(\"Compliers (the units the instrument moved): about %.0f%% of the sample. The IV estimate speaks for them.\\n\",\n              100 * coef(first)[[\"z\"]]))\n"
+    }
+   }
   },
   "interpretable-prediction": {
    "name": "Interpretable prediction with honest validation",
@@ -1123,7 +1196,55 @@
   },
   "panel-fixed-effects": {
    "name": "Panel data & fixed effects",
-   "status": "draft",
+   "estimates": "The effect of the treatment within the same units over time: how a unit's outcome changes when its own treatment changes, holding fixed everything about the unit that stays constant, measured or not.",
+   "because": "You can't rule out unmeasured differences between treated and untreated units, but you observe the same units at several points in time, so each unit can be compared with itself.",
+   "idea": "Subtract each unit's own average from its outcome and its treatment, then ask: when a unit's treatment rose above its usual level, did its outcome rise too? Anything about the unit that never changes (ability, culture, a firm's management) is the same in every period, so it cancels. Add period effects as well, and shocks that hit every unit in the same year, such as a recession, cancel too. Pooled and within-unit slopes can even point in opposite directions.",
+   "assumptions": [
+    {
+     "text": "The confounders that matter don't change over time. Fixed effects removes only what is constant within a unit.",
+     "check": "List what drives both the treatment and the outcome, and ask which of those things change over time, such as a city's shifting economic climate. Any that do, and move with the treatment, still bias the estimate."
+    },
+    {
+     "text": "The outcome doesn't drive the treatment. A city that expects more crime may hire more police, and demeaning does nothing about that kind of feedback.",
+     "check": "Ask whether the treatment could respond to the outcome, or to what people expect it to be. If it could, the regressors are endogenous and fixed effects is biased like any ordinary regression, and you need instruments."
+    },
+    {
+     "text": "No lagged outcome in the model. Once last period's outcome is a regressor, demeaning ties it to the error and fixed effects becomes inconsistent.",
+     "check": "If the outcome depends on its own past, use first differences with instruments (the dynamic-panel methods) rather than fixed effects."
+    },
+    {
+     "text": "The treatment changes within units over time.",
+     "check": "Look at how much of the treatment's variation is within units (the template prints it). If it barely changes, the estimate is imprecise. Anything that never changes within a unit, such as sex or a fixed location, can't be estimated at all: see correlated random effects and Hausman–Taylor."
+    }
+   ],
+   "pitfalls": [
+    "Ordinary or White standard errors. A unit's errors are correlated over time, and demeaning itself correlates them, so cluster by unit as the default. Clustering corrects the reported precision; it doesn't add any.",
+    "Choosing random effects because it is more efficient. It is inconsistent when the unit effect is correlated with the regressors, which is the usual case in observational data. A textbook Hausman test can mislead when the errors have unequal variances; use a robust version.",
+    "Forgetting that fixed effects magnifies measurement error. Demeaning strips out much of a regressor's real variation but none of the reporting noise, so the estimate shrinks towards zero more than in a cross-section. In the Twinsburg twins studies, the fall in the return to schooling after differencing may owe more to this than to ability bias.",
+    "Treatment that switches on at different times for different units. Two-way fixed effects is then a staggered difference-in-differences, and inherits its biases."
+   ],
+   "power": "Precision comes from how much the treatment changes within units, not from the number of rows: if it barely changes, the estimates are imprecise. Errors that persist over time also cost efficiency, which clustered standard errors report honestly but don't win back.",
+   "methodologist_when": "The outcome depends on its own past; the effect of something that never changes within a unit is what you want to estimate; the model is nonlinear, such as a logit for a yes/no outcome, where demeaning can't remove the unit effects; the errors are strongly persistent (Ashley cites simulations in which no fixed-effects standard error was reliably accurate once the error autocorrelation was well above about 0.3); or units share shocks, such as a regional downturn, that year effects don't absorb.",
+   "related": [
+    {
+     "label": "A change that reached some units at one point in time?",
+     "result": "difference-in-differences"
+    },
+    {
+     "label": "Units treated at different times?",
+     "result": "staggered-did"
+    },
+    {
+     "label": "Something that nudges the treatment but can't affect the outcome any other way?",
+     "result": "instrumental-variables"
+    }
+   ],
+   "sources": [
+    "dongli_panel",
+    "ashley_econometrics",
+    "angrist_mastering"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/05-causal-inference/panel-and-fixed-effects.qmd",
@@ -1140,7 +1261,35 @@
      "href": "content/05-causal-inference/correlated-random-effects.html",
      "title": "Correlated Random Effects & Hausman–Taylor"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV)",
+      "default": "my_data.csv"
+     },
+     "outcome": {
+      "label": "Outcome",
+      "default": "outcome"
+     },
+     "treatment": {
+      "label": "Treatment or regressor that changes over time",
+      "default": "treatment"
+     },
+     "unit": {
+      "label": "Unit id (person, firm, country)",
+      "default": "unit"
+     },
+     "time": {
+      "label": "Time period",
+      "default": "year"
+     }
+    },
+    "code": {
+     "python": "# Panel fixed effects: unit and period fixed effects, standard errors clustered by unit.\n# Removes everything about a unit that never changes, measured or not. It does NOT remove confounders that\n# change over time, or feedback from the outcome to the treatment: see the entry.\nimport pandas as pd\nimport matplotlib.pyplot as plt\nimport statsmodels.formula.api as smf\n\ndf = pd.read_csv(\"{{data_file}}\")\nd = pd.DataFrame({\"y\": df[\"{{outcome}}\"], \"x\": df[\"{{treatment}}\"],\n                  \"unit\": df[\"{{unit}}\"], \"time\": df[\"{{time}}\"]}).dropna()\n\n# 1. Look first. Left: every row pooled together. Right: each unit's deviations from its own average, the\n#    only variation fixed effects uses. If the slopes differ, fixed traits of the units were driving the left one.\ndx = d[\"x\"] - d.groupby(\"unit\")[\"x\"].transform(\"mean\")\ndy = d[\"y\"] - d.groupby(\"unit\")[\"y\"].transform(\"mean\")\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))\nax1.plot(d[\"x\"], d[\"y\"], \"o\", color=\"#5e5e54\", mfc=\"white\", ms=4)        # grey, open circles\nax1.set_xlabel(\"{{treatment}}\"); ax1.set_ylabel(\"{{outcome}}\")\nax1.set_title(\"All rows pooled\")\nax2.plot(dx, dy, \"s\", color=\"#161613\", ms=3)                               # ink, filled squares\nax2.set_xlabel(\"{{treatment}} minus the unit's average\"); ax2.set_ylabel(\"{{outcome}} minus the unit's average\")\nax2.set_title(\"Within units: what fixed effects compares\")\nplt.tight_layout()\nplt.show()\n\n# 2. How much does the treatment change within units? Fixed effects has only this to work with.\nprint(f\"Share of the variation in {{treatment}} that is within units: {dx.var() / d['x'].var():.0%}\")\n\n# 3. Estimate: two-way fixed effects (unit and period), clustered by unit.\nmodel = smf.ols(\"y ~ x + C(unit) + C(time)\", data=d).fit(cov_type=\"cluster\", cov_kwds={\"groups\": pd.factorize(d[\"unit\"])[0]})\npooled = smf.ols(\"y ~ x\", data=d).fit(cov_type=\"cluster\", cov_kwds={\"groups\": pd.factorize(d[\"unit\"])[0]})\nfe = model.params[\"x\"]\nci = model.conf_int().loc[\"x\"]\nprint(f\"Fixed-effects estimate: {fe:.3f}  (95% CI {ci[0]:.3f} to {ci[1]:.3f})\")\nprint(f\"Pooled regression, for comparison: {pooled.params['x']:.3f}  (a large gap means fixed traits of the units matter)\")\nprint(f\"Clusters (units): {d['unit'].nunique()}  (few clusters make these standard errors unreliable)\")\n",
+     "r": "# Panel fixed effects: unit and period fixed effects, standard errors clustered by unit.\n# Removes everything about a unit that never changes, measured or not. It does NOT remove confounders that\n# change over time, or feedback from the outcome to the treatment: see the entry.\n# install.packages(\"fixest\")   # once\nlibrary(fixest)\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\nd <- na.omit(data.frame(y = df[[\"{{outcome}}\"]], x = df[[\"{{treatment}}\"]],\n                        unit = df[[\"{{unit}}\"]], time = df[[\"{{time}}\"]]))\n\n# 1. Look first. Left: every row pooled together. Right: each unit's deviations from its own average, the\n#    only variation fixed effects uses. If the slopes differ, fixed traits of the units were driving the left one.\ndx <- d$x - ave(d$x, d$unit)\ndy <- d$y - ave(d$y, d$unit)\npar(mfrow = c(1, 2))\nplot(d$x, d$y, pch = 1, col = \"#5e5e54\", xlab = \"{{treatment}}\", ylab = \"{{outcome}}\", main = \"All rows pooled\")\nplot(dx, dy, pch = 15, cex = 0.7, col = \"#161613\", xlab = \"{{treatment}} minus the unit's average\",\n     ylab = \"{{outcome}} minus the unit's average\", main = \"Within units: what\\nfixed effects compares\")\npar(mfrow = c(1, 1))\n\n# 2. How much does the treatment change within units? Fixed effects has only this to work with.\ncat(sprintf(\"Share of the variation in {{treatment}} that is within units: %.0f%%\\n\", 100 * var(dx) / var(d$x)))\n\n# 3. Estimate: two-way fixed effects (unit and period), clustered by unit.\nmodel <- feols(y ~ x | unit + time, data = d, cluster = ~unit)\npooled <- feols(y ~ x, data = d, cluster = ~unit)\nfe <- coef(model)[[\"x\"]]\nci <- confint(model)[\"x\", ]\ncat(sprintf(\"Fixed-effects estimate: %.3f  (95%% CI %.3f to %.3f)\\n\", fe, ci[[1]], ci[[2]]))\ncat(sprintf(\"Pooled regression, for comparison: %.3f  (a large gap means fixed traits of the units matter)\\n\", coef(pooled)[[\"x\"]]))\ncat(\"Clusters (units):\", length(unique(d$unit)), \" (few clusters make these standard errors unreliable)\\n\")\n"
+    }
+   }
   },
   "proportions-and-chi-square": {
    "name": "Comparing proportions: chi-square & Fisher's exact test",
