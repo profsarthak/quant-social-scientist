@@ -1553,7 +1553,58 @@
   },
   "selection-on-observables": {
    "name": "Selection on observables: regression & matching",
-   "status": "draft",
+   "estimates": "The average effect of the treatment, on the assumption that you have measured every common cause of treatment and outcome. Matching and weighting can target the effect for everyone (the ATE) or for the treated (the ATT). Regression with controls gives its own weighted average, leaning hardest on the groups where treatment was closest to a coin flip.",
+   "because": "Treatment wasn't assigned at random and you see each unit only once, so there is no design to borrow. The comparison has to come from adjustment: treated and untreated units that look alike on what you measured.",
+   "idea": "Compare treated and untreated units within groups that are alike on the confounders, then average those comparisons. With many confounders the groups empty out, so collapse them into one number, the propensity score (each unit's chance of treatment given its covariates), and match or weight on that. In Cunningham's Titanic example, first class's survival advantage falls from 35.4 to 16.1 percentage points once age and gender are held fixed: more than half of the raw gap was who sat in first class, not the cabin.",
+   "assumptions": [
+    {
+     "text": "Conditional independence (no unmeasured confounding): among units alike on the measured covariates, treatment is as good as random.",
+     "check": "It can't be tested, because it concerns outcomes nobody saw. Draw a DAG and check that your covariates close every backdoor path. Then run a sensitivity analysis that asks how strong a hidden confounder would have to be to erase the effect: Rosenbaum's bounds for a matched design, partial R² bounds for a regression."
+    },
+    {
+     "text": "Overlap (common support): every kind of unit had some chance of being treated and some chance of not.",
+     "check": "Plot the propensity scores of both groups (the template does). Where one group is missing there is nothing to compare with, and inverse probability weights explode. Trimming those units is common, but then the estimate describes only the units that remain."
+    },
+    {
+     "text": "The right controls, and only those: causes of the treatment and the outcome, measured before treatment.",
+     "check": "Use the backdoor criterion. Never control for something the treatment could have changed, which blocks part of the effect, or for a common effect of treatment and outcome, which opens a path that was closed. Either can create bias rather than remove it."
+    },
+    {
+     "text": "For regression: the outcome model's form is close enough. Matching and weighting don't need it.",
+     "check": "Compare regression with weighting (the template prints both). They rest on the same assumption, so when they disagree, the cause is usually how they weight the groups or the regression's functional form."
+    }
+   ],
+   "pitfalls": [
+    "Reading a good balance table as proof. Matching balances only what you measured. In Cunningham's analysis of the NSW job-training data, coarsened exact matching balanced the covariates tightly and still estimated 2,771 dollars, against an experimental benchmark of 1,794.",
+    "Piling on controls instead of choosing them. In Dale and Krueger's private-college study, adding SAT scores, parental income and demographics took the earnings premium only from .135 to .086. Controlling for the selectivity of the colleges students applied to and were admitted to took it to about zero.",
+    "Extreme weights. Propensity scores near 0 or 1 blow up inverse probability weights. On the NSW data, Cunningham's untrimmed weighting estimate was about minus 7,000 dollars; dropping units with a score of 0.05 or less gave 918.",
+    "Forgetting that pruning changes the question. Once matching or trimming drops units, the estimate describes the matched units, not the ATE or the ATT. Say so."
+   ],
+   "power": "Precision comes from units that have comparable counterparts. If most units are nearly certain to be treated, or nearly certain not to be, the estimate rests on the few in the middle and becomes very noisy. Matching on many covariates is hungry for data: imperfect matches leave a bias that shrinks more slowly the more covariates you match on.",
+   "methodologist_when": "You suspect an unmeasured confounder and need a formal sensitivity analysis; overlap is poor and you must decide whether and where to trim; you have many covariates and are choosing between matching, weighting and doubly robust machine-learning methods; or conditional independence isn't credible and you want bounds instead of a single number.",
+   "related": [
+    {
+     "label": "The same units observed over time?",
+     "result": "panel-fixed-effects"
+    },
+    {
+     "label": "Something that nudges treatment but can't affect the outcome any other way?",
+     "result": "instrumental-variables"
+    },
+    {
+     "label": "A score crossing a cutoff decided treatment?",
+     "result": "regression-discontinuity"
+    }
+   ],
+   "sources": [
+    "cunningham_mixtape",
+    "angrist_mastering",
+    "angrist_mostly_harmless",
+    "pearl_primer",
+    "dayal_r_datascience",
+    "chernozhukov_causalml"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/05-causal-inference/matching-and-propensity-scores.qmd",
@@ -1575,11 +1626,82 @@
      "href": "content/05-causal-inference/partial-identification.html",
      "title": "Partial Identification & Bounds"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV)",
+      "default": "my_data.csv"
+     },
+     "outcome": {
+      "label": "Outcome",
+      "default": "outcome"
+     },
+     "treated": {
+      "label": "1 if treated, else 0",
+      "default": "treated"
+     },
+     "covariates": {
+      "label": "Confounders measured before treatment, separated by commas",
+      "default": "age, income, education"
+     }
+    },
+    "code": {
+     "python": "# Selection on observables: regression with controls, and inverse probability weighting (IPW) on a propensity\n# score, with robust standard errors. Both assume you have measured every common cause of treatment and outcome\n# (conditional independence), which no output below can test: see the entries on DAGs and sensitivity analysis.\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nimport statsmodels.formula.api as smf\n\ndf = pd.read_csv(\"{{data_file}}\")\ncovs = [c.strip() for c in \"{{covariates}}\".split(\",\")]\nd = df[[\"{{outcome}}\", \"{{treated}}\"] + covs].dropna()\nd.columns = [\"y\", \"d\"] + [f\"x{i}\" for i in range(len(covs))]     # short names, so spaces in yours don't matter\nrhs = \" + \".join(f\"x{i}\" for i in range(len(covs)))\n\n# 1. The propensity score: each unit's chance of treatment given the covariates (a logit).\nd[\"ps\"] = smf.logit(f\"d ~ {rhs}\", data=d).fit(disp=0).predict(d)\nd[\"w\"] = np.where(d[\"d\"] == 1, 1 / d[\"ps\"], 1 / (1 - d[\"ps\"]))       # IPW weights for the average effect (ATE)\n\n# 2. Look first. Left: overlap. Where one group has no counterpart, there is nothing to compare with.\n#    Right: balance. Standardised differences in each covariate, before and after weighting (closer to 0 is better).\nparts = []\nfor i, name in enumerate(covs):                     # text covariates become one 0/1 column per category\n    col = d[f\"x{i}\"]\n    parts.append(col.astype(float).rename(name) if pd.api.types.is_numeric_dtype(col)\n                 else pd.get_dummies(col, prefix=name, dtype=float))\nX = pd.concat(parts, axis=1)\nt, w = d[\"d\"].to_numpy() == 1, d[\"w\"].to_numpy()\n\ndef std_diff(col, wts):\n    m1, m0 = np.average(col[t], weights=wts[t]), np.average(col[~t], weights=wts[~t])\n    return (m1 - m0) / np.sqrt((col[t].var() + col[~t].var()) / 2)\n\nbefore = [std_diff(X[c].to_numpy(), np.ones(len(d))) for c in X.columns]\nafter = [std_diff(X[c].to_numpy(), w) for c in X.columns]\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4))\nbins = np.linspace(0, 1, 21)\nax1.hist(d.loc[t, \"ps\"], bins=bins, density=True, histtype=\"step\", lw=2, color=\"#161613\", label=\"treated\")\nax1.hist(d.loc[~t, \"ps\"], bins=bins, density=True, histtype=\"step\", lw=2, ls=\"--\", color=\"#5e5e54\", label=\"untreated\")\nax1.set_xlabel(\"propensity score\"); ax1.set_ylabel(\"density\"); ax1.legend(frameon=False)\nax1.set_title(\"Overlap: does each group have counterparts?\")\npos = np.arange(len(X.columns))\nax2.plot(before, pos, \"o\", color=\"#5e5e54\", mfc=\"white\", label=\"before weighting\")   # grey, open circles\nax2.plot(after, pos, \"s\", color=\"#161613\", label=\"after weighting\")                  # ink, filled squares\nax2.axvline(0, color=\"#5e5e54\", lw=0.8, ls=\":\")\nax2.set_yticks(pos); ax2.set_yticklabels(X.columns); ax2.legend(frameon=False)\nax2.set_xlabel(\"standardised difference (treated minus untreated)\")\nax2.set_title(\"Balance on what you measured\")\nplt.tight_layout()\nplt.show()\n\n# 3. Two estimates that share one assumption. If they disagree, look at the weighting and the regression's form.\nreg = smf.ols(f\"y ~ d + {rhs}\", data=d).fit(cov_type=\"HC1\")\nmodel = smf.wls(\"y ~ d\", data=d, weights=d[\"w\"]).fit(cov_type=\"HC1\")\nipw = model.params[\"d\"]\nprint(f\"Regression with controls: {reg.params['d']:.3f}  (robust SE {reg.bse['d']:.3f})\")\nprint(f\"IPW, average effect (ATE): {ipw:.3f}  (robust SE {model.bse['d']:.3f}; treats the weights as known,\"\n      \" so a bootstrap that refits the propensity score each time is more exact)\")\nextreme = ((d[\"ps\"] < 0.1) | (d[\"ps\"] > 0.9)).sum()\nprint(f\"Units with a propensity score below 0.1 or above 0.9: {extreme} of {len(d)}. If many, their weights\"\n      \" dominate; trimming them changes who the estimate describes.\")\n",
+     "r": "# Selection on observables: regression with controls, and inverse probability weighting (IPW) on a propensity\n# score, with robust standard errors. Both assume you have measured every common cause of treatment and outcome\n# (conditional independence), which no output below can test: see the entries on DAGs and sensitivity analysis.\n# install.packages(\"fixest\")   # once\nlibrary(fixest)\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\ncovs <- trimws(strsplit(\"{{covariates}}\", \",\")[[1]])\nd <- na.omit(data.frame(y = df[[\"{{outcome}}\"]], d = df[[\"{{treated}}\"]], df[covs], check.names = FALSE))\nxs <- paste0(\"x\", seq_along(covs))\nnames(d) <- c(\"y\", \"d\", xs)                             # short names, so spaces in yours don't matter\nrhs <- paste(xs, collapse = \" + \")\n\n# 1. The propensity score: each unit's chance of treatment given the covariates (a logit).\nd$ps <- fitted(glm(as.formula(paste(\"d ~\", rhs)), data = d, family = binomial))\nd$w <- ifelse(d$d == 1, 1 / d$ps, 1 / (1 - d$ps))      # IPW weights for the average effect (ATE)\n\n# 2. Look first. Left: overlap. Where one group has no counterpart, there is nothing to compare with.\n#    Right: balance. Standardised differences in each covariate, before and after weighting (closer to 0 is better).\nd[xs] <- lapply(d[xs], function(v) if (is.character(v)) factor(v) else v)\nfac <- Filter(is.factor, d[xs])                         # text covariates become one 0/1 column per category\nX <- model.matrix(as.formula(paste(\"~\", rhs)), data = d,\n                  contrasts.arg = lapply(fac, contrasts, contrasts = FALSE))[, -1, drop = FALSE]\nfor (i in seq_along(covs))\n  colnames(X) <- sub(paste0(\"^\", xs[i], \"(?![0-9])\"), paste0(covs[i], if (is.factor(d[[xs[i]]])) \"_\" else \"\"),\n                     colnames(X), perl = TRUE)\ntr <- d$d == 1\nstd_diff <- function(col, wts) {\n  (weighted.mean(col[tr], wts[tr]) - weighted.mean(col[!tr], wts[!tr])) / sqrt((var(col[tr]) + var(col[!tr])) / 2)\n}\nbefore <- apply(X, 2, std_diff, wts = rep(1, nrow(d)))\nafter <- apply(X, 2, std_diff, wts = d$w)\npar(mfrow = c(1, 2), mar = c(4.5, 9, 3, 1))\nbr <- seq(0, 1, by = 0.05)\nh1 <- hist(d$ps[tr], breaks = br, plot = FALSE); h0 <- hist(d$ps[!tr], breaks = br, plot = FALSE)\nplot(br, c(h1$density, 0), type = \"s\", lwd = 2, col = \"#161613\", xlim = c(0, 1),\n     ylim = c(0, max(h1$density, h0$density)), xlab = \"propensity score\", ylab = \"density\",\n     main = \"Overlap: does each group\\nhave counterparts?\")\nlines(br, c(h0$density, 0), type = \"s\", lwd = 2, lty = 2, col = \"#5e5e54\")\nlegend(\"topright\", c(\"treated\", \"untreated\"), lty = c(1, 2), lwd = 2, col = c(\"#161613\", \"#5e5e54\"), bty = \"n\")\nk <- seq_along(before)\nplot(before, k, pch = 1, col = \"#5e5e54\", xlim = range(c(before, after, 0)), ylim = c(0.5, length(k) + 1),\n     yaxt = \"n\", ylab = \"\", xlab = \"standardised difference\\n(treated minus untreated)\",\n     main = \"Balance on what you measured\")\npoints(after, k, pch = 15, col = \"#161613\")\nabline(v = 0, lty = 3, col = \"#5e5e54\")\naxis(2, at = k, labels = colnames(X), las = 1)\nlegend(\"top\", c(\"before weighting\", \"after weighting\"), pch = c(1, 15), col = c(\"#5e5e54\", \"#161613\"),\n       bty = \"n\", horiz = TRUE)\npar(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)\n\n# 3. Two estimates that share one assumption. If they disagree, look at the weighting and the regression's form.\nreg <- feols(as.formula(paste(\"y ~ d +\", rhs)), data = d, vcov = \"hetero\")\nmodel <- feols(y ~ d, data = d, weights = ~w, vcov = \"hetero\")\nipw <- coef(model)[[\"d\"]]\ncat(sprintf(\"Regression with controls: %.3f  (robust SE %.3f)\\n\", coef(reg)[[\"d\"]], se(reg)[[\"d\"]]))\ncat(sprintf(\"IPW, average effect (ATE): %.3f  (robust SE %.3f; treats the weights as known, so a bootstrap that refits the propensity score each time is more exact)\\n\",\n            ipw, se(model)[[\"d\"]]))\nextreme <- sum(d$ps < 0.1 | d$ps > 0.9)\ncat(sprintf(\"Units with a propensity score below 0.1 or above 0.9: %d of %d. If many, their weights dominate; trimming them changes who the estimate describes.\\n\",\n            extreme, nrow(d)))\n"
+    }
+   }
   },
   "staggered-did": {
    "name": "Staggered difference-in-differences",
-   "status": "draft",
+   "estimates": "Group-time effects, ATT(g,t): the average effect on each cohort (the units first treated in period g) in each later period t. You then average them into the summaries you choose, such as the effect by years since adoption or one overall effect on the treated, and you state the weights.",
+   "because": "A change reached different units at different times, as when states adopt a law in different years, and you observe units before and after it.",
+   "idea": "Split the rollout into many small before-and-after comparisons, one for each cohort and period. In each one, compare only against clean controls: units not yet treated, or never treated. Then average the pieces. Callaway and Sant'Anna build the estimate this way; Sun and Abraham reach clean estimates through a fully saturated event-study regression; imputation estimators predict each treated unit's untreated path from the untreated observations. All of them avoid one trap. The usual two-way fixed-effects regression also uses units treated earlier as controls, and when effects grow or fade over time that can bias it, even to the wrong sign.",
+   "assumptions": [
+    {
+     "text": "Parallel trends, in the version you choose. Comparing with never-treated units, with not-yet-treated units, or across all periods and groups are three different assumptions, and the last is the strongest: it requires parallel pre-trends across the whole history.",
+     "check": "Name the version you impose so readers can argue with it. Plot an event study: the leads (periods before adoption) should sit near zero. That is supporting evidence, not proof, and pre-tests often have too little power to rule out large violations."
+    },
+    {
+     "text": "No anticipation: units don't change course before their adoption date.",
+     "check": "Ask whether units knew the date in advance and could act on it. If they could, the periods just before adoption are contaminated and the leads stop being a clean test."
+    },
+    {
+     "text": "If parallel trends holds only for units with similar covariates, overlap: every treated unit has comparable untreated ones.",
+     "check": "Compare the cohorts' baseline covariates with normalized differences; the guide treats values above 0.25 as a sign of problematic imbalance. If they differ, use regression adjustment, weighting or doubly robust estimators, not covariates added to the two-way regression."
+    },
+    {
+     "text": "A clean comparison exists at every date you estimate.",
+     "check": "If every unit is eventually treated, there are no never-treated units: drop the data from when the last cohort is treated, so that cohort serves as the comparison, and say so."
+    }
+   ],
+   "pitfalls": [
+    "Two-way fixed effects with a single treatment dummy. It averages every 2×2 comparison in the data, including later-treated units against already-treated ones, and when effects change over time it can come out negative even if every cohort was helped.",
+    "Reading a two-way fixed-effects event study at face value. It is biased in a similar way when effect dynamics differ across cohorts; Sun and Abraham's saturated version fixes it.",
+    "Eyeballing the leads. With many event-time estimates you are testing many hypotheses at once. Use simultaneous confidence bands and a sensitivity analysis, such as Rambachan and Roth's bounds.",
+    "Summarising an event study with one post-treatment dummy. That coefficient subtracts the average pre-period estimate, so it relies on parallel trends in every period. In the guide's Medicaid example it gave −2.53 where the average of the post-period effects was −0.70."
+   ],
+   "power": "Each cohort's effects rest on that cohort alone, so small cohorts give noisy estimates. In the guide's Medicaid example, three of the four cohorts held only 6, 2 and 3 percent of the US population, and their separate estimates may be too noisy to read; usually the next step is to aggregate. As in any DiD, cluster at the level the policy varies: precision depends on the number of those groups, not on the number of records.",
+   "methodologist_when": "Treatment switches on and off; parallel trends is plausible only after conditioning on covariates; every unit is eventually treated; there are few treated groups or few clusters; or the pre-trends look shaky and you need a formal sensitivity analysis such as Rambachan and Roth's.",
+   "related": [
+    {
+     "label": "All units treated at the same time?",
+     "result": "difference-in-differences"
+    },
+    {
+     "label": "Only one treated unit?",
+     "result": "synthetic-control"
+    },
+    {
+     "label": "The same units over time, with a treatment that varies in amount?",
+     "result": "panel-fixed-effects"
+    }
+   ],
+   "sources": [
+    "did_guide",
+    "angrist_mostly_harmless"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/05-causal-inference/staggered-did.qmd",
@@ -1622,7 +1744,53 @@
   },
   "synthetic-control": {
    "name": "Synthetic control",
-   "status": "draft",
+   "estimates": "The effect of the change on the one treated unit, period by period after it: the gap between that unit and a weighted blend of untreated units that tracked it before the change.",
+   "because": "Only one unit (a state, a country, a region) was treated, so there is no treated group to average, and picking any single untreated unit as the comparison would be ad hoc.",
+   "idea": "Build the missing comparison from a donor pool of untreated units. Choose weights, none negative and all summing to one, so the blend matches the treated unit's outcomes and predictors before the change. After the change, the gap between the real unit and its synthetic twin is the estimated effect. Because the weights are bounded this way, the blend interpolates between real units instead of extrapolating beyond them, and where DiD assumes parallel trends, synthetic control fits the pre-period path by construction.",
+   "assumptions": [
+    {
+     "text": "Good pre-treatment fit: the synthetic unit tracks the treated unit closely before the change.",
+     "check": "Plot both lines before the change and report the pre-period root mean squared prediction error (RMSPE). If no blend fits, the treated unit may lie outside the donors' range, for example as an extreme on some predictor, and the method shouldn't be forced."
+    },
+    {
+     "text": "A long pre-period: many periods before the change, so that matching the history can soak up unmeasured factors.",
+     "check": "Count the pre-treatment periods. The more history the blend matches, the harder it is to match by luck; a close fit built on a short history or on many predictors may be fitting noise."
+    },
+    {
+     "text": "A clean donor pool: no donor had a similar intervention or a large shock of its own.",
+     "check": "Drop donors with similar policies, as Abadie and coauthors dropped states with their own tobacco programmes, and donors hit by large shocks of their own."
+    },
+    {
+     "text": "No anticipation: the treated unit didn't change course before the change in expectation of it.",
+     "check": "Run a placebo in time: rerun the method with a fake earlier date, using only data before it. In the German reunification study, a backdated 1975 date showed no gap. A gap at a fake date means the design is in trouble."
+    }
+   ],
+   "pitfalls": [
+    "Reading textbook standard errors. With one treated unit, inference comes from placebos: rerun the method on each donor as if it were treated, and rank the treated unit's post/pre RMSPE ratio among them. The rank is an exact p value. California's 1988 tobacco programme ranked first, for a p of 0.026.",
+    "Overfitting the pre-period. Too many predictors or too short a history can fake a good fit, and rerunning with different covariates until one looks right lets subjective choices back in.",
+    "A contaminated donor. A donor that had the same policy, or a big shock, drags the synthetic unit with it.",
+    "Forcing extrapolation. If no blend of donors matches the treated unit, the design is telling you it can't answer."
+   ],
+   "power": "There is one treated unit, so precision is not about sample size. With J donors, the smallest p value a placebo ranking can give is 1/(J+1), so a small donor pool can't deliver strong evidence however large the gap. The post/pre ratio rewards a large gap only when the pre-period fit was tight, so a long, well-fitted history is what makes the comparison convincing.",
+   "methodologist_when": "The pre-period fit is poor, or the treated unit sits outside the donors' range; the donor pool is small; you need to choose and weight the predictors formally; or units may have anticipated the change.",
+   "related": [
+    {
+     "label": "Several treated units, all treated at once?",
+     "result": "difference-in-differences"
+    },
+    {
+     "label": "Several units, treated at different times?",
+     "result": "staggered-did"
+    },
+    {
+     "label": "Many units observed over time, with a treatment that changes within them?",
+     "result": "panel-fixed-effects"
+    }
+   ],
+   "sources": [
+    "cunningham_mixtape"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/05-causal-inference/synthetic-control.qmd",
