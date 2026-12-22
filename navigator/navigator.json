@@ -1244,7 +1244,61 @@
   },
   "paired-tests": {
    "name": "Paired comparisons: paired t, Wilcoxon & McNemar",
-   "status": "draft",
+   "estimates": "The average change within each pair: the mean of the second measurement minus the first, with a confidence interval. The rank-based Wilcoxon signed-rank test asks whether the changes tend to go one way. For a yes/no outcome measured twice, the matching test is McNemar's; the code below covers numbers and ordered scales.",
+   "because": "You are comparing two measurements that belong together: the same people before and after, the same people under two conditions, or matched pairs of people with one in each condition.",
+   "idea": "Work out each pair's difference and test whether the average difference is zero: the paired t-test is a one-sample t-test on the differences. Everything stable about a person drops out of their difference, so only how much people change counts as noise. When the differences are skewed, dominated by a few outliers or on an ordered scale, rank them instead (Wilcoxon signed-rank).",
+   "assumptions": [
+    {
+     "text": "Each row is one person or one matched pair, the two measurements are correctly linked, and the pairs are independent of each other.",
+     "check": "Check that every row holds both measurements of the same person or pair. If pairs share a household or classroom, the pairs aren't independent: work with cluster averages or use a mixed-effects model."
+    },
+    {
+     "text": "For the paired t-test, the differences are roughly Normal, or there are enough pairs for the central limit theorem to help. Only the differences matter, not the two measurements one by one.",
+     "check": "Plot the differences (the code does). Heavy skew, a few extreme changes, a 1 to 5 rating or very few pairs are the cues for the Wilcoxon signed-rank test. Decide which test you will report before you see either p-value."
+    },
+    {
+     "text": "For the Wilcoxon test, the outcome has some degree of continuity, so that changes can be ranked.",
+     "check": "Count the pairs whose two scores are identical: the code reports them, and the test sets them aside."
+    },
+    {
+     "text": "To read the change as the effect of something that happened in between, nothing else changed between the two measurements: no outside events, no natural drift in the people, no reaction to being studied.",
+     "check": "Without a control group a before-and-after change can't rule these out. Measure a comparison group over the same period, or, when the two conditions can be given in either order, randomise or counterbalance the order across people."
+    }
+   ],
+   "pitfalls": [
+    "Analysing paired scores as if they came from two separate groups. It uses the wrong standard error: it throws away the pairing when people are consistent, and it treats linked scores as independent. The code prints both standard errors so you can see the difference.",
+    "Testing the change separately in a treatment group and a control group, then comparing the verdicts. 'Significant in one group, not in the other' is not a difference between the groups. Compare the two groups' changes directly.",
+    "Reading a before-and-after change as the effect of the programme. Outside events and natural change over time can produce the same pattern.",
+    "Running the paired t-test, then the Wilcoxon test, and reporting whichever clears 0.05. That is p-hacking. Choose the test from the design and the outcome's scale in advance.",
+    "Reporting only the p-value. Report the average change and its confidence interval."
+   ],
+   "power": "Pairing helps exactly as much as each person's two scores agree. The variance of a difference is the two variances added together minus twice their covariance, so a strong positive correlation between a person's scores shrinks the standard error, and with no correlation pairing buys almost nothing. Martin and Bridgmon's weight-loss study planned with an assumed correlation of .55; computed from their printed data, it was about .09. Take the planning correlation from earlier data, and check it afterwards: the code prints it. When it is high, pairing (or matching) strips out background variation and gives power without extra people.",
+   "methodologist_when": "You have three or more measurements per person (repeated-measures ANOVA or a mixed model, not every pair tested in turn); some people are missing one of the measurements and dropping them could bias the result; the outcome is yes/no (McNemar's test, which this code does not cover); or the pairs come in clusters.",
+   "related": [
+    {
+     "label": "Separate people in each group?",
+     "result": "two-group-tests"
+    },
+    {
+     "label": "Three or more measurements per person?",
+     "result": "repeated-and-mixed"
+    },
+    {
+     "label": "A control group measured before and after too?",
+     "result": "difference-in-differences"
+    },
+    {
+     "label": "A yes/no outcome in separate groups?",
+     "result": "proportions-and-chi-square"
+    }
+   ],
+   "sources": [
+    "martin_bridgmon",
+    "bruce_practical",
+    "reinhart_swrong",
+    "gerber_green"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/02-inference/hypothesis-testing.qmd",
@@ -1257,11 +1311,46 @@
      "title": "Resampling & Distribution-Free Tests"
     },
     {
+     "path": "content/03-regression/repeated-measures-anova.qmd",
+     "href": "content/03-regression/repeated-measures-anova.html",
+     "title": "Repeated-Measures ANOVA: The Same People, Measured Again"
+    },
+    {
      "path": "content/02-inference/comparing-groups.qmd",
      "href": "content/02-inference/comparing-groups.html",
      "title": "Comparing Groups: ANOVA, Chi-Square & Proportions"
+    },
+    {
+     "path": "content/02-inference/statistical-power.qmd",
+     "href": "content/02-inference/statistical-power.html",
+     "title": "Statistical Power & Sample Size"
+    },
+    {
+     "path": "content/02-inference/choosing-a-statistical-test.qmd",
+     "href": "content/02-inference/choosing-a-statistical-test.html",
+     "title": "Choosing the Right Statistical Test"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV), one row per person or pair",
+      "default": "my_data.csv"
+     },
+     "first": {
+      "label": "First measurement (before, or condition A)",
+      "default": "before"
+     },
+     "second": {
+      "label": "Second measurement (after, or condition B)",
+      "default": "after"
+     }
+    },
+    "code": {
+     "python": "# Paired comparison: the paired t-test and the rank-based Wilcoxon signed-rank test.\n# One row per person (or matched pair), with the two measurements in two columns. The paired t-test is a\n# one-sample t-test on each pair's difference. A yes/no outcome measured twice needs McNemar's test, which this\n# code does not cover. An ordered scale must be coded as numbers (1 = strongly disagree ... 5 = strongly agree).\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom scipy import stats\n\n\ndef p_text(p):                                     # tiny p-values: report the resolution, not 0.0000\n    return f\"= {p:.4f}\" if p >= 0.0001 else \"< 0.0001\"\n\n\ndf = pd.read_csv(\"{{data_file}}\")\nboth = df[[\"{{first}}\", \"{{second}}\"]].dropna()\nprint(f\"Rows: {len(df)}; dropped for a missing measurement: {len(df) - len(both)}\")\nx1 = both[\"{{first}}\"].to_numpy(float)\nx2 = both[\"{{second}}\"].to_numpy(float)\nif set(np.unique(np.r_[x1, x2])) <= {0.0, 1.0}:\n    raise SystemExit(\"Both columns hold only 0 and 1: a yes/no outcome measured twice needs McNemar's test.\")\nd = x2 - x1                                        # each pair's change\nn = d.size\n\n# 1. Describe. The correlation between a person's two scores decides how much the pairing helps.\nprint(f\"Pairs: {n}; first mean = {x1.mean():.3f}, second mean = {x2.mean():.3f}\")\nprint(f\"Correlation between the two measurements: r = {np.corrcoef(x1, x2)[0, 1]:.3f}\")\n\n# 2. Paired t-test: the average change, measured in standard errors of the changes.\ndiff = d.mean()\nt = stats.ttest_rel(x2, x1)\nci = t.confidence_interval(0.95)\nprint(f\"Mean change (second minus first): {diff:.3f}  (95% CI {ci.low:.3f} to {ci.high:.3f}); SD of changes = {d.std(ddof=1):.3f}\")\nprint(f\"Paired t = {t.statistic:.3f}, df = {t.df:.0f}, p {p_text(t.pvalue)}\")\n\n# 3. What the pairing buys: the same numbers treated as two separate groups (wrong here; shown for comparison).\nse_paired = d.std(ddof=1) / np.sqrt(n)\nse_separate = np.sqrt(x1.var(ddof=1) / n + x2.var(ddof=1) / n)\nprint(f\"Standard error of the change: {se_paired:.3f} paired, {se_separate:.3f} if the pairing were ignored\")\n\n# 4. Wilcoxon signed-rank: for skewed, outlier-heavy or ordinal changes. Pairs with no change are set aside;\n#    the rest are ranked by size, and V is the sum of the ranks of the increases.\n#    (Normal approximation, corrected for ties and for continuity.)\nnz = d[d != 0]\nv = stats.rankdata(np.abs(nz))[nz > 0].sum()\nw = stats.wilcoxon(x2, x1, zero_method=\"wilcox\", correction=True, method=\"approx\")\nprint(f\"Pairs with no change (set aside): {n - nz.size}\")\nprint(f\"Wilcoxon signed-rank V = {v:.1f}, p {p_text(w.pvalue)}\")\n\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 4))\nfor a, b in zip(x1, x2):                           # one line per person\n    ax1.plot([0, 1], [a, b], color=\"#5e5e54\", lw=0.5)\nax1.plot([0, 1], [x1.mean(), x2.mean()], color=\"#161613\", lw=4, marker=\"s\", ms=8)   # the two means\nax1.set_xticks([0, 1], [\"{{first}}\", \"{{second}}\"])\nax1.set_xlim(-0.3, 1.3)\nax1.set_title(\"Each pair (thin) and the means (thick)\")\nax2.hist(d, bins=30, histtype=\"step\", color=\"#161613\", lw=1.5)\nax2.axvline(0, color=\"#5e5e54\", ls=\"--\", lw=1.5, label=\"no change\")\nax2.axvline(diff, color=\"#161613\", lw=3, label=\"mean change\")\nax2.set_xlabel(\"change (second minus first)\")\nax2.set_title(\"The changes the tests are about\")\nax2.legend(frameon=False)\nplt.tight_layout()\nplt.show()\n",
+     "r": "# Paired comparison: the paired t-test and the rank-based Wilcoxon signed-rank test.\n# One row per person (or matched pair), with the two measurements in two columns. The paired t-test is a\n# one-sample t-test on each pair's difference. A yes/no outcome measured twice needs McNemar's test, which this\n# code does not cover. An ordered scale must be coded as numbers (1 = strongly disagree ... 5 = strongly agree).\n\np_text <- function(p) if (p >= 1e-4) sprintf(\"= %.4f\", p) else \"< 0.0001\"   # tiny p-values: not 0.0000\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\nkeep <- !is.na(df[[\"{{first}}\"]]) & !is.na(df[[\"{{second}}\"]])\ncat(sprintf(\"Rows: %d; dropped for a missing measurement: %d\\n\", nrow(df), sum(!keep)))\nx1 <- as.numeric(df[[\"{{first}}\"]][keep])\nx2 <- as.numeric(df[[\"{{second}}\"]][keep])\nif (all(c(x1, x2) %in% c(0, 1)))\n  stop(\"Both columns hold only 0 and 1: a yes/no outcome measured twice needs McNemar's test.\")\nd <- x2 - x1                                            # each pair's change\nn <- length(d)\n\n# 1. Describe. The correlation between a person's two scores decides how much the pairing helps.\ncat(sprintf(\"Pairs: %d; first mean = %.3f, second mean = %.3f\\n\", n, mean(x1), mean(x2)))\ncat(sprintf(\"Correlation between the two measurements: r = %.3f\\n\", cor(x1, x2)))\n\n# 2. Paired t-test: the average change, measured in standard errors of the changes.\ndiff <- mean(d)\ntt <- t.test(x2, x1, paired = TRUE)\ncat(sprintf(\"Mean change (second minus first): %.3f  (95%% CI %.3f to %.3f); SD of changes = %.3f\\n\",\n            diff, tt$conf.int[1], tt$conf.int[2], sd(d)))\ncat(sprintf(\"Paired t = %.3f, df = %.0f, p %s\\n\", tt$statistic, tt$parameter, p_text(tt$p.value)))\n\n# 3. What the pairing buys: the same numbers treated as two separate groups (wrong here; shown for comparison).\nse_paired <- sd(d) / sqrt(n)\nse_separate <- sqrt(var(x1) / n + var(x2) / n)\ncat(sprintf(\"Standard error of the change: %.3f paired, %.3f if the pairing were ignored\\n\", se_paired, se_separate))\n\n# 4. Wilcoxon signed-rank: for skewed, outlier-heavy or ordinal changes. Pairs with no change are set aside;\n#    the rest are ranked by size, and V is the sum of the ranks of the increases.\n#    (Normal approximation, corrected for ties and for continuity.)\nw <- wilcox.test(x2, x1, paired = TRUE, exact = FALSE)\ncat(sprintf(\"Pairs with no change (set aside): %d\\n\", sum(d == 0)))\ncat(sprintf(\"Wilcoxon signed-rank V = %.1f, p %s\\n\", w$statistic, p_text(w$p.value)))\n\npar(mfrow = c(1, 2))\nplot(NA, xlim = c(0.7, 2.3), ylim = range(c(x1, x2)), xaxt = \"n\", xlab = \"\", ylab = \"\",\n     main = \"Each pair (thin) and the means (thick)\")\naxis(1, at = 1:2, labels = c(\"{{first}}\", \"{{second}}\"))\nsegments(1, x1, 2, x2, col = \"#5e5e54\", lwd = 0.5)      # one line per person\nlines(1:2, c(mean(x1), mean(x2)), lwd = 4, col = \"#161613\", type = \"o\", pch = 15, cex = 1.5)\nhist(d, breaks = 30, col = NA, border = \"#161613\", main = \"The changes the tests are about\",\n     xlab = \"change (second minus first)\")\nabline(v = 0, lty = 2, lwd = 1.5, col = \"#5e5e54\")\nabline(v = diff, lwd = 3, col = \"#161613\")\nlegend(\"topright\", c(\"no change\", \"mean change\"), lty = c(2, 1), lwd = c(1.5, 3), col = c(\"#5e5e54\", \"#161613\"),\n       bty = \"n\")\n"
+    }
+   }
   },
   "panel-fixed-effects": {
    "name": "Panel data & fixed effects",
@@ -1362,14 +1451,102 @@
   },
   "proportions-and-chi-square": {
    "name": "Comparing proportions: chi-square & Fisher's exact test",
-   "status": "draft",
+   "estimates": "Whether the outcome's categories are spread differently across the groups. For two groups and a yes/no outcome: each group's proportion and the difference between them, with a confidence interval. For bigger tables: a chi-square test of whether the outcome is independent of the group.",
+   "because": "Your outcome is yes/no or a set of unordered categories, you are comparing two or more groups, and each person is in only one group.",
+   "idea": "Work out the counts you would expect in each cell of the table if the outcome had nothing to do with the group. Then add up each cell's squared surprise, (observed minus expected) squared, divided by expected: that is the chi-square statistic, and a large total means the data stray far from independence. For two groups and a yes/no outcome this is the same test as the two-proportion z-test. When counts are tiny, Fisher's exact test works out the exact probability of the table instead of relying on an approximation.",
+   "assumptions": [
+    {
+     "text": "Each person is counted once, in one cell, and people are independent of each other.",
+     "check": "Check that the table's total equals the number of people. If the same people were measured twice, use a paired test. If people come in clusters (households, schools), treating them as independent makes the p-value far too small: aggregate to the cluster or use a mixed-effects model."
+    },
+    {
+     "text": "The counts are large enough for the chi-square approximation.",
+     "check": "When counts are in single digits, especially five or fewer, the approximation breaks down. Use Fisher's exact test (printed for a two-by-two table) or the shuffle test, which builds the chance distribution by reshuffling the outcomes across the groups. The code prints both, with the smallest expected count."
+    },
+    {
+     "text": "The outcome and the groups were chosen before you looked at the data.",
+     "check": "Write the comparison down in advance. Picking the outcome after seeing the results is fishing: with enough outcomes, something will look significant."
+    }
+   ],
+   "pitfalls": [
+    "Counting exposures instead of events. With a rare outcome, power comes from the number of events, not the number of people. In Bruce and Bruce's price test, more than 45,000 visitors produced only 382 conversions, and the difference between the two prices was not significant.",
+    "Comparing significance instead of comparing groups. In a wrinkle-serum trial the active serum reduced wrinkles in 43% of users, a significant benefit, and the control cream helped 22%, which was not significant. Yet the difference between the two groups was not significant. Test the difference itself.",
+    "Using the chi-square approximation on tiny counts. Switch to Fisher's exact test or the shuffle test.",
+    "Testing every pair of groups after the overall test. Each extra test carries its own 5% false-positive risk. Fix in advance which comparisons you will make.",
+    "Stopping at the p-value. A significant chi-square says the table departs from independence, not where or by how much. Report the proportions, and look at which cells differ most from what was expected (the code prints the Pearson residuals)."
+   ],
+   "power": "For a yes/no outcome, the events set the precision. Suppose a treatment halves the death rate from 20% to 10%: 80% power needs about 400 patients, 200 in each group, far more than intuition suggests. The A/B testing entry's rule of thumb gives about the same answer: per group, n ≈ 16 p̄(1 − p̄) / δ², where p̄ is the average rate and δ the difference you want to detect. Halving the difference quadruples the sample.",
+   "methodologist_when": "You need to hold other variables fixed (logistic regression does that; a table can't); people come in clusters or were measured more than once; or you want to stop collecting data as soon as the result looks significant, which needs a sequential design.",
+   "related": [
+    {
+     "label": "Need to hold other variables fixed?",
+     "result": "logistic-regression"
+    },
+    {
+     "label": "The same people measured twice?",
+     "result": "paired-tests"
+    },
+    {
+     "label": "Categories with a natural order?",
+     "result": "ordered-and-multinomial"
+    },
+    {
+     "label": "Groups assigned at random, and you want the treatment's effect?",
+     "result": "randomised-experiment"
+    }
+   ],
+   "sources": [
+    "bruce_practical",
+    "reinhart_swrong"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/02-inference/comparing-groups.qmd",
      "href": "content/02-inference/comparing-groups.html",
      "title": "Comparing Groups: ANOVA, Chi-Square & Proportions"
+    },
+    {
+     "path": "content/02-inference/resampling-and-nonparametric-tests.qmd",
+     "href": "content/02-inference/resampling-and-nonparametric-tests.html",
+     "title": "Resampling & Distribution-Free Tests"
+    },
+    {
+     "path": "content/02-inference/statistical-power.qmd",
+     "href": "content/02-inference/statistical-power.html",
+     "title": "Statistical Power & Sample Size"
+    },
+    {
+     "path": "content/02-inference/ab-testing-and-bandits.qmd",
+     "href": "content/02-inference/ab-testing-and-bandits.html",
+     "title": "A/B Testing & Multi-Armed Bandits"
+    },
+    {
+     "path": "content/02-inference/choosing-a-statistical-test.qmd",
+     "href": "content/02-inference/choosing-a-statistical-test.html",
+     "title": "Choosing the Right Statistical Test"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV)",
+      "default": "my_data.csv"
+     },
+     "outcome": {
+      "label": "Outcome (yes/no or categories; text is fine)",
+      "default": "outcome"
+     },
+     "group": {
+      "label": "Column naming each person's group",
+      "default": "group"
+     }
+    },
+    "code": {
+     "python": "# Comparing proportions across groups: the chi-square test, a shuffle test, and for a two-by-two table the\n# difference in proportions (with a 95% CI) and Fisher's exact test.\n# Assumes each person is counted once, in one group, and people are independent. If the same people were measured\n# twice, use a paired test. If people come in clusters (households, schools), see the mixed-effects card.\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom scipy import stats\n\n\ndef p_text(p):                                     # tiny p-values: report the resolution, not 0.0000\n    return f\"= {p:.4f}\" if p >= 0.0001 else \"< 0.0001\"\n\n\ndf = pd.read_csv(\"{{data_file}}\").dropna(subset=[\"{{outcome}}\", \"{{group}}\"])\ng = df[\"{{group}}\"].astype(str)\ny = df[\"{{outcome}}\"].astype(str)\ngroups, cats = sorted(g.unique()), sorted(y.unique())\nif len(groups) < 2 or len(cats) < 2:\n    raise SystemExit(f\"Need at least two groups and two outcome values; found groups {groups}, outcomes {cats}\")\nobs = pd.crosstab(g, y).reindex(index=groups, columns=cats, fill_value=0)\n\n# 1. The table: counts, and each group's split across the outcome's categories.\nprint(\"Counts (rows = {{group}}, columns = {{outcome}}):\")\nprint(obs.to_string())\nprint(\"\\nRow percentages:\")\nprint((100 * obs.div(obs.sum(axis=1), axis=0)).round(1).to_string())\n\n# 2. Chi-square test of independence: observed against the counts expected if the outcome ignored the group.\n#    No continuity correction, so for a two-by-two table it equals the two-proportion z-test squared.\nchi2, p, dof, expected = stats.chi2_contingency(obs.to_numpy(), correction=False)\nprint(f\"\\nChi-square = {chi2:.3f}, df = {dof}, p {p_text(p)}\")\nprint(f\"Smallest expected count: {expected.min():.1f}  (single digits: trust Fisher's exact or the shuffle test)\")\nresid = (obs - expected) / np.sqrt(expected)       # Pearson residuals: which cells stray furthest\nprint(\"Pearson residuals, (observed - expected) / sqrt(expected):\")\nprint(resid.round(2).to_string())\n\n# 3. Shuffle test: deal the outcomes out to the groups at random, many times, and see how often chance alone\n#    gives a chi-square this large. It needs no large-count approximation. (It is random: change the seed and the\n#    p-value moves a little. R and Python shuffle differently, so their p-values differ slightly.)\nrng = np.random.default_rng(1)\ngi, yi = pd.Categorical(g, groups).codes, pd.Categorical(y, cats).codes\nk, m = len(groups), len(cats)\nrow, col = obs.sum(axis=1).to_numpy(float), obs.sum(axis=0).to_numpy(float)\ne = np.outer(row, col) / row.sum()\nn_shuffles, hits = 5000, 0\nfor _ in range(n_shuffles):\n    o = np.bincount(gi * m + rng.permutation(yi), minlength=k * m).reshape(k, m)\n    hits += ((o - e) ** 2 / e).sum() >= chi2 - 1e-9\nprint(f\"Shuffle test ({n_shuffles:,} reshuffles): p = {(hits + 1) / (n_shuffles + 1):.4f}\")\n\n# 4. Two groups, yes/no outcome: the difference in proportions and Fisher's exact test.\nif k == 2 and m == 2:\n    level = cats[1]                                # the proportion reported is of the value that sorts last\n    n1, n2 = row\n    p1, p2 = obs.iloc[0, 1] / n1, obs.iloc[1, 1] / n2\n    diff = p2 - p1\n    se = np.sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)\n    print(f\"\\nProportion '{level}': {groups[0]} {p1:.3f} (n = {n1:.0f}), {groups[1]} {p2:.3f} (n = {n2:.0f})\")\n    print(f\"Difference ({groups[1]} minus {groups[0]}): {diff:.3f}  (95% CI {diff - 1.96 * se:.3f} to {diff + 1.96 * se:.3f})\")\n    print(f\"Fisher's exact test: p {p_text(stats.fisher_exact(obs.to_numpy()).pvalue)}\")\n\nfig, ax = plt.subplots()\nshare = obs.div(obs.sum(axis=1), axis=0)\nx = np.arange(k)\nif m == 2:                                         # one share per group, with its 95% CI\n    s = share[cats[1]].to_numpy()\n    half = 1.96 * np.sqrt(s * (1 - s) / row)\n    ax.errorbar(x, s, yerr=half, fmt=\"o\", ms=9, mfc=\"none\", color=\"#161613\", capsize=6, lw=1.5)\n    ax.set_ylabel(f\"share '{cats[1]}' (95% CI)\")\nelse:                                              # one line per outcome category: marker and style differ\n    for j, c in enumerate(cats):\n        ax.plot(x, share[c], marker=\"osD^vP\"[j % 6], ms=8, ls=[\"-\", \"--\", \":\", \"-.\"][j % 4],\n                color=[\"#161613\", \"#5e5e54\"][j % 2], label=c)\n    ax.set_ylabel(\"share of the group\")\n    ax.legend(title=\"{{outcome}}\", frameon=False)\nax.set_xticks(x, groups)\nax.set_xlim(-0.5, k - 0.5)\nax.set_xlabel(\"{{group}}\")\nplt.title(\"Each group's split across the outcome\")\nplt.show()\n",
+     "r": "# Comparing proportions across groups: the chi-square test, a shuffle test, and for a two-by-two table the\n# difference in proportions (with a 95% CI) and Fisher's exact test.\n# Assumes each person is counted once, in one group, and people are independent. If the same people were measured\n# twice, use a paired test. If people come in clusters (households, schools), see the mixed-effects card.\n\np_text <- function(p) if (p >= 1e-4) sprintf(\"= %.4f\", p) else \"< 0.0001\"   # tiny p-values: not 0.0000\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\ng <- as.character(df[[\"{{group}}\"]])\ny <- as.character(df[[\"{{outcome}}\"]])\nkeep <- !is.na(g) & !is.na(y) & g != \"\" & y != \"\"\ng <- g[keep]\ny <- y[keep]\ngroups <- sort(unique(g), method = \"radix\")\ncats <- sort(unique(y), method = \"radix\")\nif (length(groups) < 2 || length(cats) < 2)\n  stop(sprintf(\"Need at least two groups and two outcome values; found groups %s, outcomes %s\",\n               paste(groups, collapse = \", \"), paste(cats, collapse = \", \")))\ngf <- factor(g, levels = groups)\nyf <- factor(y, levels = cats)\nobs <- table(gf, yf, dnn = c(\"{{group}}\", \"{{outcome}}\"))\n\n# 1. The table: counts, and each group's split across the outcome's categories.\ncat(\"Counts (rows = {{group}}, columns = {{outcome}}):\\n\")\nprint(obs)\ncat(\"\\nRow percentages:\\n\")\nprint(round(100 * prop.table(obs, 1), 1))\n\n# 2. Chi-square test of independence: observed against the counts expected if the outcome ignored the group.\n#    No continuity correction, so for a two-by-two table it equals the two-proportion z-test squared.\nct <- suppressWarnings(chisq.test(obs, correct = FALSE))\nchi2 <- unname(ct$statistic)\ncat(sprintf(\"\\nChi-square = %.3f, df = %d, p %s\\n\", chi2, ct$parameter, p_text(ct$p.value)))\ncat(sprintf(\"Smallest expected count: %.1f  (single digits: trust Fisher's exact or the shuffle test)\\n\",\n            min(ct$expected)))\ncat(\"Pearson residuals, (observed - expected) / sqrt(expected):\\n\")\nprint(round(ct$residuals, 2))\n\n# 3. Shuffle test: deal the outcomes out to the groups at random, many times, and see how often chance alone\n#    gives a chi-square this large. It needs no large-count approximation. (It is random: change the seed and the\n#    p-value moves a little. R and Python shuffle differently, so their p-values differ slightly.)\nset.seed(1)\ne <- ct$expected\nn_shuffles <- 5000\nhits <- 0\nfor (i in seq_len(n_shuffles)) {\n  o <- table(gf, sample(yf))\n  hits <- hits + (sum((o - e)^2 / e) >= chi2 - 1e-9)\n}\ncat(sprintf(\"Shuffle test (%s reshuffles): p = %.4f\\n\", format(n_shuffles, big.mark = \",\"),\n            (hits + 1) / (n_shuffles + 1)))\n\n# 4. Two groups, yes/no outcome: the difference in proportions and Fisher's exact test.\nrow <- rowSums(obs)\nif (length(groups) == 2 && length(cats) == 2) {\n  level <- cats[2]                                      # the proportion reported is of the value that sorts last\n  p1 <- obs[1, 2] / row[[1]]\n  p2 <- obs[2, 2] / row[[2]]\n  diff <- p2 - p1\n  se <- sqrt(p1 * (1 - p1) / row[[1]] + p2 * (1 - p2) / row[[2]])\n  cat(sprintf(\"\\nProportion '%s': %s %.3f (n = %d), %s %.3f (n = %d)\\n\", level, groups[1], p1, row[[1]],\n              groups[2], p2, row[[2]]))\n  cat(sprintf(\"Difference (%s minus %s): %.3f  (95%% CI %.3f to %.3f)\\n\", groups[2], groups[1], diff,\n              diff - 1.96 * se, diff + 1.96 * se))\n  cat(sprintf(\"Fisher's exact test: p %s\\n\", p_text(fisher.test(obs)$p.value)))\n}\n\nshare <- prop.table(obs, 1)\nk <- length(groups)\nif (length(cats) == 2) {                                # one share per group, with its 95% CI\n  s <- share[, 2]\n  half <- 1.96 * sqrt(s * (1 - s) / row)\n  plot(1:k, s, pch = 1, cex = 1.6, col = \"#161613\", xaxt = \"n\", xlim = c(0.5, k + 0.5),\n       ylim = range(c(s - half, s + half)), xlab = \"{{group}}\", ylab = sprintf(\"share '%s' (95%% CI)\", cats[2]),\n       main = \"Each group's split across the outcome\")\n  arrows(1:k, s - half, 1:k, s + half, angle = 90, code = 3, length = 0.08, col = \"#161613\", lwd = 1.5)\n} else {                                                # one line per outcome category: marker and style differ\n  m <- length(cats)\n  matplot(1:k, share, type = \"o\", pch = c(1, 0, 5, 2, 6, 3)[(seq_len(m) - 1) %% 6 + 1],\n          lty = (seq_len(m) - 1) %% 4 + 1, col = rep(c(\"#161613\", \"#5e5e54\"), length.out = m), lwd = 1.5,\n          xaxt = \"n\", xlim = c(0.5, k + 0.5), xlab = \"{{group}}\", ylab = \"share of the group\",\n          main = \"Each group's split across the outcome\")\n  legend(\"topright\", cats, pch = c(1, 0, 5, 2, 6, 3)[(seq_len(m) - 1) %% 6 + 1], lty = (seq_len(m) - 1) %% 4 + 1,\n         col = rep(c(\"#161613\", \"#5e5e54\"), length.out = m), title = \"{{outcome}}\", bty = \"n\")\n}\naxis(1, at = 1:k, labels = groups)\n"
+    }
+   }
   },
   "random-effects-meta-analysis": {
    "name": "Random-effects meta-analysis",
