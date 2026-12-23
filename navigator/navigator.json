@@ -2116,7 +2116,58 @@
   },
   "multilevel-meta-analysis": {
    "name": "Multilevel meta-analysis",
-   "status": "draft",
+   "estimates": "The pooled effect across studies when some studies give several effects, with its confidence interval, and two heterogeneity variances: how far true effects differ within a study (level 2) and between studies (level 3), each with its share of the total variation.",
+   "because": "You have the studies, but some of them give several effects (several outcome measures, several samples or several treatment arms), and those effects are not independent of each other.",
+   "idea": "Every meta-analysis is already a multilevel model: people are nested in studies, and the random-effects model has one level for each. When a study gives several effects, add a third level. Each effect misses its own true effect by sampling error; the true effects in one study scatter around that study's own average; and the study averages scatter around the overall mean. Effects from one study share their study's deviation, so the model treats them as partly one piece of evidence rather than counting them twice. A cluster can also be a group of studies, such as a cultural region or a lab. When the effects come from the same people, their sampling errors are correlated too, which the plain three-level model ignores. The correlated and hierarchical effects (CHE) model adds an assumed correlation, and robust (sandwich) standard errors keep the inference honest if that assumption is off. When the several effects are different outcomes worth estimating in their own right, a multivariate meta-analysis pools them together and estimates how they move together.",
+   "assumptions": [
+    {
+     "text": "The clusters are right: every effect carries the label of the study (or group of studies) it belongs to.",
+     "check": "Give each effect a study label and check that effects from the same study share it exactly. Decide in advance whether a cluster is a study or a group of studies, and say which."
+    },
+    {
+     "text": "Within a study, effects scatter around the study's own average, and study averages scatter around the overall mean, each roughly normally.",
+     "check": "Fit the model again with each variance fixed at zero and compare by AIC, BIC and a likelihood-ratio test. If effects come from the same study, keep the third level even if the test does not favour it: the dependence is known. Drop a level only when the cluster was a guess, such as cultural region, and shows no variation."
+    },
+    {
+     "text": "The sampling errors of effects in one study are uncorrelated (plain three-level model), or share one known correlation ρ (CHE model).",
+     "check": "Ask whether several effects were measured on the same people. If so, use the CHE model. The true ρ is almost never reported, so treat your value as a guess (Harrer et al. use 0.6 for the Chernobyl data), run the analysis over a range of values, and use robust standard errors."
+    },
+    {
+     "text": "For a multivariate meta-analysis: the within-study covariance between outcomes is known.",
+     "check": "Studies rarely report it. Impute it as SE₁ × SE₂ × ρ, with ρ taken from earlier work in a similar setting, report the value you assumed, and rerun with other plausible values: it can change the results a lot."
+    }
+   ],
+   "pitfalls": [
+    "Pooling several effects per study as if they were independent (the unit-of-analysis error). In the Chernobyl data (33 effects from 14 studies) the model that ignored the nesting had a standard error a fifth smaller and a narrower interval, so the evidence looked stronger than it was.",
+    "Reporting one τ². A three-level model has two. Report both, as τ² Level 2 and τ² Level 3, with the multilevel I² values: in the Chernobyl data about 1% of the variation was sampling error, 40% lay within studies and 59% between them.",
+    "Treating an assumed correlation as data. The ρ in a CHE model, or the one used to impute covariances in a multivariate model, is usually a guess. Report it and run sensitivity analyses.",
+    "Using the plain sandwich estimator with few studies. With about 40 studies or fewer it needs the CR2 small-sample adjustment. With very few clusters per coefficient it becomes very conservative, and a cluster wild bootstrap is the alternative Harrer et al. use.",
+    "Taking a good fit of a meta-analytic structural equation model as proof of the theory. Other models may fit the same data just as well, so fit the plausible alternatives too."
+   ],
+   "power": "What informs the pooled effect is the number of studies, not the number of effects: extra effects from one study add less than they appear to. Robust inference is estimated cluster by cluster, so with few studies it loses power fast. In the Chernobyl data, the CHE model with CR2 standard errors had about 1 to 2 degrees of freedom per moderator coefficient, the intercept's 95% interval ran from −6.8 to 7.9, and nothing was significant. With about 40 studies or fewer, use the CR2 adjustment.",
+   "methodologist_when": "The effects within studies come from the same participants and you need to choose ρ; you have few studies and the robust standard errors become very wide; several effects are different outcomes and you want a multivariate model or a meta-analytic SEM pooling correlation matrices; or you want to test whether a categorical moderator matters (a cluster wild bootstrap).",
+   "related": [
+    {
+     "label": "Only one effect per study?",
+     "result": "random-effects-meta-analysis"
+    },
+    {
+     "label": "Several treatments compared against different controls?",
+     "result": "network-meta-analysis"
+    },
+    {
+     "label": "People nested in groups, not effects in studies?",
+     "result": "mixed-effects"
+    },
+    {
+     "label": "Testing a factor structure on pooled correlations?",
+     "result": "factor-analysis-and-sem"
+    }
+   ],
+   "sources": [
+    "harrer_doing_meta"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/meta-research/multilevel-meta-analysis.qmd",
@@ -2153,7 +2204,54 @@
   },
   "network-meta-analysis": {
    "name": "Network meta-analysis",
-   "status": "draft",
+   "estimates": "The effect of every treatment relative to one reference treatment, and from those every pairwise comparison (a league table), each with a confidence or credible interval, plus how heterogeneous and how consistent the network is and a ranking of the treatments.",
+   "because": "You have the studies, but they compare different treatments against different controls, and you want to know how the treatments compare with each other, including pairs no trial ever compared directly.",
+   "idea": "Draw each treatment as a node and each comparison made in a trial as an edge between two nodes. If treatment A beats a control by 0.5 and treatment C beats the same control by 0.3, A probably beats C by about 0.2, even if no trial compared them: that subtraction is indirect evidence. Its variance is the sum of the two direct variances, so indirect evidence is always less precise than the evidence it comes from, but adding it to direct evidence on the same pair makes the combined estimate more precise. The network model estimates one effect per treatment and derives every comparison from those, so the results fit together by construction. Comparisons only identify treatments relative to one another, so you pick a reference, such as care as usual, and report everything against it. The model can be fitted by frequentist methods or as a Bayesian hierarchical model; with enough data both should agree.",
+   "assumptions": [
+    {
+     "text": "Transitivity: the trials behind different comparisons are similar enough that the bridge between them holds. Which comparisons were studied must not depend on their true effects.",
+     "check": "It cannot be tested statistically. Defend it by design: include only studies whose populations, methods and target condition are as similar as possible, and ask whether likely effect modifiers, such as patients' age or the intensity of treatment, differ between the trials behind different comparisons."
+    },
+    {
+     "text": "Consistency: where direct and indirect evidence on the same comparison both exist, they agree.",
+     "check": "Split the evidence (net splitting, or node splitting in a Bayesian model) and test the gap for each comparison; split the total Q into within-design heterogeneity and between-design inconsistency; read a net heat plot. A clean test does not prove transitivity."
+    },
+    {
+     "text": "Effects from the same trial are labelled as one trial.",
+     "check": "Give every comparison from a multi-arm trial exactly the same study label, so the model adjusts for their correlation instead of counting the trial as several independent studies."
+    },
+    {
+     "text": "Heterogeneity is modelled when it exists.",
+     "check": "Look at τ and the network I² (which measures heterogeneity and inconsistency together). In the therapy-format example I² was 89.6%, and under a design-by-treatment random-effects model the between-design Q fell from 101.83 to 3.82 on 12 df. Fit random effects and report those."
+    }
+   ],
+   "pitfalls": [
+    "Treating a ranking as a verdict. A P-score or SUCRA near 1 means a treatment is probably at least a little better than the others, not that it is much better or 'the best'. In the therapy-format network individual therapy ranked first (P-score 0.996), but its interval overlapped group therapy's, and the treatment ranked second changed from group to telephone therapy when the model changed.",
+    "Keeping a fixed-effect network when heterogeneity is large. In the therapy example four of five comparisons with care as usual looked inconsistent under fixed effects (group therapy: direct −0.37, indirect −0.86), and the apparent inconsistency largely disappeared once heterogeneity was modelled.",
+    "Trusting long chains of indirect evidence. Every bridge adds variance; a mean path length above 2 calls for particular caution.",
+    "Running ordinary publication-bias tests on a network. Most don't carry over. A comparison-adjusted funnel plot needs a stated hypothesis about how bias arose, for example that newer treatments with impressive results got published more easily.",
+    "Reading a network meta-regression causally. A covariate such as high risk of bias (b = −0.33 in the therapy network: such trials reported larger benefits) is an association across studies, and observational."
+   ],
+   "power": "Indirect evidence is less precise than direct: a comparison inferred through one bridge has the variance of both direct comparisons added together, so with equally precise edges its standard error is about 1.4 times that of one direct comparison (0.14 against 0.10 in the entry's small example). Longer chains lose more. Direct and indirect evidence on the same pair combine like resistors in parallel: their precisions add.",
+   "methodologist_when": "The network is inconsistent and you need to find out why; the comparisons rest on long chains or on a single trial; there are many multi-arm trials; you want a network meta-regression; or you plan to report a ranking to decision-makers.",
+   "related": [
+    {
+     "label": "Every study compares the same thing?",
+     "result": "random-effects-meta-analysis"
+    },
+    {
+     "label": "Some studies give several effects of the same comparison?",
+     "result": "multilevel-meta-analysis"
+    },
+    {
+     "label": "Still need to find the studies?",
+     "result": "systematic-review"
+    }
+   ],
+   "sources": [
+    "harrer_doing_meta"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/meta-research/network-meta-analysis.qmd",
