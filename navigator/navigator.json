@@ -2578,7 +2578,60 @@
   },
   "random-effects-meta-analysis": {
    "name": "Random-effects meta-analysis",
-   "status": "draft",
+   "estimates": "The average of the true effects across a set of studies (μ) with a confidence interval, how far apart those true effects are (τ, and the share of the scatter that is real, I²), and a prediction interval for the true effect in a new setting.",
+   "because": "You have the studies, each gives one effect comparing the same thing, and you want to combine them, though they differ in who took part, how the treatment was delivered and what the control group got.",
+   "idea": "Each study hands over two numbers: an effect size on a common metric and its standard error. Pooling is a weighted average that trusts precise studies more. The random-effects model says each study has its own true effect, drawn from a distribution of true effects with mean μ and variance τ². Each study's weight becomes 1/(its sampling variance + τ²). Adding the same τ² to every study evens the weights out, because if true effects vary, even a perfectly measured study shows only one draw from the family. The target is the average of the true effects, not one shared effect. Random effects is the default in medicine and the social sciences, because some between-study heterogeneity is almost always expected. The fixed-effect (or common-effect) model, which assumes one true effect, suits cases such as exact replications. A random-effects meta-analysis is a mixed-effects regression with only an intercept.",
+   "assumptions": [
+    {
+     "text": "Every study's effect is on the same metric, coded in the same direction, with the right standard error.",
+     "check": "Convert each paper's results to one metric (Hedges' g, a log risk or odds ratio, Fisher's z for correlations, a logit for proportions) and pool on that scale, back-transforming at the end. Check that positive means benefit in every study, and that every standardised mean difference was computed the same way, with Hedges' small-sample correction. A wrong standard error gives the study a wrong weight, even if its effect is right. Prefer between-group effects at post-test to pre–post ones, whose standard error depends on a correlation that papers rarely report."
+    },
+    {
+     "text": "The effects are independent: one per study, with no group counted twice.",
+     "check": "Two treatment arms compared with one shared control give two correlated effects. Combine the arms (Cochrane's recommendation), split the shared control group, or drop one comparison. Several outcome measures from the same people need a hierarchy of instruments fixed in advance, an aggregate, or a three-level model."
+    },
+    {
+     "text": "Exchangeability: before seeing the data, nothing says one study's true effect should be higher than another's.",
+     "check": "If you know a reason studies differ, such as online versus face-to-face delivery, their deviations aren't exchangeable. That knowledge belongs in a subgroup analysis or a meta-regression, not in τ²."
+    },
+    {
+     "text": "The studies you found are not a filtered selection of the ones that were run.",
+     "check": "Draw a contour-enhanced funnel plot and, with at least 10 studies, run Egger's test (with the Pustejovsky–Rodgers standard error for standardised mean differences, or Peters' test for binary outcomes). Asymmetry shows small-study effects, which heterogeneity, lower quality or chance can also produce. Then run several corrections (trim and fill, PET-PEESE, p-curve, a selection model) and report the range. On Harrer et al.'s eighteen trials of third-wave therapy for students' stress, they ran from about zero to 0.59."
+    }
+   ],
+   "pitfalls": [
+    "Reporting 'a random-effects model' and nothing else. Name the τ² estimator and the interval method too. REML is a good first choice for continuous outcomes; DerSimonian–Laird, the old default, can be biased with few, heterogeneous studies. The Knapp–Hartung interval allows for τ² being estimated and usually cuts false positives when studies are few. Re-run with another estimator as a sensitivity check.",
+    "Choosing fixed or random effects from Cochran's Q test. Whether Q is significant depends mostly on how many studies there are and how precise they are. Decide from what you know about the studies beforehand.",
+    "Reporting only the confidence interval for μ. It describes the average of effects that differ. In the therapy trials the 95% CI was 0.38 to 0.78, but the prediction interval for a new study was −0.06 to 1.21. Report I² with its interval and a prediction interval, and remember that I² is a share: it climbs towards 100% as studies grow larger, even when the true spread is unchanged.",
+    "Ignoring where the weight went. Random effects gives small studies more say. In the therapy trials the most precise study fell from 17.5% of the weight to 7.9%, and the pooled effect rose from 0.48 (fixed effect) to 0.58 as small studies with large effects gained. If the small studies are biased, the pooled mean inherits it.",
+    "Deleting outliers and reporting only the clean result. Outlier and influence checks (leave-one-out, Baujat and GOSH plots) are sensitivity analyses. Report the main result beside the one without the influential studies (0.58 beside 0.48 in the example) and name what you removed.",
+    "Taking a publication-bias correction literally. A trim-and-fill estimate is not the true effect, and a negative PET intercept when every observed effect is positive is overcorrection: read it as no effect. No method gives acceptable results when I² is around 75%.",
+    "Pooling raw ratios, correlations or proportions, or adding 0.5 to empty cells by default. Pool logs, Fisher's z or logits, and for sparse binary data use exact Mantel–Haenszel when you can."
+   ],
+   "power": "Pooling buys less power than people assume. Many meta-analyses include fewer than ten studies (the median in Cochrane reviews is six), and heterogeneity eats into power. Ten studies with 25 people per arm have 60.66% power to detect a true standardised mean difference of 0.2, and 40.76% with moderate heterogeneity. With few studies τ² itself is very uncertain (0.03 to 0.35 in the therapy trials), which is one reason to use the Knapp–Hartung interval. The diagnostics need studies too: funnel-asymmetry tests at least 10, PET-PEESE about 20, the three-parameter selection model 15 to 20, and selection models with many steps about 100.",
+   "methodologist_when": "Some studies give several effects (a three-level model); the studies compare different treatments against different controls (network meta-analysis); the outcome is binary with rare events or empty cells; you want to explain heterogeneity with subgroups or meta-regression; or the publication-bias corrections disagree, as they often do.",
+   "related": [
+    {
+     "label": "Still need to find the studies?",
+     "result": "systematic-review"
+    },
+    {
+     "label": "Some studies give several effects?",
+     "result": "multilevel-meta-analysis"
+    },
+    {
+     "label": "Different treatments compared against different controls?",
+     "result": "network-meta-analysis"
+    },
+    {
+     "label": "Individual people clustered in groups, not studies?",
+     "result": "mixed-effects"
+    }
+   ],
+   "sources": [
+    "harrer_doing_meta"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/meta-research/pooling-effect-sizes.qmd",
@@ -2599,6 +2652,11 @@
      "path": "content/meta-research/publication-bias-methods.qmd",
      "href": "content/meta-research/publication-bias-methods.html",
      "title": "Publication Bias: Detecting and Correcting a Filtered Literature"
+    },
+    {
+     "path": "content/meta-research/doing-a-systematic-review.qmd",
+     "href": "content/meta-research/doing-a-systematic-review.html",
+     "title": "Doing a Systematic Review: Question, Search, Risk of Bias, Power and Reporting"
     }
    ]
   },
@@ -3414,7 +3472,61 @@
   },
   "systematic-review": {
    "name": "Systematic review",
-   "status": "draft",
+   "estimates": "Not a number but a set of studies: every study that answers one precise question, found by a search wide enough to reach unpublished work, screened by two people against criteria written in advance, each with a judgement of its risk of bias. That set then feeds a meta-analysis or a narrative synthesis.",
+   "because": "You want to combine the evidence on a question, but you don't have the studies yet: first you have to find them.",
+   "idea": "A narrative review, the usual literature review, summarises the work its author chooses. A systematic review follows a protocol that aims to gather all the relevant research. Inclusion is decided by criteria written down beforehand, and an audit trail records every decision, so that someone else could retrace each step and get the same set of studies. Each step blocks one way a review goes wrong. A precise question and eligibility criteria (PICO: population, intervention, comparison, outcome) stop you pooling apples and oranges. A search of several databases, grey literature and trial registries works against the file drawer. Two independent screeners and a registered analysis plan guard against the reviewer's own agenda. A risk-of-bias judgement for every study guards against garbage in, garbage out. A meta-analysis is a systematic review that goes on to combine the results into one number. Harrer et al. estimate that the statistics take at most about 15% of the time; the rest is this.",
+   "assumptions": [
+    {
+     "text": "The question and the criteria are precise enough to decide, study by study, whether a study is in or out.",
+     "check": "For each word in your PICO, ask how a screener would tell from a published paper. 'Young adults' could mean ages 18 to 30, or anyone recruited at a university. Add criteria for study design, language and publication type, and state any restriction you keep. Harrer et al.'s example from a review of sleep interventions reads: randomised trials, of students in tertiary education, receiving a sleep-focused psychological intervention, against a passive control, with sleep measured by standardised instruments, published in English or German."
+    },
+    {
+     "text": "The search finds all the relevant studies, including unpublished ones.",
+     "check": "Search more than one bibliographic database, because they overlap less than you would expect. Add the reference lists of earlier reviews and of included studies, forward citations, specialist journals, dissertations, grey literature and study registries. Join PICO terms with AND and synonyms with OR, and use truncation and wildcards. Err towards too many hits (Harrer et al. call around 3,000 manageable), check a few hundred to see whether the string finds relevant work, and save and report the final strings."
+    },
+    {
+     "text": "Which studies get in doesn't depend on one person's judgement.",
+     "check": "Two people screen titles and abstracts, and then full texts, independently. If in doubt at the title stage, keep the paper. Record the reason for every full-text exclusion, contact authors at least twice before excluding a study for missing information, and have a senior researcher, named in advance, settle disagreements. Report the counts at each stage in a PRISMA flow diagram."
+    },
+    {
+     "text": "You know how far each study's results can be believed.",
+     "check": "Judge risk of bias, not general quality: a study can meet every convention of its field and still be at risk of bias. Use RoB 2 for randomised trials, ROBINS-I for non-randomised studies of interventions and QUADAS-2 for diagnostic accuracy. Outside clinical trials there is no settled tool, so adapt one of these, or borrow the approach of earlier high-quality reviews on similar topics."
+    },
+    {
+     "text": "The analysis was planned before the data came in.",
+     "check": "Write the plan (the effect size, the pooling model, the rule that assigns studies to subgroups, a power analysis) and register it: on PROSPERO for health-related outcomes, otherwise through OSF Registries. Plans change; if yours does, report the change and why."
+    }
+   ],
+   "pitfalls": [
+    "Criteria that can't be applied to a paper. 'Young adults' or 'severe symptoms' mean nothing until you say how a screener would tell from the article, and vague criteria let inclusion drift toward the expected answer.",
+    "One database, English only, journals only. Each restriction narrows the evidence, and the last one feeds the file drawer straight into the pool.",
+    "Excluding at the title stage when in doubt. A wrongly excluded paper is gone for good; a wrongly kept one costs a few minutes at the full-text stage.",
+    "Dropping every weaker study. Strict exclusion can leave a review resting on a handful of studies: in Bryman's example, a review of healthy eating among 11 to 16 year olds went from 7,048 references to seven methodologically sound intervention studies. Grade the studies and analyse by grade instead.",
+    "Post hoc power. Power computed from the observed effect after a null result is a fixed function of the p-value, so it tells you nothing new: every non-significant result has observed power of about 50% or less.",
+    "Relying on statistics instead of searching. The tools that try to detect publication bias afterwards work far less well than not having the bias in the first place.",
+    "Treating the procedure as the point. Bryman reports two criticisms: a systematic review can become bureaucratic, more concerned with search terms and sieving than with the interpretation it produces, and it assumes that quality can be judged objectively, which is especially doubtful for qualitative research."
+   ],
+   "power": "Plan the power of the meta-analysis before you start. It depends on how many studies you expect and how large they are, the smallest effect worth detecting, and the expected heterogeneity. Pooling buys less than people assume: many meta-analyses include fewer than ten studies, and the median in Cochrane reviews is six. Ten studies with 25 people per arm have 60.66% power to detect a true standardised mean difference of 0.2, and 40.76% with moderate heterogeneity. Reaching 80% takes 16 studies with no heterogeneity, 27 with moderate and 32 with high. A difference between subgroups needs more still: Harrer et al.'s example of 0.30 against 0.66 has only 47% power. Expect a steep funnel too: more than 90% of references usually go at the title-and-abstract stage.",
+   "methodologist_when": "The studies are qualitative or a mix, so the synthesis is narrative or a meta-ethnography rather than a pooled number; there is no risk-of-bias tool for your kind of study; you want individual participant data from the study authors; or the review must meet PRISMA, MARS or the Cochrane Handbook, which covers nearly every methodological detail.",
+   "related": [
+    {
+     "label": "Have the studies, with one effect each?",
+     "result": "random-effects-meta-analysis"
+    },
+    {
+     "label": "Some studies give several effects?",
+     "result": "multilevel-meta-analysis"
+    },
+    {
+     "label": "Different treatments compared against different controls?",
+     "result": "network-meta-analysis"
+    }
+   ],
+   "sources": [
+    "harrer_doing_meta",
+    "clark_bryman_2021"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/meta-research/doing-a-systematic-review.qmd",
@@ -3441,7 +3553,63 @@
   },
   "text-measurement": {
    "name": "Measuring with text: content analysis & topic models",
-   "status": "draft",
+   "estimates": "How often chosen themes, actors, words or stances appear in a set of documents, as counts or shares you can compare across sources, groups or periods. With a dictionary, a score for each document, such as its sentiment; with a topic model, each document's mix of themes.",
+   "because": "You want to measure themes or tone in texts, such as framing in news stories or topics in petitions, and turn them into variables you can count and compare.",
+   "idea": "Content analysis counts what documents contain, using categories fixed in advance and rules explicit enough that another coder could apply them and get the same numbers. Fix the research questions first; they decide which documents to sample and what to count. Sample the media, then the dates. Decide what to count: the actors who speak, particular words, subjects and themes, or dispositions (for or against, positive or negative). Write a coding schedule, one row per item, and a coding manual that lists every category and how to choose between them. The scheme is a measuring instrument, so pilot it and test its reliability like a questionnaire. When there is too much text to code by hand, the computer counts instead. The text becomes a document-term matrix, one row per document and one column per word. A dictionary, such as a sentiment lexicon, scores each word. A topic model such as LDA treats each document as a mixture of hidden themes, each theme a distribution over words. None of these methods understands the text. They count, so the categories, the preparation and the validation decide what the numbers mean.",
+   "assumptions": [
+    {
+     "text": "The coding scheme follows from your research questions. Its dimensions don't overlap, its categories are mutually exclusive and exhaustive, and the unit of analysis is clear.",
+     "check": "Pilot the scheme on a sample of documents. Look for items coders can't place, items that fit two categories, and one category that swallows most items (split it, so you can see detail inside it). Decide whether a data row is the article or each thing coded inside it, such as each offence in a crime story."
+    },
+    {
+     "text": "Another coder, or the same coder a month later, would assign the same codes.",
+     "check": "Have two coders code the same items and report a chance-corrected statistic: Cohen's kappa for two coders, Fleiss' kappa for three or more, Krippendorff's alpha for several coders or for ordered codes. Albers suggests a kappa above 0.5 is needed to support validity claims. Percentage agreement alone flatters: if 72% of items fall in one category, a coder who calls every item 'positive' agrees with a perfect coder 72% of the time, with a kappa of zero. A lone coder still needs the manual, to stay consistent over time."
+    },
+    {
+     "text": "An automated score or topic measures what you think it measures.",
+     "check": "Validate it against something you trust, as you would a new scale. In Jacobucci, Grimm and Zhang's professor-ratings data, the bing sentiment score correlated 0.576 with the students' own ratings, and 0.655 once negators, amplifiers and 'but' clauses were scored. Read a dictionary's word list and check where it came from: syuzhet was built from novels. Check words in context (key-word-in-context listings) before you count them, as Bailey et al. did with words that signal uncertainty."
+    },
+    {
+     "text": "Your documents represent what you want to describe.",
+     "check": "If the unit is the person, sample a fixed number of items each: Beullens and Schepers coded each student's 20 most recent Facebook updates, because a time window would over-represent heavy posters. Large online populations can be sampled at random; small ones can be coded in full. Record the date you accessed each web page, because sites change and disappear."
+    },
+    {
+     "text": "The documents can support the claim you make about the world.",
+     "check": "Ask why each document exists and for whom (Scott's questions, in Bryman). Wansink et al.'s food paintings showed aspiration, not what people ate, and school websites were too thin to show how much PE pupils received. A content analysis describes the documents; a claim about the world needs an argument about how they were produced."
+    }
+   ],
+   "pitfalls": [
+    "Reporting percentage agreement alone. With one dominant category, high agreement is easy to get by chance. Report kappa or Krippendorff's alpha and the category shares. Kappas from studies with different category shares are not directly comparable.",
+    "Treating coder error as harmless noise in counts. Random misclassification moves items out of big categories and into small ones. In the content-analysis entry's simulation, coders who are right 80% of the time turn a true 5% category into about 17%. With rare categories, a small error rate can be most of what you count.",
+    "Treating keyword counts as meaning. Software counts strings. It can't handle nuance, and it depends on a list of search terms that is hard to make complete.",
+    "Using a stop list or a lexicon without reading it. Standard stop lists remove words such as 'least' and 'best', which carry meaning in teaching evaluations. A sentiment score of 6 means nothing without a norm, and scores from different lexicons aren't comparable.",
+    "Treating the number of topics, or their names, as discovered. In the professor data, held-out perplexity kept improving as topics were added, and the authors chose six where the gains slowed. A topic is a distribution over words; its name is your interpretation. Topic numbers change between runs, and a frequent word such as 'class' can top several topics. Name topics from their distinctive words, and say which ones you couldn't name.",
+    "Reading LDA's topic correlations as findings. Its Dirichlet prior makes every pair of topics compete, whatever the corpus says. If the question is which themes appear together, use a model whose prior can represent that, such as the correlated topic model.",
+    "Treating text-derived variables as exact, or their differences as causes. Topic shares and sentiment scores are estimates, so regressions on them inherit errors-in-variables problems. A covariate effect on a topic (one party discusses it more) describes the corpus; it is not a causal effect."
+   ],
+   "power": "The linked entries give no power formula for content analysis. Small populations can be coded in full: Ledford and Anderson coded all 49 company posts and 655 user posts after a product recall. Large ones are sampled: Humphreys et al. drew 1,050 tweets sent online and 1,050 sent by text message from 101,069. For automated measures, the amount of text matters. In the text-as-data entry's simulation, a single 40-word document's topic mix was noticeably off. Pooling each professor's comments made a label inferred from pronouns reliable, even when single comments disagreed. With small samples or short answers, Jacobucci, Grimm and Zhang expect a validated dictionary such as LIWC to predict better than more complex algorithms.",
+   "methodologist_when": "The categories are latent (stance, framing, stereotyping), not manifest, and reliability stays low after piloting; the corpus is too large to code by hand and you need dictionaries or topic models; you need topics that change over time (dynamic topic models), that appear together (correlated topic models) or that depend on covariates such as party or year (Dirichlet multinomial regression); word order or context carries the meaning; or the documents come from social media, where privacy, anonymity and platform terms limit what you can quote and share.",
+   "related": [
+    {
+     "label": "Predicting an outcome from text, not measuring a concept?",
+     "result": "text-prediction"
+    },
+    {
+     "label": "Measuring a concept with several survey items instead?",
+     "result": "factor-analysis-and-sem"
+    },
+    {
+     "label": "Grouping people or cases into types?",
+     "result": "latent-classes-and-clustering"
+    }
+   ],
+   "sources": [
+    "clark_bryman_2021",
+    "albers_quant_data",
+    "jacobucci_ml",
+    "murphy_ml"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/00-overture/content-analysis.qmd",
