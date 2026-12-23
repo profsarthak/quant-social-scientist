@@ -1159,7 +1159,55 @@
   },
   "factor-analysis-and-sem": {
    "name": "Factor analysis & structural equation models",
-   "status": "draft",
+   "estimates": "How many underlying factors explain the correlations among a set of items, how strongly each item reflects each factor (its loading), how the factors relate to each other, and how reliable each resulting scale is. A confirmatory model then tests a structure you specify, and a structural equation model estimates relationships between the factors themselves.",
+   "because": "You want to measure a concept you can't observe directly, such as trust, depression or grit, and you have several survey items or tests that should all reflect it.",
+   "idea": "Constructs like intelligence or depression are latent: you only see items that should move together because they share a cause. Several indicators help, since they allow finer distinctions than one question and can offset an item whose wording misleads some people. Factor analysis turns the logic around: it treats the correlations among the items as the work of a few common factors and estimates them. Each loading is the regression of an item on a factor, so a near-zero loading means the item measures something else. Exploratory factor analysis (EFA) assumes only the number of factors and lets every item load on every factor. Its solutions can be rotated in infinitely many ways that fit equally well; an oblique rotation, which lets the factors correlate, is almost always the right choice for social and behavioural data. Confirmatory factor analysis (CFA) fixes in advance which items measure which factor and tests the fit. A structural equation model (SEM) adds paths between the factors and keeps each item's measurement error in its unique variance, so the error doesn't shrink the relationships between constructs. Factor analysis is not PCA: PCA compresses the total variance, while factor analysis models only the variance the items share.",
+   "assumptions": [
+    {
+     "text": "You have the right number of factors.",
+     "check": "Run parallel analysis: keep the factors whose eigenvalues beat those from random data of the same size (the template does this). Reading the elbow of a scree plot is ad hoc, so check it against parallel analysis. Then make sure each factor can be named from the items that load strongly on it."
+    },
+    {
+     "text": "The structure you confirm was not found in the same data.",
+     "check": "Split the sample: explore on one part and run the confirmatory model on the other. Using the same data for both isn't a test; Jacobucci, Grimm and Zhang keep the data that build a model separate from the data that judge its fit."
+    },
+    {
+     "text": "For a scale's reliability: its items measure one thing, and (for Cronbach's alpha) they measure it equally well.",
+     "check": "Check the factor structure before computing reliability, and compute it for each factor's items separately. Alpha assumes one factor and equal loadings, which rarely hold; omega lets each item carry its own loading, but it too presumes a one-factor model fits those items."
+    },
+    {
+     "text": "The model reproduces the observed correlations well enough.",
+     "check": "For a confirmatory model or SEM, read the fit indices together, with theory and the residuals: CFI and TLI above 0.95 are usually read as good and below 0.90 as poor; RMSEA around 0.05 as good and 0.1 as poor (Hu and Bentler's benchmarks). The chi-square test of exact fit is sensitive to sample size, so a large sample rejects even small misfit."
+    }
+   ],
+   "pitfalls": [
+    "Treating principal components as factors. They answer a different question: PCA compresses variables, factor analysis looks for what makes them correlate.",
+    "Extracting too many factors. Extra factors fit noise; check any scree-plot elbow against parallel analysis.",
+    "Naming a factor from weak loadings. A factor's meaning comes from the items that load strongly on it. Jacobucci, Grimm and Zhang drop EFA loadings below .2 when they move to a confirmatory model, and name their two Grit factors persistence and hard work from the strong ones.",
+    "Reporting alpha as if it certified the scale. For the 12 Grit items alpha is 0.84, but parallel analysis points to two factors, so the one-factor assumption behind alpha doesn't hold.",
+    "Tweaking a model until CFI passes 0.95. That is overfitting the data in hand; cross-validate the structure or preregister it.",
+    "Computing factor scores and then entering them in a structural model. This two-step approach can make the estimates and their standard errors inaccurate; where possible, keep the measurement model inside the structural model.",
+    "Reading a fitted path as a cause. A good fit doesn't validate the causal structure you drew, and splitting an effect into direct and indirect paths assumes the mediator is unconfounded. Controlling for a mediator removes part of the effect you wanted, a point Barbara Burks made in 1926."
+   ],
+   "power": "The linked entries give no sample-size rule for factor analysis. What the sample must support is a split, one part to explore and one to confirm: Jacobucci, Grimm and Zhang work with 1,000 training cases and a separate test set of 1,000, and say the confirmatory model should be tested on the test sample. Measurement quality limits everything downstream: measurement error weakens the relationships you estimate, and no amount of data makes up for a scale that measures poorly.",
+   "methodologist_when": "You move from exploring to a confirmatory model or a full SEM; you plan to use factor scores in a later model; you want to split an effect into direct and indirect paths among latent variables; or you want to use machine-learning extensions such as regularised SEM or SEM trees.",
+   "related": [
+    {
+     "label": "Looking for types of people rather than a continuous dimension?",
+     "result": "latent-classes-and-clustering"
+    },
+    {
+     "label": "Measuring themes or tone in texts?",
+     "result": "text-measurement"
+    }
+   ],
+   "sources": [
+    "jacobucci_ml",
+    "islr",
+    "pearl_why",
+    "bryman_social_research"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/03-regression/factor-analysis.qmd",
@@ -1172,11 +1220,36 @@
      "title": "Structural Equation Modeling"
     },
     {
+     "path": "content/04-predictive/measurement-and-ml.qmd",
+     "href": "content/04-predictive/measurement-and-ml.html",
+     "title": "Measurement Error & Machine Learning"
+    },
+    {
      "path": "content/00-overture/concepts-and-measurement.qmd",
      "href": "content/00-overture/concepts-and-measurement.html",
      "title": "Concepts & Variables: The Problem of Measurement"
     }
-   ]
+   ],
+   "template": {
+    "vars": {
+     "data_file": {
+      "label": "Data file (CSV)",
+      "default": "my_data.csv"
+     },
+     "items": {
+      "label": "Items, separated by commas (numbers; code agree/disagree scales as 1, 2, 3 and so on)",
+      "default": "item1, item2, item3, item4, item5, item6"
+     },
+     "factors": {
+      "label": "Number of factors (leave empty to use parallel analysis's choice)",
+      "default": ""
+     }
+    },
+    "code": {
+     "python": "# Exploratory factor analysis: how many factors lie behind a set of items, and which items measure which.\n# Parallel analysis suggests the number; maximum likelihood fits the model; an oblique rotation (promax) lets the\n# factors correlate. Then each factor's reliability (alpha and omega). This is the exploratory step: a\n# confirmatory model (CFA, SEM) needs a package such as lavaan or semopy, and should be tested on fresh data.\n# Items must be numbers (code agree/disagree scales as 1, 2, 3 ...). Rows with any item missing are dropped.\n# The fitting and rotation follow R's factanal(), varimax() and promax() step by step, so both print the same.\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom scipy import optimize, stats\n\n\ndef p_text(p):                                     # tiny p-values: report the resolution, not 0.0000\n    return f\"= {p:.4f}\" if p >= 0.0001 else \"< 0.0001\"\n\n\ndef ml_factors(S, k):\n    \"\"\"Maximum-likelihood factor analysis of a correlation matrix (R's factanal, unrotated).\"\"\"\n    p = S.shape[0]\n\n    def loadings(psi):\n        sc = 1 / np.sqrt(psi)\n        val, vec = np.linalg.eigh(sc[:, None] * S * sc[None, :])\n        val, vec = val[::-1], vec[:, ::-1]\n        return np.sqrt(psi)[:, None] * vec[:, :k] * np.sqrt(np.maximum(val[:k] - 1, 0))\n\n    def objective(z):                              # z = psi / 0.01, R's parscale\n        psi = z * 0.01\n        sc = 1 / np.sqrt(psi)\n        e = np.linalg.eigvalsh(sc[:, None] * S * sc[None, :])[::-1][k:]\n        return -(np.sum(np.log(e) - e) - k + p)\n\n    def gradient(z):\n        psi = z * 0.01\n        lam = loadings(psi)\n        return np.diag(lam @ lam.T + np.diag(psi) - S) / psi ** 2 * 0.01\n\n    start = (1 - 0.5 * k / p) / np.diag(np.linalg.inv(S))\n    res = optimize.minimize(objective, start / 0.01, jac=gradient, method=\"L-BFGS-B\",\n                            bounds=[(0.5, 100)] * p, options={\"ftol\": 1e-15, \"gtol\": 1e-10, \"maxiter\": 1000})\n    psi = res.x * 0.01\n    return loadings(psi), psi, res.fun\n\n\ndef varimax(x, eps=1e-5):                          # R's varimax(normalize = TRUE)\n    sc = np.sqrt((x ** 2).sum(axis=1))\n    x = x / sc[:, None]\n    p, nc = x.shape\n    T = np.eye(nc)\n    d = 0\n    for _ in range(1000):\n        z = x @ T\n        B = x.T @ (z ** 3 - z * (z ** 2).sum(axis=0) / p)\n        u, s, vt = np.linalg.svd(B)\n        T = u @ vt\n        d_past, d = d, s.sum()\n        if d < d_past * (1 + eps):\n            break\n    return (x @ T) * sc[:, None], T\n\n\ndef promax(x, m=4):                                # R's promax()\n    xv, T = varimax(x)\n    Q = xv * np.abs(xv) ** (m - 1)\n    U = np.linalg.lstsq(xv, Q, rcond=None)[0]\n    d = np.diag(np.linalg.inv(U.T @ U))\n    U = U @ np.diag(np.sqrt(d))\n    return xv @ U, T @ U\n\n\ndf = pd.read_csv(\"{{data_file}}\")\nitems = [c.strip() for c in \"{{items}}\".split(\",\")]\nX = df[items].dropna().to_numpy(float)\nn, p = X.shape\nif p < 3:\n    raise SystemExit(\"Factor analysis needs at least three items.\")\nprint(f\"Items: {p}. Rows used: {n} (rows with any item missing were dropped: {len(df) - n})\")\nR = np.corrcoef(X, rowvar=False)\n\n# 1. How many factors? Parallel analysis (Horn): keep the factors whose eigenvalue beats the average eigenvalue\n#    of correlation matrices built from pure noise of the same size. R and Python draw different random numbers,\n#    so the noise column can differ in the second decimal; a near tie is a judgement call either way.\nev = np.linalg.eigvalsh(R)[::-1]\nrng = np.random.default_rng(1)\nreps = 500\nnoise = np.array([np.linalg.eigvalsh(np.corrcoef(rng.normal(size=(n, p)), rowvar=False))[::-1] for _ in range(reps)])\nnoise_mean = noise.mean(axis=0)\nnoise_95 = np.quantile(noise, 0.95, axis=0)\npa = 0\nwhile pa < p and ev[pa] > noise_mean[pa]:\n    pa += 1\nprint(f\"\\nEigenvalues of the correlation matrix vs pure noise ({reps} random data sets):\")\nfor j in range(min(p, 8)):\n    print(f\"  {j + 1}: {ev[j]:.3f}   noise mean {noise_mean[j]:.3f}, 95th percentile {noise_95[j]:.3f}\"\n          + (\"   <- keep\" if j < pa else \"\"))\nprint(f\"Parallel analysis suggests {pa} factor(s).\")\n\nk_text = \"{{factors}}\".strip()\nk = max(pa, 1) if k_text == \"\" else int(k_text)\nk_max = max(j for j in range(1, p + 1) if (p - j) ** 2 >= p + j)   # more factors than this can't be identified\nif k > k_max:\n    print(f\"Only {k_max} factor(s) can be fitted to {p} items; using {k_max}.\")\n    k = k_max\nprint(f\"Fitting {k} factor(s)\" + (\" (the parallel-analysis choice).\" if k_text == \"\" else \" (your choice).\"))\n\n# 2. Maximum likelihood, unrotated. Tight convergence so that R and Python agree to the printed digits.\nL0, psi, obj = ml_factors(R, k)\nif np.any(psi < 0.0051):\n    print(\"WARNING: an item's uniqueness sits at the lower bound (a Heywood case). The solution is improper: \"\n          \"try fewer factors, or look at that item.\")\n\n# Fit of the k-factor model: the likelihood-ratio test, and the CFA-style indices computed from it.\ndof = ((p - k) ** 2 - p - k) / 2\nif dof > 0:\n    chi = (n - 1 - (2 * p + 5) / 6 - 2 * k / 3) * obj\n    chi0 = -(n - 1 - (2 * p + 5) / 6) * np.log(np.linalg.det(R))   # the model with no common factors\n    dof0 = p * (p - 1) / 2\n    rmsea = np.sqrt(max(chi / dof - 1, 0) / (n - 1))\n    tli = (chi0 / dof0 - chi / dof) / (chi0 / dof0 - 1)\n    cfi = 1 - max(chi - dof, 0) / max(chi0 - dof0, chi - dof, 0)\n    print(f\"Test that {k} factor(s) are enough: chi-square {chi:.2f} on {dof:.0f} df, p {p_text(stats.chi2.sf(chi, dof))}\")\n    print(\"  (with large samples this rejects for trivial misfit; read the indices too)\")\n    print(f\"RMSEA {rmsea:.3f} (0.05 is often read as good, 0.1 as poor); TLI {tli:.3f}, CFI {cfi:.3f} \"\n          \"(above 0.95 good, below 0.90 poor)\")\nelse:\n    print(\"The model has no degrees of freedom left, so its fit can't be tested.\")\n\n# 3. Rotate. Many rotations fit equally well; an oblique one lets the factors correlate, which is the usual\n#    case with social and behavioural measures. promax is oblique; for uncorrelated factors use\n#    varimax(L0)[0] instead. Factors are then ordered by size and signed so most loadings are positive.\nif k > 1:\n    L, U = promax(L0)\n    Phi = np.linalg.inv(U.T @ U)                   # correlations among the rotated factors\nelse:\n    L, Phi = L0.copy(), np.ones((1, 1))\norder = np.argsort(-(L ** 2).sum(axis=0), kind=\"stable\")\ns = np.where(L[:, order].sum(axis=0) < 0, -1.0, 1.0)\nL = L[:, order] * s\nPhi = Phi[np.ix_(order, order)] * np.outer(s, s)\nmain = np.abs(L).argmax(axis=1)\n\nprint(\"\\nLoadings (each item's regression on each factor), communality = share of the item the factors explain:\")\nprint(f\"  {'':22} \" + \"\".join(f\"  F{a + 1:<5}\" for a in range(k)) + \"  communality\")\nfor i in range(p):\n    others = np.delete(L[i], main[i])\n    flags = ([\"weak on every factor\"] if abs(L[i, main[i]]) < 0.2 else []) + \\\n            ([\"cross-loads (0.2 or more on a second factor)\"] if k > 1 and np.any(np.abs(others) >= 0.2) else []) + \\\n            ([\"negative: reverse-worded?\"] if L[i, main[i]] < 0 else [])\n    print(f\"  {items[i][:22]:22} \" + \"\".join(f\"{v:7.3f}\" for v in L[i]) + f\"  {1 - psi[i]:.3f}  \" + \"; \".join(flags))\nif k > 1:\n    print(\"Factor correlations:\")\n    for a in range(k):\n        print(f\"  F{a + 1} \" + \"\".join(f\"{v:7.3f}\" for v in Phi[a]))\nprint(\"Loadings below 0.2 are the ones a confirmatory model would usually fix at zero.\")\n\n# 4. Reliability of each factor's items (each item goes to the factor it loads on most). Negative-loading items\n#    are reversed first. Alpha assumes one factor and equal loadings; omega (from a one-factor model of those\n#    items) lets each item carry its own loading. Both presume the items measure one thing.\nprint(\"\\nReliability (items reversed where their loading is negative):\")\nfor a in range(k):\n    cols = np.flatnonzero(main == a)\n    if len(cols) < 3:\n        print(f\"  F{a + 1} has {len(cols)} item(s): too few for alpha and omega\")\n        continue\n    Z = X[:, cols] * np.where(L[cols, a] < 0, -1.0, 1.0)\n    m = len(cols)\n    alpha = m / (m - 1) * (1 - Z.var(axis=0, ddof=1).sum() / Z.sum(axis=1).var(ddof=1))\n    lam1, psi1, _ = ml_factors(np.corrcoef(Z, rowvar=False), 1)\n    lam1 = np.abs(lam1[:, 0])\n    omega = lam1.sum() ** 2 / (lam1.sum() ** 2 + psi1.sum())\n    print(f\"  F{a + 1}, {m} items: alpha {alpha:.3f}, omega {omega:.3f}\")\nif k > 1:\n    print(f\"  (alpha on all the items together would assume they measure one thing; with {k} factors they don't)\")\n\n# Left: the scree plot against pure noise. Right: every loading, one marker per factor, with the 0.2 lines.\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))\njj = np.arange(1, min(p, 12) + 1)\nax1.plot(jj, ev[:len(jj)], \"o-\", color=\"#161613\", lw=2, label=\"your data\")\nax1.plot(jj, noise_mean[:len(jj)], \"s--\", color=\"#5e5e54\", mfc=\"none\", label=\"pure noise (mean)\")\nax1.axvline(pa + 0.5, ls=\":\", color=\"#5e5e54\")\nax1.set_ylim(0, None)\nax1.set_xlabel(\"factor number\"); ax1.set_ylabel(\"eigenvalue\")\nax1.set_title(f\"Parallel analysis: keep {pa}\")\nax1.legend(frameon=False)\nmarks = [\"o\", \"s\", \"^\", \"D\", \"v\", \"P\"]\nypos = np.arange(1, p + 1)\nax2.axvline(0, color=\"#161613\", lw=1)\nfor v in (-0.2, 0.2):\n    ax2.axvline(v, ls=\"--\", color=\"#5e5e54\", lw=1)\nfor a in range(k):\n    ax2.scatter(L[:, a], ypos, marker=marks[a % 6], facecolors=\"none\", edgecolors=[\"#161613\", \"#5e5e54\"][a % 2],\n                s=45, label=f\"F{a + 1}\")\nax2.set_yticks(ypos, [t[:18] for t in items])\nax2.set_ylim(p + 0.5, 0.5)\nax2.set_xlim(min(-1, L.min() - 0.05), max(1, L.max() + 0.05))\nax2.set_xlabel(\"loading\"); ax2.set_title(f\"Loadings, {k} factor(s)\")\nax2.legend(frameon=False, loc=\"lower right\")\nplt.tight_layout()\nplt.show()\n",
+     "r": "# Exploratory factor analysis: how many factors lie behind a set of items, and which items measure which.\n# Parallel analysis suggests the number; maximum likelihood fits the model; an oblique rotation (promax) lets the\n# factors correlate. Then each factor's reliability (alpha and omega). This is the exploratory step: a\n# confirmatory model (CFA, SEM) needs a package such as lavaan, and should be tested on fresh data.\n# Items must be numbers (code agree/disagree scales as 1, 2, 3 ...). Rows with any item missing are dropped.\n\np_text <- function(p) if (p >= 1e-4) sprintf(\"= %.4f\", p) else \"< 0.0001\"   # tiny p-values: not 0.0000\n\ndf <- read.csv(\"{{data_file}}\", check.names = FALSE)   # keep names as written, spaces included\nitems <- trimws(strsplit(\"{{items}}\", \",\")[[1]])\nX <- df[, items, drop = FALSE]\nX <- X[complete.cases(X), , drop = FALSE]\nX <- as.matrix(X)\nstorage.mode(X) <- \"double\"\nn <- nrow(X); p <- ncol(X)\nif (p < 3) stop(\"Factor analysis needs at least three items.\")\ncat(sprintf(\"Items: %d. Rows used: %d (rows with any item missing were dropped: %d)\\n\", p, n, nrow(df) - n))\nR <- cor(X)\n\n# 1. How many factors? Parallel analysis (Horn): keep the factors whose eigenvalue beats the average eigenvalue\n#    of correlation matrices built from pure noise of the same size. R and Python draw different random numbers,\n#    so the noise column can differ in the second decimal; a near tie is a judgement call either way.\nev <- eigen(R, symmetric = TRUE, only.values = TRUE)$values\nset.seed(1)\nreps <- 500\nnoise <- replicate(reps, eigen(cor(matrix(rnorm(n * p), n, p)), symmetric = TRUE, only.values = TRUE)$values)\nnoise_mean <- rowMeans(noise)\nnoise_95 <- apply(noise, 1, quantile, probs = 0.95, names = FALSE)\npa <- 0\nwhile (pa < p && ev[pa + 1] > noise_mean[pa + 1]) pa <- pa + 1\ncat(\"\\nEigenvalues of the correlation matrix vs pure noise (\", reps, \" random data sets):\\n\", sep = \"\")\nfor (j in seq_len(min(p, 8)))\n  cat(sprintf(\"  %d: %.3f   noise mean %.3f, 95th percentile %.3f%s\\n\", j, ev[j], noise_mean[j], noise_95[j],\n              if (j <= pa) \"   <- keep\" else \"\"))\ncat(sprintf(\"Parallel analysis suggests %d factor(s).\\n\", pa))\n\nk_text <- trimws(\"{{factors}}\")\nk <- if (k_text == \"\") max(pa, 1) else as.integer(k_text)\nk_max <- max(which(sapply(1:p, function(j) (p - j)^2 >= p + j)))   # more factors than this can't be identified\nif (k > k_max) { cat(sprintf(\"Only %d factor(s) can be fitted to %d items; using %d.\\n\", k_max, p, k_max)); k <- k_max }\ncat(sprintf(\"Fitting %d factor(s)%s.\\n\", k, if (k_text == \"\") \" (the parallel-analysis choice)\" else \" (your choice)\"))\n\n# 2. Maximum likelihood, unrotated. Tight convergence so that R and Python agree to the printed digits.\nfit <- factanal(covmat = R, factors = k, n.obs = n, rotation = \"none\", control = list(opt = list(factr = 1000)))\nL0 <- matrix(unclass(fit$loadings), p, k)\npsi <- unname(fit$uniquenesses)\nif (any(psi < 0.0051))\n  cat(\"WARNING: an item's uniqueness sits at the lower bound (a Heywood case). The solution is improper:\",\n      \"try fewer factors, or look at that item.\\n\")\n\n# Fit of the k-factor model: the likelihood-ratio test, and the CFA-style indices computed from it.\ndof <- ((p - k)^2 - p - k) / 2\nif (dof > 0) {\n  chi <- unname(fit$STATISTIC)\n  chi0 <- -(n - 1 - (2 * p + 5) / 6) * log(det(R))        # the model with no common factors\n  dof0 <- p * (p - 1) / 2\n  rmsea <- sqrt(max(chi / dof - 1, 0) / (n - 1))\n  tli <- (chi0 / dof0 - chi / dof) / (chi0 / dof0 - 1)\n  cfi <- 1 - max(chi - dof, 0) / max(chi0 - dof0, chi - dof, 0)\n  cat(sprintf(\"Test that %d factor(s) are enough: chi-square %.2f on %d df, p %s\\n\", k, chi, dof, p_text(pchisq(chi, dof, lower.tail = FALSE))))\n  cat(\"  (with large samples this rejects for trivial misfit; read the indices too)\\n\")\n  cat(sprintf(\"RMSEA %.3f (0.05 is often read as good, 0.1 as poor); TLI %.3f, CFI %.3f (above 0.95 good, below 0.90 poor)\\n\",\n              rmsea, tli, cfi))\n} else cat(\"The model has no degrees of freedom left, so its fit can't be tested.\\n\")\n\n# 3. Rotate. Many rotations fit equally well; an oblique one lets the factors correlate, which is the usual\n#    case with social and behavioural measures. promax (in base R) is oblique; for uncorrelated factors use\n#    varimax(L0)$loadings instead. Factors are then ordered by size and signed so most loadings are positive.\nif (k > 1) {\n  rot <- promax(L0)\n  L <- matrix(unclass(rot$loadings), p, k)\n  Phi <- solve(crossprod(rot$rotmat))                     # correlations among the rotated factors\n} else { L <- L0; Phi <- matrix(1) }\nord <- order(-colSums(L^2))\ns <- ifelse(colSums(L[, ord, drop = FALSE]) < 0, -1, 1)\nL <- sweep(L[, ord, drop = FALSE], 2, s, \"*\")\nPhi <- Phi[ord, ord, drop = FALSE] * outer(s, s)\nmain <- apply(abs(L), 1, which.max)\n\ncat(\"\\nLoadings (each item's regression on each factor), communality = share of the item the factors explain:\\n\")\ncat(sprintf(\"  %-22s %s  communality\\n\", \"\", paste(sprintf(\"  F%-5d\", 1:k), collapse = \"\")))\nfor (i in 1:p) {\n  flags <- c(if (abs(L[i, main[i]]) < 0.2) \"weak on every factor\",\n             if (k > 1 && any(abs(L[i, -main[i]]) >= 0.2)) \"cross-loads (0.2 or more on a second factor)\",\n             if (L[i, main[i]] < 0) \"negative: reverse-worded?\")\n  cat(sprintf(\"  %-22s %s  %.3f  %s\\n\", substr(items[i], 1, 22), paste(sprintf(\"%7.3f\", L[i, ]), collapse = \"\"),\n              1 - psi[i], paste(flags, collapse = \"; \")))\n}\nif (k > 1) {\n  cat(\"Factor correlations:\\n\")\n  for (a in 1:k) cat(sprintf(\"  F%d %s\\n\", a, paste(sprintf(\"%7.3f\", Phi[a, ]), collapse = \"\")))\n}\ncat(\"Loadings below 0.2 are the ones a confirmatory model would usually fix at zero.\\n\")\n\n# 4. Reliability of each factor's items (each item goes to the factor it loads on most). Negative-loading items\n#    are reversed first. Alpha assumes one factor and equal loadings; omega (from a one-factor model of those\n#    items) lets each item carry its own loading. Both presume the items measure one thing.\nreliability <- function(cols, a) {\n  Z <- sweep(X[, cols, drop = FALSE], 2, ifelse(L[cols, a] < 0, -1, 1), \"*\")\n  m <- length(cols)\n  alpha <- m / (m - 1) * (1 - sum(apply(Z, 2, var)) / var(rowSums(Z)))\n  one <- factanal(covmat = cor(Z), factors = 1, n.obs = n, control = list(opt = list(factr = 1000)))\n  lam <- abs(as.numeric(unclass(one$loadings)))\n  omega <- sum(lam)^2 / (sum(lam)^2 + sum(one$uniquenesses))\n  cat(sprintf(\"  F%d, %d items: alpha %.3f, omega %.3f\\n\", a, m, alpha, omega))\n}\ncat(\"\\nReliability (items reversed where their loading is negative):\\n\")\nfor (a in 1:k) {\n  cols <- which(main == a)\n  if (length(cols) >= 3) reliability(cols, a)\n  else cat(sprintf(\"  F%d has %d item(s): too few for alpha and omega\\n\", a, length(cols)))\n}\nif (k > 1) cat(\"  (alpha on all the items together would assume they measure one thing; with\", k, \"factors they don't)\\n\")\n\n# Left: the scree plot against pure noise. Right: every loading, one marker per factor, with the 0.2 lines.\npar(mfrow = c(1, 2), mar = c(4.5, 8, 3, 1))\njj <- seq_len(min(p, 12))\nplot(jj, ev[jj], type = \"b\", pch = 19, lwd = 2, col = \"#161613\", ylim = c(0, max(ev)),\n     xlab = \"factor number\", ylab = \"eigenvalue\", main = sprintf(\"Parallel analysis: keep %d\", pa), las = 1)\nlines(jj, noise_mean[jj], type = \"b\", pch = 0, lty = 2, col = \"#5e5e54\")\nabline(v = pa + 0.5, lty = 3, col = \"#5e5e54\")\nlegend(\"topright\", c(\"your data\", \"pure noise (mean)\"), pch = c(19, 0), lty = c(1, 2),\n       col = c(\"#161613\", \"#5e5e54\"), bty = \"n\")\nmarks <- c(1, 0, 2, 5, 6, 3)\nplot(NA, xlim = range(c(-1, 1, L)), ylim = c(p + 0.5, 0.5), yaxt = \"n\", ylab = \"\", xlab = \"loading\",\n     main = sprintf(\"Loadings, %d factor(s)\", k))\naxis(2, at = 1:p, labels = substr(items, 1, 18), las = 1, cex.axis = 0.8)\nabline(v = 0, col = \"#161613\"); abline(v = c(-0.2, 0.2), lty = 2, col = \"#5e5e54\")\nfor (a in 1:k) points(L[, a], 1:p, pch = marks[(a - 1) %% 6 + 1], col = c(\"#161613\", \"#5e5e54\")[(a - 1) %% 2 + 1], cex = 1.2)\nlegend(\"bottomright\", sprintf(\"F%d\", 1:k), pch = marks[(0:(k - 1)) %% 6 + 1],\n       col = c(\"#161613\", \"#5e5e54\")[(0:(k - 1)) %% 2 + 1], bty = \"n\")\npar(mfrow = c(1, 1))\n"
+    }
+   }
   },
   "forecasting-arima": {
    "name": "Forecasting one series: ARIMA",
@@ -1650,7 +1723,58 @@
   },
   "latent-classes-and-clustering": {
    "name": "Latent classes, mixtures & clustering",
-   "status": "draft",
+   "estimates": "Whether the cases fall into a few groups nobody labelled in advance, how large each group is and what typifies it, and, for a mixture model, each case's probability of belonging to each group.",
+   "because": "You want to find types or groups of people or cases from several measured characteristics, and no variable in your data records the groups.",
+   "idea": "Two families do this. A finite mixture model assumes each person's answers come from one of K hidden classes, each with its own distribution, so the overall distribution is a weighted average of the class distributions, weighted by class size. It gives every person a probability of belonging to each class. What sits inside each class names the model: latent class analysis (LCA) for binary or ordinal items, latent profile analysis for continuous ones, and factor or growth mixtures for a factor model or a growth curve in each class. Cluster analysis, such as k-means or hierarchical clustering, is the distance-based relative: it assigns every case to exactly one group, with no probability model involved. k-means is the hard-assignment special case of a Gaussian mixture fitted by EM. Either way you choose the number of groups, and the answer is a description of the data, not proof that the groups exist.",
+   "assumptions": [
+    {
+     "text": "You have the right number of groups.",
+     "check": "Fit one, two, three and more classes and compare them. AIC and BIC (lower is better) can compare different numbers of classes; the plain likelihood-ratio statistic between K and K − 1 classes doesn't follow a chi-square distribution, so use the adjusted or bootstrap tests instead. Simulation studies have found no single index that always wins, so read the indices, the tests and the meaning of the classes together. In Jacobucci, Grimm and Zhang's latent class analysis of the Grit scale, the AIC kept falling through five classes while the BIC was lowest at three; they chose three. For k-means, don't pick K by the within-cluster spread, which always falls as K grows."
+    },
+    {
+     "text": "The model inside each class is right. Latent class analysis assumes conditional independence: within a class the items are unrelated, so the class is the only reason they correlate.",
+     "check": "Ask whether some items could be related for another reason, such as shared wording. Modern software can allow correlations within a class, or put a factor model inside each class. Murphy's mixture of Bernoullis on handwritten digits shows what a too-simple within-class model does: it split some digits into several clusters and missed others."
+    },
+    {
+     "text": "The data hold real groups, not one continuous population with an unusual shape.",
+     "check": "A mixture can describe a skewed or heavy-tailed population with several components. In Bruce and Bruce's stock-return example, model-based clustering chose two components, but the second was a wide cloud surrounding the first: a statement about heavy tails, not two kinds of trading day. Clustering algorithms return clusters even when none exist, so look at what the components are before naming them."
+    },
+    {
+     "text": "The fitting found the best solution, not a local one.",
+     "check": "Mixture likelihoods have local optima. Fit every model from many sets of starting values (the Grit analysis used 10 per model) and check that the best solutions agree. Run k-means many times from different random starts and keep the best."
+    },
+    {
+     "text": "For distance-based clustering: the variables are on scales that make sense together.",
+     "check": "Distances add up across variables, so a variable in large units dominates. In Bruce and Bruce's loan data, k-means on the raw numbers produced clusters that were essentially income bands (sizes 13,902, 1,192, 7,525 and 52); on z-scores the sizes evened out. Z-scored 0/1 columns can define the clusters on their own: for mixed data use Gower's distance with hierarchical clustering, or cluster within each category."
+    }
+   ],
+   "pitfalls": [
+    "Reifying classes. A K-class solution can describe a population that is really continuous but non-Normal. Treat classes as a description of the data, not a discovery of kinds of people.",
+    "Taking high entropy as evidence that the classes are real. Entropy measures how cleanly the fitted classes separate. The 0.80 threshold some researchers use has, in Jacobucci, Grimm and Zhang's words, no strong theoretical grounds, and a well-separated solution can still have the wrong number of classes.",
+    "Using the class labels in later analyses as if they were known. Membership is uncertain, and ignoring the posterior probabilities brings back the misclassification that a cutoff score suffers from. The three-step approach of Asparouhov and Muthén accounts for it.",
+    "Letting covariates reshape the classes. Covariates entered directly into the model can change which classes form. Check the classes with and without them, or fix the classes first with a three-step approach.",
+    "Reporting an improper solution. A negative variance is a warning about the model, not a result.",
+    "Mixing up BIC conventions. As usually defined (and in Mplus-style output), the lowest BIC wins; R's mclust flips the sign, so there the highest wins."
+   ],
+   "power": "There is no power formula for finding classes in the linked entries. Sample size changes which index to trust: in Jacobucci, Grimm and Zhang's experience the AIC does better when the sample is fairly small and the BIC with larger samples. SEM trees, which look for groups defined by measured covariates instead, fit a whole model in every node; 100 cases per node is a reasonable default, which makes them a large-sample technique.",
+   "methodologist_when": "You want covariates or outcomes to describe the classes without reshaping them; the classes have a factor model or a growth curve inside them; you need a bootstrap likelihood-ratio test; or you suspect the groups are defined by measured covariates, which is the question SEM trees answer.",
+   "related": [
+    {
+     "label": "Measuring a continuous dimension rather than types?",
+     "result": "factor-analysis-and-sem"
+    },
+    {
+     "label": "Grouping texts by their themes?",
+     "result": "text-measurement"
+    }
+   ],
+   "sources": [
+    "jacobucci_ml",
+    "bruce_practical",
+    "murphy_ml",
+    "islr"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/ml-track/latent-classes-and-sem-trees.qmd",
@@ -3083,7 +3207,49 @@
   },
   "survey-estimation": {
    "name": "Survey weights & complex-survey estimation",
-   "status": "draft",
+   "estimates": "A population mean, total or share from a survey in which people had unequal chances of selection, with a standard error that reflects how the sample was actually drawn (its strata and clusters).",
+   "because": "Your data are a sample, and it was drawn with weights, strata or clusters, so the people in it had unequal chances of being picked and they were not drawn one at a time at random.",
+   "idea": "Each respondent stands in for the people like them who weren't picked. If someone had a 1-in-20 chance of selection, their sampling weight is 20: they count for themselves and 19 unseen others. Multiply each answer by its weight and add up, and you get the Horvitz–Thompson estimate of the population total, which is unbiased for any probability design, however unequal, as long as everyone had some chance of selection. In a simple random sample every weight is the same, so weighting changes nothing; that is why introductory methods can ignore it. Real surveys oversample small groups, stratify and cluster, so the plain sample mean lets the oversampled groups count too much. Then the precision: clustering inflates the variance, because people in the same cluster resemble each other, and stratifying shrinks it. Weights can also be calibrated (post-stratification, raking) so that weighted counts match totals already known from a census, which is also how surveys correct for groups that answered less often.",
+   "assumptions": [
+    {
+     "text": "Every unit in the population had a known, non-zero chance of being selected (a probability design).",
+     "check": "Ask how the sample was drawn and whether the sampling frame (the list it was drawn from) covered the population you mean. People missing from the frame had zero chance from the start, and no weight can bring them back. A convenience or quota sample has no defined selection probabilities, so a margin of error attached to it has no sampling-theory basis."
+    },
+    {
+     "text": "The weights in the file are the right ones, and the analysis uses them together with the strata and clusters.",
+     "check": "Survey microdata ship with a weight column for exactly these reasons. Find the weight, stratum and cluster variables in the documentation and declare all three. Comparing the weighted with the unweighted estimate shows how much the unequal selection matters: in the entry's simulation, the unweighted mean was biased upward because the over-sampled big firms dragged it up."
+    },
+    {
+     "text": "The totals the weights were calibrated to are correct, and within each calibration group the people who answered resemble those who didn't.",
+     "check": "Look up which population figures the weights were matched to (census counts by age, sex or region, say). Stale or mismatched totals bake error straight into the weights. Calibration can only repair the differences it can see: a 70% response rate is as good as a complete sample only if the 30% who declined are like the 70% who answered."
+    }
+   ],
+   "pitfalls": [
+    "Ignoring the weights. The plain mean, or an unweighted regression, on data from an unequal design is biased toward the groups that were oversampled. If the file has a weight column, it is there for a reason.",
+    "Treating a clustered sample as a simple random one. Textbook standard errors understate the uncertainty and overstate significance. Even small within-cluster correlations do damage: in a study Angrist and Pischke describe, with 4,000 students in 40 schools and a treatment given to whole schools, the default standard errors were only one-third of what they should have been.",
+    "Reporting the raw number of interviews as if every one were independent. Report the effective sample size, n divided by the design effect.",
+    "Letting a few enormous weights run the estimate. Respondents with tiny selection chances get huge weights, which gives a handful of people great influence and inflates the variance. Extreme weights are often trimmed, which trades a little bias for stability.",
+    "Leaning on the ratio estimator in a small sample. It is consistent (the bias vanishes as the sample grows) but not unbiased, so it suits survey-sized samples, not a handful of observations.",
+    "Thinking more interviews fix a bad design. Sample size shrinks sampling error only; bias from the frame, non-response or selection stays the same however many people you add."
+   ],
+   "power": "Precision depends on the effective sample size, not the number of interviews. For clusters of equal size m with intraclass correlation ρ, the design effect is 1 + (m − 1)ρ and the effective sample size is n divided by it: with ρ = 0.05 and clusters of 100, the design effect is 5.95, so 5,000 clustered interviews carry the precision of about 840 independent ones. Good stratification pulls the design effect below 1. At the design stage, Neyman allocation gives a stratum more of the sample when it is larger or more internally variable (in proportion to its size times its standard deviation).",
+   "methodologist_when": "You are designing the sample (allocation across strata, selection proportional to size); you need to build, calibrate or trim the weights yourself; the weights vary wildly; or you need standard errors for non-linear estimates such as ratios or regression estimators, which take linearisation or a survey bootstrap.",
+   "related": [
+    {
+     "label": "Was it a simple random sample after all?",
+     "result": "estimate-with-ci"
+    },
+    {
+     "label": "Do you have every case in the population?",
+     "result": "describe-population"
+    }
+   ],
+   "sources": [
+    "bryman_social_research",
+    "angrist_mostly_harmless",
+    "wheelan_naked"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/02-inference/complex-survey-estimation.qmd",
