@@ -2585,7 +2585,60 @@
   },
   "regularised-regression": {
    "name": "Regularised regression: ridge & lasso",
-   "status": "draft",
+   "estimates": "Predictions for new cases from many predictors, using a regression whose coefficients are shrunk toward zero by an amount chosen by cross-validation. The lasso also sets some coefficients exactly to zero, so it hands you a shortlist of the predictors it kept.",
+   "because": "You want to predict a number or a category for new cases, and you have many variables compared with the number of cases. Ordinary regression would fit noise, and with more predictors than cases it has no unique solution at all.",
+   "idea": "Ordinary least squares picks the coefficients that fit the training data best. With many predictors, or predictors that move together, those coefficients are unbiased but swing wildly from sample to sample. Regularisation adds a penalty on the size of the coefficients, so the fit has to balance accuracy against magnitude. A tuning value, lambda, sets the exchange rate: at zero you get ordinary least squares, and as it grows every coefficient is pushed toward zero. You accept a little bias and buy a large drop in variance. Ridge penalises the squared coefficients: it shrinks them all but never to exactly zero, and it copes well when predictors are correlated. The lasso penalises their absolute values, and for a large enough lambda it sets some exactly to zero, so it selects variables as well. When the outcome is a category, the lasso regularises a logistic regression the same way. Choose lambda by cross-validation: take the value with the lowest cross-validated error, or the simplest model within one standard error of it.",
+   "assumptions": [
+    {
+     "text": "The predictors are on comparable scales.",
+     "check": "The penalty treats every coefficient alike, so a variable measured in dollars is penalised differently from one measured in years: by its units, not its importance. Standardise every predictor before fitting (ISL divides each by its standard deviation)."
+    },
+    {
+     "text": "Lambda is chosen on data the model hasn't seen.",
+     "check": "Training error always falls as lambda shrinks toward ordinary least squares, so it can't choose lambda. Score a grid of lambda values by k-fold cross-validation (5 or 10 folds is standard), and make every step that looks at the data, including the standardising, inside each training fold. Otherwise the held-out fold has helped make the choice it is meant to judge."
+    },
+    {
+     "text": "The method suits how the signal is spread: the lasso when a few predictors matter (a sparse world), ridge when many predictors have effects of similar size (a dense world).",
+     "check": "You rarely know in advance. Fit both and compare their cross-validated error; ISL's verdict is that neither wins everywhere, and cross-validation can tell you which world you are in. With heavily correlated predictors, ridge tends to give them similar coefficients, while the lasso may give them quite different ones."
+    },
+    {
+     "text": "The rows are independent, and the cases you will predict for resemble the ones you fitted on.",
+     "check": "Ask how the data were collected. With repeated measures, or pupils in schools, row-wise folds leave each held-out person's other rows in training and flatter the model for new people. Hold out whole clusters instead (grouped cross-validation)."
+    }
+   ],
+   "pitfalls": [
+    "Forgetting to standardise. An unstandardised predictor is penalised for its units, not for what it contributes.",
+    "Reading shrunken coefficients as effects. The penalty biases them toward zero on purpose, and heavy shrinkage pulls them well below their true size. They are tuned for prediction, not for an honest magnitude, and certainly not a causal one.",
+    "Treating the lasso's shortlist as the true model. Which variables survive depends on lambda, the sample and even the random fold assignment: in Jacobucci, Grimm and Zhang's example with 24 predictors of agreeableness, rerunning the cross-validated lasso with a different seed changed the selected set. Cross-validation tunes lambda for prediction, and that lambda lets in correlated proxies; Murphy cites the proof that the prediction-best lambda does not recover the true set of variables, even with unlimited data. Rerun the lasso on many subsamples and report how often each variable is chosen (stability selection).",
+    "Selecting and estimating on the same data. Coefficients refitted on the rows that chose them are over-optimistic. Select on one half and estimate on the other, as Jacobucci, Grimm and Zhang did in their search for interactions, or use the double lasso if you need a confidence interval for one coefficient after the lasso has chosen the controls.",
+    "Reporting the cross-validated error at the chosen lambda as the model's test error. You picked lambda because that error was lowest, so it is optimistic. The honest number comes from an untouched test set or from nested cross-validation."
+   ],
+   "power": "There is no power calculation for prediction; the question is whether you have enough data to fit and to check. Ridge still gives an answer when there are more predictors than cases, which ordinary least squares cannot. How many variables the lasso keeps depends on the sample: in Jacobucci, Grimm and Zhang's simulations, larger samples kept more variables. They advise against setting aside separate validation and test sets except in large samples (for example, more than 5,000 cases); with fewer, k-fold cross-validation uses every row for both jobs.",
+   "methodologist_when": "You want to report which variables matter rather than just predict (that needs stability selection, and its threshold is a judgement you have to defend); you need p-values or a confidence interval after the lasso has selected (the covariance test, or the double lasso for one coefficient); the predictors come in natural groups, such as a set of dummies or the items of a scale (the group lasso, or a bi-level method such as the sparse group lasso to select within groups); you want to search for interactions (the hierarchical lasso, which can be very slow); or the rows are clustered.",
+   "related": [
+    {
+     "label": "Only a handful of predictors, and people need to read the model?",
+     "result": "interpretable-prediction"
+    },
+    {
+     "label": "Accuracy on new cases is all that matters, and relationships may be non-linear?",
+     "result": "tree-ensembles"
+    },
+    {
+     "label": "The yes is rare?",
+     "result": "rare-outcomes"
+    },
+    {
+     "label": "The predictors are words?",
+     "result": "text-prediction"
+    }
+   ],
+   "sources": [
+    "islr",
+    "jacobucci_ml",
+    "murphy_ml"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/04-predictive/regularization.qmd",
@@ -3085,18 +3138,122 @@
   },
   "text-prediction": {
    "name": "Prediction from text",
-   "status": "draft",
+   "estimates": "Predictions of an outcome (a rating, a label, a category) for new documents, made from numbers built out of their words: word counts, dictionary scores such as sentiment, or each document's mix of topics.",
+   "because": "You want to predict a number or a category for new cases, and what you have to predict it from is text: speeches, reviews, open-ended answers.",
+   "idea": "A computer can't read a sentence, so you first turn the text into numbers. Clean it (remove names and other identifiers, expand abbreviations, fix spelling), split it into tokens, usually words, drop stop words such as 'the' and 'and', and reduce each word to its stem. Then build a document-term matrix: one row per document, one column per word, each cell a count. Counting short runs of words (n-grams) keeps a little context, such as 'not easy'. From there it is ordinary quantitative work. You can predict from the counts themselves; from a dictionary score, such as a sentiment lexicon that marks each word positive or negative; or from topic proportions, each document's share of the themes a topic model finds. All of these treat a document as a bag of words and throw the word order away, so 'not' before 'excellent' is invisible unless you add n-grams or score valence shifters. Judge the result like any prediction, on documents the model hasn't seen.",
+   "assumptions": [
+    {
+     "text": "Your preparation keeps the words that carry the signal.",
+     "check": "Read the stop list before you use it. Standard lists remove words that matter in some domains: Jacobucci, Grimm and Zhang combined three standard lists (1,149 words), checked every word by hand, kept 'least' and 'best' for teaching evaluations, added words such as 'professor', and ended with 619. They rank preparation as far more important for text than cleaning is for numbers; repeat it until the counts look sensible."
+    },
+    {
+     "text": "A score built from the words measures what you think it measures.",
+     "check": "Validate it against an outcome you trust, as you would a new scale. In the professor-ratings data, the bing sentiment score correlated 0.576 with the students' own ratings, and scoring valence shifters (negators, amplifiers, 'but') raised that to 0.655. A sentiment score means nothing without a norm, and scores from different lexicons aren't comparable."
+    },
+    {
+     "text": "The dictionary or the topics suit your documents and your outcome.",
+     "check": "Check where a lexicon came from: syuzhet was built from novels and may fit other text poorly. Topics found without the outcome need not be the ones that predict it; Murphy notes that unsupervised LDA does not necessarily give topics that separate the outcomes. If prediction is the goal, consider a model that lets the outcome shape the topics, such as supervised LDA."
+    },
+    {
+     "text": "Every choice is judged on documents the model hasn't seen.",
+     "check": "Choose the vocabulary, the number of topics and the model inside cross-validation, as for any prediction. Perplexity, which the professor analysis used to choose the number of topics, measures how well the model predicts held-out words, which is not the same as predicting your outcome."
+    }
+   ],
+   "pitfalls": [
+    "Reaching for a complex model with a small corpus. Neural language models handle word order, but Jacobucci, Grimm and Zhang leave them out because many social-science studies don't have enough text to use them. With small samples or short answers, they expect a validated dictionary such as LIWC to predict better than more complex algorithms; a fixed dictionary has no parameters to overfit.",
+    "Fitting topics first and regressing the outcome on them, without saying so. It is fast, but it treats estimated topic shares as data, and the topics were never chosen to predict that outcome.",
+    "Scoring words without their context. Negators, amplifiers and 'but' clauses are common: in the professor data a negator appeared with a sentiment word about 20% of the time.",
+    "Treating the number of topics as discovered. In the professor data, held-out perplexity kept improving as topics were added, and the authors chose six where the gains slowed. Report the curve and check that your conclusions hold with neighbouring choices.",
+    "Forgetting that text-derived variables are measured with error. Inferred labels, sentiment scores and topic shares are all estimates. When they enter a regression, errors-in-variables problems follow, and a gap by an inferred group is a description, not a causal finding."
+   ],
+   "power": "There is no power calculation for prediction, but text needs volume. A short document carries little information: in the entry's simulation, the topics came back almost exactly while a single 40-word document's topic mix was noticeably off. Pooling helps; the professor data pooled each professor's comments, which made a label inferred from pronouns reliable even when single comments disagreed. The document-term matrix is almost always sparse (fewer than 0.2% of the professor data's 27,939 × 18,216 cells were non-zero), so store it as a sparse matrix. With little text, prefer a fixed dictionary to a flexible model.",
+   "methodologist_when": "Word order or context carries the signal (negation, sarcasm, meaning that spans sentences), which a bag of words can't see; you have enough text to consider neural language models; you need topics that predict an outcome or depend on covariates such as party or year (supervised LDA, Dirichlet multinomial regression); the documents hold personal information that must be removed; or scores built from the text will enter a regression as variables.",
+   "related": [
+    {
+     "label": "Measuring a concept in text, not predicting an outcome?",
+     "result": "text-measurement"
+    },
+    {
+     "label": "Many numeric predictors instead of text?",
+     "result": "regularised-regression"
+    },
+    {
+     "label": "A handful of measured predictors instead?",
+     "result": "interpretable-prediction"
+    }
+   ],
+   "sources": [
+    "jacobucci_ml",
+    "murphy_ml"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/04-predictive/text-as-data.qmd",
      "href": "content/04-predictive/text-as-data.html",
      "title": "Text as Data: Tokens, Sentiment & Topic Models"
+    },
+    {
+     "path": "content/ml-track/topic-models-beyond-lda.qmd",
+     "href": "content/ml-track/topic-models-beyond-lda.html",
+     "title": "Topic Models Beyond LDA: Correlated, Dynamic & Supervised"
+    },
+    {
+     "path": "content/04-predictive/cross-validation.qmd",
+     "href": "content/04-predictive/cross-validation.html",
+     "title": "Out-of-Sample Honesty: The Test Set & Cross-Validation"
     }
    ]
   },
   "tree-ensembles": {
    "name": "Trees, forests & boosting",
-   "status": "draft",
+   "estimates": "Predictions for new cases from a random forest or a boosted ensemble of many trees, an estimate of their error on unseen cases, and variable importance and partial-dependence plots that show which predictors the ensemble leans on and how.",
+   "because": "You want to predict a number or a category for new cases from a handful of measured variables, and accuracy on new cases matters more than explaining each prediction, so a model nobody can read in full is acceptable.",
+   "idea": "A decision tree asks a series of yes/no questions. It splits the data on the predictor and cutpoint that most improve the fit, repeats inside each branch, and predicts the mean (or the most common class) in each final leaf. It finds non-linear relationships and interactions you never specified. But a single tree is high-variance: redraw the data and the tree reshuffles. Ensembles fix that. Bagging grows many deep trees on bootstrap resamples and averages them. A random forest also lets each split consider only a random subset of the predictors (typically about the square root of their number), which makes the trees less alike, so averaging them removes more variance. Boosting works the other way round: it grows shallow trees one at a time, fits each to the errors the ensemble still makes, and adds it in scaled down by a small learning rate, so the model learns slowly. Either way you give up the single tree's flowchart for some of the best off-the-shelf accuracy available.",
+   "assumptions": [
+    {
+     "text": "The cases you will predict for resemble the ones you trained on, and the rows are independent.",
+     "check": "A forest gives a built-in estimate of its error on new cases from the same population: each tree leaves out roughly a third of the rows, and predicting each row with only the trees that didn't see it gives the out-of-bag error. For boosting, use k-fold cross-validation. With repeated measures, or pupils in schools, hold out whole clusters instead of single rows."
+    },
+    {
+     "text": "The tuning knobs were chosen on held-out data.",
+     "check": "Boosting has three: the number of trees, the learning rate, and the depth of each tree. Unlike bagging and random forests, boosting can overfit if it runs too many trees, though usually slowly, so choose the number by cross-validation or stop early once validation error starts to rise. The usual recipe is a small learning rate (ISL gives 0.01 or 0.001 as typical), many trees, and shallow trees."
+    },
+    {
+     "text": "The relationship really is non-linear or full of interactions; otherwise a simpler model does as well.",
+     "check": "Fit a linear or logistic regression alongside and compare their held-out error. Which wins depends on the truth: when the relationship is close to linear, regression wins and stays readable; when it is highly non-linear, with interactions nobody specified, trees and their ensembles win."
+    }
+   ],
+   "pitfalls": [
+    "Reading variable importance as a causal effect. It measures how much the model relies on a predictor to guess, not what changing that predictor would do: a strong predictor may be a proxy or a collider.",
+    "Trusting one importance number. Importance totalled from the splits on the training data is the less reliable kind; Bruce and Bruce prefer permutation importance, the drop in accuracy on out-of-bag data when a predictor's values are shuffled. Jacobucci, Grimm and Zhang note that the marginal approach has been found to favour correlated predictors. Check the ranking with partial-dependence plots, and treat it as a ranking, not exact sizes.",
+    "Letting boosting run untuned. On Bruce and Bruce's loan data, default xgboost reached a 14.6% training error but a 36.2% test error. Cross-validate the number of trees and prefer a small learning rate with shallow trees.",
+    "Using AdaBoost on noisy labels. Its exponential loss puts heavy weight on misclassified cases, so it chases outliers and mislabelled examples; boosting with log-loss, or the Huber loss for a number, is safer.",
+    "Presenting a single tree as the structure in the data. A different sample gives a different tree: in Jacobucci, Grimm and Zhang's ECLS-K example, 100 bootstrap samples gave 100 differently structured single trees, even with the cutpoints rounded. If you must show one tree, bootstrap its structure, report which splits recur, and check them against the ensemble."
+   ],
+   "power": "There is no power calculation for prediction; the question is whether you have enough data to fit and to check. Jacobucci, Grimm and Zhang advise against setting aside separate validation and test sets except in large samples (for example, more than 5,000 cases); with fewer, use the out-of-bag error or k-fold cross-validation. Adding trees has a limit too: averaging cuts variance only as far as the trees differ from each other, which is why random forests deliberately make them less alike.",
+   "methodologist_when": "You need to explain individual predictions to the people they affect; you need one tree you can interpret (a conditional inference tree tests before every split and doesn't favour predictors with many cutpoints); the rows are clustered or repeated (trees with a mixed-effects model in each leaf); the outcome is rare; or you want to use a forest to find how a treatment effect varies (causal forests).",
+   "related": [
+    {
+     "label": "People need to understand or contest each prediction?",
+     "result": "interpretable-prediction"
+    },
+    {
+     "label": "Many predictors compared with the number of cases?",
+     "result": "regularised-regression"
+    },
+    {
+     "label": "The yes is rare?",
+     "result": "rare-outcomes"
+    }
+   ],
+   "sources": [
+    "islr",
+    "bruce_practical",
+    "murphy_ml",
+    "jacobucci_ml"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/04-predictive/trees-and-forests.qmd",
@@ -3112,6 +3269,11 @@
      "path": "content/04-predictive/cross-validation.qmd",
      "href": "content/04-predictive/cross-validation.html",
      "title": "Out-of-Sample Honesty: The Test Set & Cross-Validation"
+    },
+    {
+     "path": "content/04-predictive/selection-stability.qmd",
+     "href": "content/04-predictive/selection-stability.html",
+     "title": "Selection Stability: Can You Trust What the Model Picked?"
     }
    ]
   },
