@@ -2178,7 +2178,56 @@
   },
   "network-analysis": {
    "name": "Describing a network",
-   "status": "draft",
+   "estimates": "The shape of a network (distances, components, density, clustering), who matters in it (centrality), which groups it falls into (communities, blocks), whether like connects to like (assortativity, homophily), and, with a statistical model, why some pairs are tied and others are not, with standard errors.",
+   "because": "Your question is about who is connected to whom: the ties are the object of study, not a nuisance that breaks the independence of your cases.",
+   "idea": "Write the network as nodes and ties, and a small set of numbers describes its shape: distance (the fewest hops between two nodes), components (what can reach what), density (the share of possible ties that exist; real networks are sparse) and clustering (how often two of a node's friends are friends themselves). Centrality asks who matters, and the answer depends on what you mean: degree rewards popularity, betweenness brokerage, closeness reach, eigenvector centrality and PageRank prestige. Community detection finds groups denser inside than out, usually by maximising modularity with the Louvain method, and assortativity measures whether similar nodes link to each other. These describe the network. A statistical network model goes further and puts a probability on every possible tie. A stochastic block model says the chance of a tie depends on the hidden groups the two nodes belong to; an exponential random graph model (ERGM) says it depends on the patterns the tie would complete, such as triangles and shared attributes, and reads like a logistic regression for each pair; a latent space model places everyone in an unseen social space where closeness means connection.",
+   "assumptions": [
+    {
+     "text": "The network is bounded and recorded in full: the ties and the non-ties among a defined set of people.",
+     "check": "Say who is in the network and who took part (in the WeChat example, 165 of 181 students). Ask whether a zero means two people chose not to connect, never had the chance, or were never recorded: absence of evidence is not evidence of absence."
+    },
+    {
+     "text": "The measure answers your question.",
+     "check": "Before computing anything, name what 'important' or 'a group' means here. Degree finds the most popular person, betweenness who can monitor and manipulate information flow, closeness the most efficient spreader, eigenvector or PageRank a ranking in a directed network. A group denser inside than out is a community; a set of nodes that link to the same kinds of others is a block, which modularity cannot find."
+    },
+    {
+     "text": "Path measures are computed where paths exist.",
+     "check": "Find the components first. Nodes in different components are infinitely far apart, so compute distances, diameter and betweenness within the giant component, or report reachability."
+    },
+    {
+     "text": "Ties are not treated as independent observations.",
+     "check": "Treating pairs as separate data points ignores transitivity, which is common in social networks. If you need standard errors for why ties form, fit a model that allows dependence: an ERGM with a triangle term, a block model or a latent space model."
+    }
+   ],
+   "pitfalls": [
+    "Defaulting to degree. A low-degree person who is the only bridge between two groups has very high betweenness; the most structurally important node is often not the most connected.",
+    "Comparing raw density, betweenness or modularity across networks of different size. Density falls as the network grows for a fixed average degree, raw betweenness grows roughly with n², and modularity depends on size and density. Compare average degree, normalise, or compare networks of the same size and density.",
+    "Treating one partition as the truth. Modularity can miss small communities, large networks can have many partitions with nearly the same score, and there are dozens of ways to define a community. Run more than one algorithm or seed and compare.",
+    "Letting a criterion pick the number of blocks unchecked. In the WeChat data the best-ICL fit had blocks of one, two, four and five students; the authors settled on six blocks. Look at the blocks before you accept the number.",
+    "Squeezing the network into one number per person and stopping. In the WeChat data the number of friends mediated nothing, while an ERGM found that same-gender pairs and pairs of smokers had about twice the odds of being friends.",
+    "Reading homophily as a cause. Smokers befriending smokers fits selection and influence alike; in a single snapshot the two are very hard to sort out, which is why longitudinal data are used.",
+    "Comparing covariate effects across model families. A latent space model's effects are conditional on the latent positions: GPA was a significant positive term in the WeChat ERGM but its interval included zero in the latent space fit."
+   ],
+   "power": "The linked entries give no power formula. What they give is cost and limits. One breadth-first search costs O(N + L), so all-pairs distances are fine for thousands of nodes and infeasible for millions without sampling. Work by Leskovec et al. suggests tightly-knit regions in real social networks are easy to separate only up to a few hundred nodes. Statistical network models grow quickly with network size: on the 165-student WeChat network the covariate ERGM took under half a second and the latent space model about ten minutes.",
+   "methodologist_when": "You need standard errors for why ties form (an ERGM, block model or latent space model); the ERGM's terms overlap and estimation struggles; the network is directed, valued or observed over time (temporal ERGMs, stochastic actor-oriented models); ties are missing or the boundary is unclear; or you want to separate influence from selection.",
+   "related": [
+    {
+     "label": "Interested in how something spreads through the ties?",
+     "result": "network-spreading"
+    },
+    {
+     "label": "Groups of people rather than ties between them?",
+     "result": "latent-classes-and-clustering"
+    }
+   ],
+   "sources": [
+    "barabasi_network",
+    "sayama_complex",
+    "easley_kleinberg",
+    "jacobucci_ml",
+    "murphy_ml"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/complexity/network-structure-and-metrics.qmd",
@@ -2262,7 +2311,51 @@
   },
   "network-spreading": {
    "name": "Spreading on networks",
-   "status": "draft",
+   "estimates": "Whether something spreading along the ties of a network dies out or takes hold, how far it reaches and how fast, the contagiousness or adoption threshold at which that changes, which parts of the network block it, and which people to target to stop or start it.",
+   "because": "You want to know how something (a disease, a rumour, a new practice) spreads through connections, so who is tied to whom decides the outcome.",
+   "idea": "A spreading process moves node by node along the ties, not through a well-mixed population. For a disease or a rumour, one contact can pass it on (simple contagion), and the epidemic models SI, SIS and SIR run on the graph. On a random network the mean-field approximation gives a threshold: an SIS disease survives only if each infected person passes it on faster than they recover, which happens when the infection chance per contact exceeds the recovery chance divided by the average number of contacts. On a scale-free network the hubs let a disease linger however low its infectiousness, so the threshold vanishes. Behaviours and costly choices spread differently (complex contagion). When the value of a behaviour depends on how many neighbours share it, each person adopts once a threshold fraction q of their neighbours has, with q = b/(a + b) from a coordination game. A cascade from a few adopters converts everyone unless it meets a cluster whose members have more than 1 − q of their ties inside it: tight communities are the only obstacle. Weak ties that bridge communities carry news, not commitment.",
+   "assumptions": [
+    {
+     "text": "The contagion rule fits the thing spreading: one contact for a germ or a rumour, reinforcement from several neighbours for a behaviour.",
+     "check": "Ask whether adopting is costly or risky, or pays off only if others do the same. If so, model a threshold, not a transmission chance, and expect shortcuts and bridges to help awareness but not adoption: in Ryan and Gross's data on hybrid seed corn a wave of awareness ran well ahead of the wave of adoption."
+    },
+    {
+     "text": "The network in the model is the real wiring, not a well-mixed average.",
+     "check": "Treat a mean-field result as a zeroth-order first look. It suits fully connected or randomly mixed systems. With local, clustered ties it misplaces the threshold: on a ring where everyone again had ten contacts, the entry's simulation needed about 1.5 times the contagiousness (0.075 rather than 0.05) before the disease took hold. Simulate on the actual network and compare."
+    },
+    {
+     "text": "For a threshold model: people respond to what their neighbours do now, adopters do not switch back, and thresholds are set (possibly different for each person).",
+     "check": "Allow thresholds to differ when people value the behaviour differently: the theorem carries over with blocking clusters. Remember that influential people matter only if they can reach easily influenced ones."
+    }
+   ],
+   "pitfalls": [
+    "Assuming well-mixing. Network structure changes the threshold, the speed and who matters.",
+    "Reading 'no threshold' as 'large outbreak'. On a scale-free network the endemic state survives at any infectiousness, but its size falls exponentially as infectiousness falls: in the entry's example the infected share of neighbours fell from about 22% to 3.4% to 0.005%. The disease persists in the hubs, not widely.",
+    "Trusting the simple prevalence formula far above the threshold. 1 − p_r/(⟨k⟩p_i) assumes each contact's risk is small, so it overstates prevalence for very contagious diseases (0.75 against 0.58 in the entry's runs).",
+    "Treating behaviour like a virus. The long-range shortcuts that spread a rumour fast can be useless for a behaviour that needs reinforcement.",
+    "Vaccinating at random on a scale-free network. It wastes doses on low-degree nodes and misses the hubs; removing a small fraction of the hubs fragments the network.",
+    "Seeding the 'influential' without checking who they can reach, or blaming a stalled cascade on the product alone. The stall point is a cluster of the network, and a small quality gain that lowers the threshold (from 2/5 to 1/3 in Easley and Kleinberg's example) can carry it past.",
+    "Reading low turnout as low support. Under pluralistic ignorance, or without common knowledge, a majority can stay home.",
+    "Ignoring interference in a causal study. Contagion means one unit's treatment spills to its neighbours, which breaks SUTVA."
+   ],
+   "power": "The linked entries give no power formula: these are models you analyse or simulate, not estimates from a sample. The useful sizes are the thresholds themselves. With ten contacts each and a recovery chance of one half, the random-network threshold is 0.05. Cascade capacity, the largest threshold at which a finite set of adopters can convert an infinite network, is 1/2 for a path, 3/8 for a grid where each node has its eight surrounding neighbours, and never above 1/2.",
+   "methodologist_when": "You want to estimate contagion from observed data rather than simulate it, which means separating influence from homophily and handling interference; the network is large, directed or changing over time; or you are choosing whom to vaccinate or seed for a real campaign.",
+   "related": [
+    {
+     "label": "Need to describe the network first?",
+     "result": "network-analysis"
+    },
+    {
+     "label": "A system with feedback loops or interacting agents?",
+     "result": "systems-modelling"
+    }
+   ],
+   "sources": [
+    "barabasi_network",
+    "sayama_complex",
+    "easley_kleinberg"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/complexity/spreading-on-networks.qmd",
@@ -3635,7 +3728,53 @@
   },
   "systems-modelling": {
    "name": "Modelling systems: feedback & agents",
-   "status": "draft",
+   "estimates": "Nothing from a sample. You build a model of the system and ask what behaviour its structure produces: whether it settles, grows, collapses or cycles; how a macro pattern (an inequality level, a population cycle, a segregated map) emerges from simple rules; and what happens when you change one rule with everything else held fixed.",
+   "because": "Your question is about a system with feedback loops or interacting agents, where the thing you act on responds to what you do.",
+   "idea": "Two complementary lenses. The systems view describes the world as stocks (accumulations, such as a population or a bank balance) changed by flows, linked by feedback loops. Balancing loops seek a goal and oppose change; reinforcing loops amplify it. Stocks carry the past forward and act as delays and buffers, which is what makes systems hard to steer, and the structure, not the event, drives the behaviour. Agent-based modelling builds the system from the bottom up instead: many heterogeneous agents follow simple rules and interact locally with each other and an environment, and you watch what collective pattern emerges. In Epstein and Axtell's Sugarscape, agents on a grid who move to the nearest site with the most sugar produce a carrying capacity, selection without reproduction and a skewed wealth distribution. The test of an explanation is generative: can you grow it? Agent-based models reach heterogeneity, adaptation and out-of-equilibrium dynamics that equation-based models with a representative agent struggle to handle, and they are a laboratory where you can change a rule and rerun history.",
+   "assumptions": [
+    {
+     "text": "Growing a pattern shows the rules are sufficient to produce it, not that they are the true mechanism.",
+     "check": "The mapping from micro-rules to macrostructure can be many to one. Look for other rule sets that also grow the pattern, and compare the model's other predictions with data before claiming a mechanism."
+    },
+    {
+     "text": "The results are robust to the many choices the model makes.",
+     "check": "Run a sensitivity analysis over the parameters, and state the process choices an equation model would leave to defaults: who moves when, who meets whom, and what each agent knows."
+    },
+    {
+     "text": "The summary you report has settled.",
+     "check": "Check that the statistic is stationary before you report it. Sugarscape's Gini (about 0.23 at the start, settling near 0.503) is meaningful only because finite lifespans and a replacement rule keep the population stationary; immortal agents would accumulate without limit."
+    },
+    {
+     "text": "The model keeps the couplings that matter.",
+     "check": "Ask which subsystems you have cut apart for convenience. In Sugarscape the no-trade and trade societies look identical for 75 years, then one crashes and the other grows to more than twice its size."
+    }
+   ],
+   "pitfalls": [
+    "Confusing 'can grow it' with 'is true'. Many rule sets can grow the same macro fact.",
+    "Over-reading a single run. Stochastic models need many runs and a distribution of outcomes; Epstein and Axtell's carrying-capacity curves average ten runs per point.",
+    "Reading a fitted curve as a law. A Pareto curve can fit a skewed distribution without being a law of nature; the laboratory question is whether the shape survives a change in the rules.",
+    "Parameter overload and baroque models. With many knobs and no disciplined calibration and sensitivity analysis a model can be made to show almost anything; prefer the simplest model that grows the phenomenon.",
+    "Treating a stock like a flow. A one-time payment does not refill a reserve that took years to drain; mind the delays.",
+    "Pulling the obvious lever. Changing a parameter or the person at the top feels decisive and usually changes little; the goals and rules are where the leverage lies, and intuition often pushes it in the wrong direction.",
+    "Expecting a trial's effect to hold at scale. A balancing loop can push back against an intervention in ways a small trial never exercised, a structural reason external validity fails."
+   ],
+   "power": "There is no sample, so no power calculation. The equivalent question is how many runs you need: enough to describe the distribution of outcomes rather than one picture. Each extra run is nearly free once the model is built, and an artificial world can be reset and rerun from the same initial state, which human subjects cannot.",
+   "methodologist_when": "You want to calibrate the model to data or estimate its parameters; the model has many parameters and you need a systematic sensitivity analysis; you want to use the model to support a policy decision; or you need to show that a simpler equation-based model would not do.",
+   "related": [
+    {
+     "label": "Something spreading through a network?",
+     "result": "network-spreading"
+    },
+    {
+     "label": "Describing who is connected to whom?",
+     "result": "network-analysis"
+    }
+   ],
+   "sources": [
+    "epstein_axtell",
+    "millerpage_cas"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/complexity/systems-thinking.qmd",
