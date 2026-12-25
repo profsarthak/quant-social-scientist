@@ -1342,7 +1342,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="inclusion-probabilities-and-the-weight">Inclusion probabilities and the weight</h2>
 <p>Two definitions carry the whole framework <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span>:</p>
 <ul>
-<li>The <strong>first-order inclusion probability</strong> <span class="math inline">\pi_i</span> is the probability that population unit <span class="math inline">i</span> lands in the sample. A probability design is precisely one where every <span class="math inline">\pi_i</span> is <strong>known and non-zero</strong>.</li>
+<li>The <strong>selection (inclusion) probability</strong> <span class="math inline">\pi_i</span> is the probability that population unit <span class="math inline">i</span> lands in the sample. A probability design is one where every <span class="math inline">\pi_i</span> is <strong>known</strong>; and if some <span class="math inline">\pi_i = 0</span> (units the survey cannot reach at all, which is undercoverage), the Horvitz–Thompson estimator below breaks down.</li>
 <li>The <strong>sampling weight</strong> is its reciprocal, <span class="math inline">w_i = 1/\pi_i</span>, read as <strong>the number of population units that sampled unit <span class="math inline">i</span> stands in for</strong>. A unit selected with probability <span class="math inline">1/20</span> has weight <span class="math inline">20</span>: it speaks for itself and 19 unseen others.</li>
 </ul>
 <p>Under simple random sampling every <span class="math inline">\pi_i = n/N</span>, so every weight is the same and weighting changes nothing. That is exactly why introductory treatments can ignore it. Under any <em>unequal</em> design, the weights are the bridge back to the population.</p>
@@ -1421,10 +1421,10 @@ n_h \;\propto\; N_h\,\sigma_h ,
 <ul>
 <li><strong>Ratio estimator.</strong> When <span class="math inline">y</span> is roughly <strong>proportional</strong> to <span class="math inline">x</span> (the relationship passes through the origin), estimate the ratio and scale up by the known total: <span class="math display">
 \hat t_{\text{ratio}} = \hat R\,X,\qquad \hat R=\frac{\sum_{i\in S} w_i y_i}{\sum_{i\in S} w_i x_i}.
-</span> The intuition: if your sample happened to draw low-<span class="math inline">x</span> units, it probably drew low-<span class="math inline">y</span> units too, and the known <span class="math inline">X</span> <strong>corrects for that luck</strong>. It is slightly <strong>biased</strong> in small samples but <strong>consistent</strong> (the bias vanishes as <span class="math inline">n</span> grows), and it can be far more precise than the plain weighted total <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span>.</li>
+</span> The intuition: if your sample happened to draw low-<span class="math inline">x</span> units, it probably drew low-<span class="math inline">y</span> units too, and the known <span class="math inline">X</span> <strong>corrects for that luck</strong>. It is <strong>biased</strong>, unlike HT, but when <span class="math inline">x</span> and <span class="math inline">y</span> are strongly correlated its mean squared error can still beat the unbiased HT estimator: Bui’s condition is <span class="math inline">r \ge \tfrac12\,\mathrm{CV}(x)/\mathrm{CV}(y)</span>. When <span class="math inline">n</span> is large and the bias small, its MSE serves as the variance <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span>.</li>
 <li><strong>Regression / GREG estimator.</strong> When the <span class="math inline">y</span>–<span class="math inline">x</span> line has a <strong>non-zero intercept</strong>, a regression estimator does better: <span class="math display">
 \hat t_{\text{reg}} = \hat t_{\text{HT}} + \hat B\,\bigl(X - \hat X_{\text{HT}}\bigr),
-</span> nudging the HT estimate by the regression slope times the amount the sample <em>missed</em> the known <span class="math inline">x</span>-total. The <strong>generalized regression (GREG)</strong> estimator extends this to many auxiliary variables at once <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span>.</li>
+</span> nudging the HT estimate by the regression slope times the amount the sample <em>missed</em> the known <span class="math inline">x</span>-total. The <strong>generalized regression (GREG)</strong> estimator states the idea generally: split the HT estimate into the total of predicted values plus the total of prediction errors, and replace the first part with the known population total of the predictions <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span>.</li>
 </ul>
 </section>
 <section id="calibration-making-the-sample-match-what-is-already-known" class="level2">
@@ -1433,12 +1433,12 @@ n_h \;\propto\; N_h\,\sigma_h ,
 <ul>
 <li><strong>Post-stratification.</strong> Form groups <em>after</em> sampling and rescale the weights so each group’s weighted count <strong>exactly matches the known population count</strong> <span class="math inline">N_h</span>. This removes the variance from a group being over- or under-represented by chance.</li>
 <li><strong>Raking (iterative proportional fitting).</strong> When you know the <strong>marginal</strong> totals (total men, total in each age band) but not the joint cell counts (men <em>in</em> each age band), raking adjusts the weights iteratively until every margin matches. The same algorithm fits tabular <a href="../../content/ml-track/markov-random-fields.html">Markov random fields</a> by matching their marginal tables.</li>
-<li><strong>Calibration</strong> is the general framework: find new weights <strong>as close as possible to the design weights</strong> subject to the constraint that weighted totals of the auxiliary variables hit their known population values. This is also a primary <strong>non-response correction</strong>: if a group answers at a lower rate, calibrating its weights up to the known population total compensates <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span>.</li>
+<li><strong>Calibration</strong> is the general framework: find new weights <strong>as close as possible to the design weights</strong> subject to the constraint that weighted totals of the auxiliary variables hit their known population values <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span>. In my reading it is also a common <strong>non-response correction</strong>: if a group answers at a lower rate, calibrating its weights up to the known population total compensates (Bui’s notes leave non-response out of scope).</li>
 </ul>
 </section>
 <section id="unequal-probability-on-purpose-pps" class="level2">
 <h2 class="anchored" data-anchor-id="unequal-probability-on-purpose-pps">Unequal probability on purpose: PPS</h2>
-<p>Unequal selection is not only a nuisance to undo; done deliberately it can <em>cut</em> variance. In <strong>probability-proportional-to-size (PPS)</strong> sampling, you select units with probability proportional to a known size measure (a hospital’s beds, a school’s enrolment) <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span>. Pair PPS with the Horvitz–Thompson estimator and the weights start working for you: when size is <strong>correlated with <span class="math inline">y</span></strong>, the weight <span class="math inline">1/\pi_i</span> runs <em>inversely</em> to <span class="math inline">y_i</span>, so the products <span class="math inline">w_i y_i</span> are <strong>nearly constant across units</strong>, and a sum of near-constant terms has very low variance <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span>. A well-chosen size measure turns unequal selection from a liability into a precision tool. The figure above shows the reverse case: there most of <span class="math inline">y</span> is an intercept unrelated to size, the products <span class="math inline">w_i y_i</span> vary a lot, and HT, though unbiased, is noisy.</p>
+<p>Unequal selection is not only a nuisance to undo; done deliberately it can <em>cut</em> variance. In <strong>probability-proportional-to-size (PPS)</strong> sampling, you select units with probability proportional to a known size measure; Bui’s example gives larger clusters a higher chance because they hold more units <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span>. Pair PPS with the Horvitz–Thompson estimator and the weights can work for you. Under sampling with replacement, the variance is the spread of the terms <span class="math inline">u_i = y_i/\psi_i</span> (with <span class="math inline">\psi_i</span> the chance of drawing unit <span class="math inline">i</span> on one draw) divided by <span class="math inline">n</span> <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span>; in my reading, when size is <strong>roughly proportional to <span class="math inline">y</span></strong>, those terms are <strong>nearly constant across units</strong>, so the variance is small. A well-chosen size measure turns unequal selection from a liability into a precision tool. The figure above shows the reverse case: there most of <span class="math inline">y</span> is an intercept unrelated to size, the products <span class="math inline">w_i y_i</span> vary a lot, and HT, though unbiased, is noisy.</p>
 </section>
 <section id="how-precise-variance-and-the-design-effect" class="level2">
 <h2 class="anchored" data-anchor-id="how-precise-variance-and-the-design-effect">How precise? Variance and the design effect</h2>
@@ -1467,8 +1467,8 @@ n_h \;\propto\; N_h\,\sigma_h ,
 <li><strong>Ignoring the weights.</strong> Running the plain mean or an unweighted regression on data from an unequal design reproduces exactly the bias in the figure. If the file has a weight column, it is there for a reason. <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span></li>
 <li><strong>Treating a complex sample as SRS.</strong> Clustering inflates variance (deff &gt; 1); using textbook SRS standard errors understates uncertainty and overstates significance, so report the effective sample size <span class="math inline">n/\text{deff}</span>. <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span></li>
 <li><strong>Wildly variable weights.</strong> A few enormous weights (tiny <span class="math inline">\pi_i</span>) give a handful of respondents huge influence and balloon the variance; extreme weights are often trimmed, trading a little bias for stability.</li>
-<li><strong>Calibrating to wrong control totals.</strong> Post-stratification and raking are only as good as the population figures you calibrate to; stale or mismatched census totals bake error straight into the weights. <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span></li>
-<li><strong>Forgetting the ratio estimator’s small-sample bias.</strong> It is consistent, not unbiased: fine at survey <span class="math inline">n</span>, but don’t lean on it for a handful of observations. <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span></li>
+<li><strong>Calibrating to wrong control totals.</strong> Post-stratification and raking are only as good as the population figures you calibrate to; stale or mismatched census totals bake error straight into the weights.</li>
+<li><strong>Forgetting the ratio estimator’s bias.</strong> It is biased, and it beats HT only when <span class="math inline">x</span> and <span class="math inline">y</span> are strongly correlated; its MSE approximates its variance only when <span class="math inline">n</span> is large and the bias small. <span class="citation" data-cites="bui_survey_sampling">(<a href="#ref-bui_survey_sampling" role="doc-biblioref">Bui 2026</a>)</span></li>
 </ul>
 </div>
 </div>
@@ -1489,8 +1489,8 @@ n_h \;\propto\; N_h\,\sigma_h ,
 <div class="callout-body-container callout-body">
 <ul>
 <li><strong>Bui, <em>A Concise Introduction to Survey Sampling</em></strong>: design-based estimation throughout, covering inclusion probabilities <span class="math inline">\pi_i</span> and <strong>sampling weights</strong> <span class="math inline">w_i=1/\pi_i</span> (the number of population units each sampled unit stands for); the <strong>Horvitz–Thompson</strong> estimator of a total/mean and its design-unbiasedness; <strong>Neyman / optimal allocation</strong> (<span class="math inline">n_h\propto
-N_h\sigma_h</span>, cost-weighted version) versus proportional; <strong>ratio</strong>, <strong>regression</strong>, and <strong>GREG</strong> estimators using known auxiliary totals; <strong>post-stratification, raking, and calibration</strong> (and calibration as non-response adjustment); <strong>PPS</strong> unequal-probability sampling paired with HT; <strong>variance estimation</strong> by linearization and the bootstrap; and the <strong>design effect</strong> with effective sample size <span class="math inline">n/\text{deff}</span>.</li>
-<li><strong>My additions:</strong> the firm simulation and its caption (my code; the HT-is-noisy catch is my reading of its output), the PPS-in-reverse remark, the weight-trimming pitfall, and the raking–Markov-random-field link.</li>
+N_h s_{U,h}</span>, cost-weighted version) versus proportional, with Neyman never less efficient; <strong>ratio</strong> (biased; the correlation condition for beating HT), <strong>regression</strong>, and <strong>GREG</strong> estimators using known auxiliary totals; <strong>post-stratification, raking, and calibration</strong>; <strong>PPS</strong> unequal-probability sampling paired with HT and the with-replacement variance; <strong>variance estimation</strong> by linearization and the bootstrap; and the <strong>design effect</strong> with effective sample size <span class="math inline">n/\text{deff}</span>.</li>
+<li><strong>My additions:</strong> the firm simulation and its caption (my code; the HT-is-noisy catch is my reading of its output), the PPS-in-reverse remark and the near-constant-terms reading of PPS, calibration as a non-response correction, the weight-trimming and control-totals pitfalls, and the raking–Markov-random-field link.</li>
 </ul>
 </div>
 </div>
@@ -2232,237 +2232,243 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>Two definitions carry the whole framework <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>:</span>
 <span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **first-order inclusion probability** $\pi_i$ is the probability that population unit $i$ lands in the</span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>  sample. A probability design is precisely one where every $\pi_i$ is **known and non-zero**.</span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **sampling weight** is its reciprocal, $w_i = 1/\pi_i$, read as **the number of population units that</span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>  sampled unit $i$ stands in for**. A unit selected with probability $1/20$ has weight $20$: it speaks for</span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>  itself and 19 unseen others.</span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>Under simple random sampling every $\pi_i = n/N$, so every weight is the same and weighting changes nothing.</span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>That is exactly why introductory treatments can ignore it. Under any *unequal* design, the weights are the</span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>bridge back to the population.</span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="fu">## The Horvitz–Thompson estimator</span></span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>To estimate a population **total** $t=\sum_{i} y_i$, weight each sampled value and add up</span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>:</span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>\hat t_{\text{HT}} \;=\; \sum_{i\in S}\frac{y_i}{\pi_i} \;=\; \sum_{i\in S} w_i\,y_i .</span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>The logic is almost too simple: each respondent reports her own $y_i$ and then *votes* on behalf of the $w_i$</span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>people she represents. The estimator is **design-unbiased for any unequal-probability design**, the only</span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>condition being $\pi_i&gt;0$ for all units (everyone must have *some* chance). The population **mean** divides by</span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>the known size, $\hat{\bar y}_{\text{HT}}=\hat t_{\text{HT}}/N$ <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>. The figure shows why</span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>skipping the weights is not a rounding error but a *bias*.</span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-ht-weights</span></span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Why weights are not optional, simulated by hand. A population of 5,000 firms is sampled with probability proportional to a size measure (Poisson sampling, expected n = 300), and size is correlated with the outcome y (revenue per employee). Over 20,000 such samples, the naïve unweighted sample mean (light grey) is biased upward, because the over-sampled big firms drag it up. The Horvitz–Thompson estimator (dark), each firm weighted by 1/π to shrink the big firms back to their population share, is centred on the true mean (orange dashed line). The legend prints each estimator's bias and spread, and it shows the catch: here HT is far noisier than the naïve mean, because most of y (an intercept of 50) has nothing to do with size, so the products w·y are far from constant (the PPS section below says why that matters). The weights buy unbiasedness; precision has to come from a better size measure or auxiliary data."</span></span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the simulation code"</span></span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">11</span>)</span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a><span class="co"># --- a finite population of N firms ---</span></span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">5000</span></span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>size <span class="op">=</span> rng.lognormal(mean<span class="op">=</span><span class="fl">0.0</span>, sigma<span class="op">=</span><span class="fl">0.6</span>, size<span class="op">=</span>N)        <span class="co"># a 'size' measure</span></span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> <span class="dv">50</span> <span class="op">+</span> <span class="fl">8.0</span> <span class="op">*</span> size <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="dv">6</span>, size<span class="op">=</span>N)           <span class="co"># outcome correlated with size</span></span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>true_mean <span class="op">=</span> y.mean()</span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a><span class="co"># inclusion probability proportional to size, scaled to expected n ~ 300</span></span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>pi <span class="op">=</span> <span class="dv">300</span> <span class="op">*</span> size <span class="op">/</span> size.<span class="bu">sum</span>()</span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>pi <span class="op">=</span> np.clip(pi, <span class="fl">1e-4</span>, <span class="fl">1.0</span>)</span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> <span class="fl">1.0</span> <span class="op">/</span> pi</span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>reps <span class="op">=</span> <span class="dv">20000</span></span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>naive <span class="op">=</span> np.empty(reps)<span class="op">;</span> ht <span class="op">=</span> np.empty(reps)</span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(reps):</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>    take <span class="op">=</span> rng.random(N) <span class="op">&lt;</span> pi                            <span class="co"># Poisson (Bernoulli) sampling</span></span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>    naive[r] <span class="op">=</span> y[take].mean()                            <span class="co"># ignores unequal selection</span></span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>    ht[r]    <span class="op">=</span> (w[take] <span class="op">*</span> y[take]).<span class="bu">sum</span>() <span class="op">/</span> N             <span class="co"># Horvitz–Thompson mean</span></span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.2</span>, <span class="fl">3.8</span>))</span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>bins <span class="op">=</span> np.linspace(true_mean <span class="op">-</span> <span class="dv">17</span>, true_mean <span class="op">+</span> <span class="dv">17</span>, <span class="dv">120</span>)   <span class="co"># wide enough for every HT draw</span></span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>ax.hist(naive, bins<span class="op">=</span>bins, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, alpha<span class="op">=</span><span class="fl">0.8</span>,</span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"naïve unweighted mean (bias </span><span class="sc">{</span>naive<span class="sc">.</span>mean()<span class="op">-</span>true_mean<span class="sc">:+.1f}</span><span class="ss">, sd </span><span class="sc">{</span>naive<span class="sc">.</span>std()<span class="sc">:.1f}</span><span class="ss">)"</span>)</span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>ax.hist(ht, bins<span class="op">=</span>bins, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span><span class="st">"#161613"</span>, alpha<span class="op">=</span><span class="fl">0.85</span>,</span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"Horvitz–Thompson (bias </span><span class="sc">{</span>ht<span class="sc">.</span>mean()<span class="op">-</span>true_mean<span class="sc">:+.2f}</span><span class="ss">, sd </span><span class="sc">{</span>ht<span class="sc">.</span>std()<span class="sc">:.1f}</span><span class="ss">)"</span>)</span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>ax.axvline(true_mean, color<span class="op">=</span><span class="st">"#e8531d"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.8</span>, label<span class="op">=</span><span class="ss">f"true mean = </span><span class="sc">{</span>true_mean<span class="sc">:.1f}</span><span class="ss">"</span>)</span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>ax.set_yticks([])<span class="op">;</span> ax.set_xlabel(<span class="st">"estimated population mean of y"</span>)</span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Unequal selection biases the plain mean; the weight removes the bias"</span>)</span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a><span class="fu">## Designing for precision: optimal (Neyman) allocation</span></span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Stratified sampling</span><span class="co">](sampling-and-survey-design.qmd)</span> raised the question of how to split a fixed sample $n$</span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>across strata. **Proportional** allocation ($n_h \propto N_h$) guarantees representation, but it is not the</span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>most *precise* choice. **Neyman (optimal) allocation** minimises the variance of the estimator by sampling</span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>more heavily where there is more to learn <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>:</span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>n_h \;\propto\; N_h\,\sigma_h ,</span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>i.e. a stratum gets more of the sample if it is **large** *or* **internally variable**. A stratum that is</span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>nearly uniform needs few units (you learn its mean quickly); a stratum with wide spread needs more. When</span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>sampling **costs** differ by stratum, the cost-weighted version divides by the square root of the per-unit</span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>cost, $n_h \propto N_h\sigma_h/\sqrt{C_h}$: sample less where it is expensive <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>. The</span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>gain over proportional allocation is large precisely when **strata differ markedly in spread** (or cost); when</span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>all strata are equally variable, Neyman reduces to proportional.</span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="fu">## Borrowing strength from auxiliary data</span></span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>If you know something about the whole population (a variable $x$ whose total $X$ comes from a census or</span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>register), you can sharpen the estimate dramatically <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>.</span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ratio estimator.** When $y$ is roughly **proportional** to $x$ (the relationship passes through the</span>
-<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>  origin), estimate the ratio and scale up by the known total:</span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>  $$</span>
-<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>  \hat t_{\text{ratio}} = \hat R\,X,\qquad \hat R=\frac{\sum_{i\in S} w_i y_i}{\sum_{i\in S} w_i x_i}.</span>
-<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>  $$</span>
-<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>  The intuition: if your sample happened to draw low-$x$ units, it probably drew low-$y$ units too, and the</span>
-<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>  known $X$ **corrects for that luck**. It is slightly **biased** in small samples but **consistent** (the</span>
-<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>  bias vanishes as $n$ grows), and it can be far more precise than the plain weighted total</span>
-<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>.</span>
-<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Regression / GREG estimator.** When the $y$–$x$ line has a **non-zero intercept**, a regression estimator</span>
-<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a>  does better:</span>
-<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>  $$</span>
-<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>  \hat t_{\text{reg}} = \hat t_{\text{HT}} + \hat B\,\bigl(X - \hat X_{\text{HT}}\bigr),</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **selection (inclusion) probability** $\pi_i$ is the probability that population unit $i$ lands in the</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>  sample. A probability design is one where every $\pi_i$ is **known**; and if some $\pi_i = 0$ (units the</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>  survey cannot reach at all, which is undercoverage), the Horvitz–Thompson estimator below breaks down.</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **sampling weight** is its reciprocal, $w_i = 1/\pi_i$, read as **the number of population units that</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>  sampled unit $i$ stands in for**. A unit selected with probability $1/20$ has weight $20$: it speaks for</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>  itself and 19 unseen others.</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>Under simple random sampling every $\pi_i = n/N$, so every weight is the same and weighting changes nothing.</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>That is exactly why introductory treatments can ignore it. Under any *unequal* design, the weights are the</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>bridge back to the population.</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="fu">## The Horvitz–Thompson estimator</span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>To estimate a population **total** $t=\sum_{i} y_i$, weight each sampled value and add up</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>:</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>\hat t_{\text{HT}} \;=\; \sum_{i\in S}\frac{y_i}{\pi_i} \;=\; \sum_{i\in S} w_i\,y_i .</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>The logic is almost too simple: each respondent reports her own $y_i$ and then *votes* on behalf of the $w_i$</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>people she represents. The estimator is **design-unbiased for any unequal-probability design**, the only</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>condition being $\pi_i&gt;0$ for all units (everyone must have *some* chance). The population **mean** divides by</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>the known size, $\hat{\bar y}_{\text{HT}}=\hat t_{\text{HT}}/N$ <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>. The figure shows why</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>skipping the weights is not a rounding error but a *bias*.</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-ht-weights</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Why weights are not optional, simulated by hand. A population of 5,000 firms is sampled with probability proportional to a size measure (Poisson sampling, expected n = 300), and size is correlated with the outcome y (revenue per employee). Over 20,000 such samples, the naïve unweighted sample mean (light grey) is biased upward, because the over-sampled big firms drag it up. The Horvitz–Thompson estimator (dark), each firm weighted by 1/π to shrink the big firms back to their population share, is centred on the true mean (orange dashed line). The legend prints each estimator's bias and spread, and it shows the catch: here HT is far noisier than the naïve mean, because most of y (an intercept of 50) has nothing to do with size, so the products w·y are far from constant (the PPS section below says why that matters). The weights buy unbiasedness; precision has to come from a better size measure or auxiliary data."</span></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the simulation code"</span></span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">11</span>)</span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a><span class="co"># --- a finite population of N firms ---</span></span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">5000</span></span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>size <span class="op">=</span> rng.lognormal(mean<span class="op">=</span><span class="fl">0.0</span>, sigma<span class="op">=</span><span class="fl">0.6</span>, size<span class="op">=</span>N)        <span class="co"># a 'size' measure</span></span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> <span class="dv">50</span> <span class="op">+</span> <span class="fl">8.0</span> <span class="op">*</span> size <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="dv">6</span>, size<span class="op">=</span>N)           <span class="co"># outcome correlated with size</span></span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>true_mean <span class="op">=</span> y.mean()</span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a><span class="co"># inclusion probability proportional to size, scaled to expected n ~ 300</span></span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>pi <span class="op">=</span> <span class="dv">300</span> <span class="op">*</span> size <span class="op">/</span> size.<span class="bu">sum</span>()</span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>pi <span class="op">=</span> np.clip(pi, <span class="fl">1e-4</span>, <span class="fl">1.0</span>)</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> <span class="fl">1.0</span> <span class="op">/</span> pi</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>reps <span class="op">=</span> <span class="dv">20000</span></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>naive <span class="op">=</span> np.empty(reps)<span class="op">;</span> ht <span class="op">=</span> np.empty(reps)</span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(reps):</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>    take <span class="op">=</span> rng.random(N) <span class="op">&lt;</span> pi                            <span class="co"># Poisson (Bernoulli) sampling</span></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>    naive[r] <span class="op">=</span> y[take].mean()                            <span class="co"># ignores unequal selection</span></span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>    ht[r]    <span class="op">=</span> (w[take] <span class="op">*</span> y[take]).<span class="bu">sum</span>() <span class="op">/</span> N             <span class="co"># Horvitz–Thompson mean</span></span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.2</span>, <span class="fl">3.8</span>))</span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>bins <span class="op">=</span> np.linspace(true_mean <span class="op">-</span> <span class="dv">17</span>, true_mean <span class="op">+</span> <span class="dv">17</span>, <span class="dv">120</span>)   <span class="co"># wide enough for every HT draw</span></span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>ax.hist(naive, bins<span class="op">=</span>bins, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, alpha<span class="op">=</span><span class="fl">0.8</span>,</span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"naïve unweighted mean (bias </span><span class="sc">{</span>naive<span class="sc">.</span>mean()<span class="op">-</span>true_mean<span class="sc">:+.1f}</span><span class="ss">, sd </span><span class="sc">{</span>naive<span class="sc">.</span>std()<span class="sc">:.1f}</span><span class="ss">)"</span>)</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>ax.hist(ht, bins<span class="op">=</span>bins, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span><span class="st">"#161613"</span>, alpha<span class="op">=</span><span class="fl">0.85</span>,</span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"Horvitz–Thompson (bias </span><span class="sc">{</span>ht<span class="sc">.</span>mean()<span class="op">-</span>true_mean<span class="sc">:+.2f}</span><span class="ss">, sd </span><span class="sc">{</span>ht<span class="sc">.</span>std()<span class="sc">:.1f}</span><span class="ss">)"</span>)</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>ax.axvline(true_mean, color<span class="op">=</span><span class="st">"#e8531d"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.8</span>, label<span class="op">=</span><span class="ss">f"true mean = </span><span class="sc">{</span>true_mean<span class="sc">:.1f}</span><span class="ss">"</span>)</span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>ax.set_yticks([])<span class="op">;</span> ax.set_xlabel(<span class="st">"estimated population mean of y"</span>)</span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Unequal selection biases the plain mean; the weight removes the bias"</span>)</span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="fu">## Designing for precision: optimal (Neyman) allocation</span></span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Stratified sampling</span><span class="co">](sampling-and-survey-design.qmd)</span> raised the question of how to split a fixed sample $n$</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>across strata. **Proportional** allocation ($n_h \propto N_h$) guarantees representation, but it is not the</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>most *precise* choice. **Neyman (optimal) allocation** minimises the variance of the estimator by sampling</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>more heavily where there is more to learn <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>:</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a>n_h \;\propto\; N_h\,\sigma_h ,</span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>i.e. a stratum gets more of the sample if it is **large** *or* **internally variable**. A stratum that is</span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>nearly uniform needs few units (you learn its mean quickly); a stratum with wide spread needs more. When</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>sampling **costs** differ by stratum, the cost-weighted version divides by the square root of the per-unit</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>cost, $n_h \propto N_h\sigma_h/\sqrt{C_h}$: sample less where it is expensive <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>. The</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>gain over proportional allocation is large precisely when **strata differ markedly in spread** (or cost); when</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>all strata are equally variable, Neyman reduces to proportional.</span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a><span class="fu">## Borrowing strength from auxiliary data</span></span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>If you know something about the whole population (a variable $x$ whose total $X$ comes from a census or</span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>register), you can sharpen the estimate dramatically <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>.</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ratio estimator.** When $y$ is roughly **proportional** to $x$ (the relationship passes through the</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>  origin), estimate the ratio and scale up by the known total:</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>  $$</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>  \hat t_{\text{ratio}} = \hat R\,X,\qquad \hat R=\frac{\sum_{i\in S} w_i y_i}{\sum_{i\in S} w_i x_i}.</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>  $$</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>  The intuition: if your sample happened to draw low-$x$ units, it probably drew low-$y$ units too, and the</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>  known $X$ **corrects for that luck**. It is **biased**, unlike HT, but when $x$ and $y$ are strongly</span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>  correlated its mean squared error can still beat the unbiased HT estimator: Bui's condition is</span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>  $r \ge \tfrac12\,\mathrm{CV}(x)/\mathrm{CV}(y)$. When $n$ is large and the bias small, its MSE serves as</span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a>  the variance <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>.</span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Regression / GREG estimator.** When the $y$–$x$ line has a **non-zero intercept**, a regression estimator</span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>  does better:</span>
 <span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>  $$</span>
-<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>  nudging the HT estimate by the regression slope times the amount the sample *missed* the known $x$-total.</span>
-<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>  The **generalized regression (GREG)** estimator extends this to many auxiliary variables at once</span>
-<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>.</span>
-<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a><span class="fu">## Calibration: making the sample match what is already known</span></span>
-<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>The same auxiliary-data idea, applied to the **weights** themselves, is the workhorse of real survey</span>
-<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>production <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>:</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>  \hat t_{\text{reg}} = \hat t_{\text{HT}} + \hat B\,\bigl(X - \hat X_{\text{HT}}\bigr),</span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>  $$</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>  nudging the HT estimate by the regression slope times the amount the sample *missed* the known $x$-total.</span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>  The **generalized regression (GREG)** estimator states the idea generally: split the HT estimate into the</span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>  total of predicted values plus the total of prediction errors, and replace the first part with the known</span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>  population total of the predictions <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>.</span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a><span class="fu">## Calibration: making the sample match what is already known</span></span>
 <span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Post-stratification.** Form groups *after* sampling and rescale the weights so each group's weighted count</span>
-<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>  **exactly matches the known population count** $N_h$. This removes the variance from a group being over- or</span>
-<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>  under-represented by chance.</span>
-<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Raking (iterative proportional fitting).** When you know the **marginal** totals (total men, total in each</span>
-<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>  age band) but not the joint cell counts (men *in* each age band), raking adjusts the weights iteratively</span>
-<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>  until every margin matches. The same algorithm fits tabular</span>
-<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">Markov random fields</span><span class="co">](../ml-track/markov-random-fields.qmd)</span> by matching their marginal tables.</span>
-<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Calibration** is the general framework: find new weights **as close as possible to the design weights**</span>
-<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>  subject to the constraint that weighted totals of the auxiliary variables hit their known population values.</span>
-<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>  This is also a primary **non-response correction**: if a group answers at a lower rate,</span>
-<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>  calibrating its weights up to the known population total compensates <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>.</span>
-<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a><span class="fu">## Unequal probability on purpose: PPS</span></span>
-<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>Unequal selection is not only a nuisance to undo; done deliberately it can *cut* variance. In</span>
-<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>**probability-proportional-to-size (PPS)** sampling, you select units with probability proportional to a known</span>
-<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>size measure (a hospital's beds, a school's enrolment) <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>. Pair PPS with the</span>
-<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>Horvitz–Thompson estimator and the weights start working for you: when size is **correlated with $y$**, the weight</span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a>$1/\pi_i$ runs *inversely* to $y_i$, so the products $w_i y_i$ are **nearly constant across units**, and a</span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>sum of near-constant terms has very low variance <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>. A well-chosen size measure turns</span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>unequal selection from a liability into a precision tool. The figure above shows the reverse case: there most of</span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>$y$ is an intercept unrelated to size, the products $w_i y_i$ vary a lot, and HT, though unbiased, is noisy.</span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="fu">## How precise? Variance and the design effect</span></span>
-<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a>The weighted mean that divides by the estimated population size, the ratio estimator and GREG are</span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>**non-linear** functions of the data, so their variance has no simple closed form (the HT total itself is</span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>linear in the $y_i$). Two standard tools <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>:</span>
-<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Linearization (Taylor approximation).** Approximate the non-linear estimator by its first-order Taylor</span>
-<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>  expansion, a *linear* statistic whose variance you *can* compute.</span>
-<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The survey bootstrap.** Resample the sample (respecting the design) many times and read the variability of</span>
-<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>  the estimate off the replicates: the <span class="co">[</span><span class="ot">bootstrap</span><span class="co">](the-bootstrap.qmd)</span>, adapted to complex designs.</span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>The same auxiliary-data idea, applied to the **weights** themselves, is the workhorse of real survey</span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>production <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>:</span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Post-stratification.** Form groups *after* sampling and rescale the weights so each group's weighted count</span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>  **exactly matches the known population count** $N_h$. This removes the variance from a group being over- or</span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>  under-represented by chance.</span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Raking (iterative proportional fitting).** When you know the **marginal** totals (total men, total in each</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>  age band) but not the joint cell counts (men *in* each age band), raking adjusts the weights iteratively</span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>  until every margin matches. The same algorithm fits tabular</span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">Markov random fields</span><span class="co">](../ml-track/markov-random-fields.qmd)</span> by matching their marginal tables.</span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Calibration** is the general framework: find new weights **as close as possible to the design weights**</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>  subject to the constraint that weighted totals of the auxiliary variables hit their known population values</span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>. In my reading it is also a common **non-response correction**: if a group answers</span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>  at a lower rate, calibrating its weights up to the known population total compensates (Bui's notes leave</span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>  non-response out of scope).</span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a><span class="fu">## Unequal probability on purpose: PPS</span></span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a>Unequal selection is not only a nuisance to undo; done deliberately it can *cut* variance. In</span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>**probability-proportional-to-size (PPS)** sampling, you select units with probability proportional to a known</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>size measure; Bui's example gives larger clusters a higher chance because they hold more units</span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>. Pair PPS with the Horvitz–Thompson estimator and the weights can work for you. Under</span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>sampling with replacement, the variance is the spread of the terms $u_i = y_i/\psi_i$ (with $\psi_i$ the chance of drawing unit $i$ on one draw) divided by $n$</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>; in my reading, when size is **roughly proportional to $y$**, those terms are</span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a>**nearly constant across units**, so the variance is small. A well-chosen size measure turns</span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a>unequal selection from a liability into a precision tool. The figure above shows the reverse case: there most of</span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>$y$ is an intercept unrelated to size, the products $w_i y_i$ vary a lot, and HT, though unbiased, is noisy.</span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a><span class="fu">## How precise? Variance and the design effect</span></span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>The weighted mean that divides by the estimated population size, the ratio estimator and GREG are</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>**non-linear** functions of the data, so their variance has no simple closed form (the HT total itself is</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>linear in the $y_i$). Two standard tools <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>:</span>
 <span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>The headline summary of a design's efficiency is the **design effect**,</span>
-<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>\text{deff} = \frac{\operatorname{Var}_{\text{design}}(\hat\theta)}{\operatorname{Var}_{\text{SRS}}(\hat\theta)},</span>
-<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>the ratio of your design's variance to that of a simple random sample of the same size. Clustering pushes deff</span>
-<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>above 1; good stratification pulls it below. The **effective sample size** is $n/\text{deff}$, the number of</span>
-<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>*independent* observations your complex sample is really worth <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>.</span>
-<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring the weights.** Running the plain mean or an unweighted regression on data from an unequal design</span>
-<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>  reproduces exactly the bias in the figure. If the file has a weight column, it is there for a reason.</span>
-<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span></span>
-<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating a complex sample as SRS.** Clustering inflates variance (deff &gt; 1); using textbook SRS standard</span>
-<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>  errors understates uncertainty and overstates significance, so report the effective sample size $n/\text{deff}$.</span>
-<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span></span>
-<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wildly variable weights.** A few enormous weights (tiny $\pi_i$) give a handful of respondents huge</span>
-<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>  influence and balloon the variance; extreme weights are often trimmed, trading a little bias for stability.</span>
-<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Calibrating to wrong control totals.** Post-stratification and raking are only as good as the population</span>
-<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>  figures you calibrate to; stale or mismatched census totals bake error straight into the weights.</span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Linearization (Taylor approximation).** Approximate the non-linear estimator by its first-order Taylor</span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>  expansion, a *linear* statistic whose variance you *can* compute.</span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The survey bootstrap.** Resample the sample (respecting the design) many times and read the variability of</span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>  the estimate off the replicates: the <span class="co">[</span><span class="ot">bootstrap</span><span class="co">](the-bootstrap.qmd)</span>, adapted to complex designs.</span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>The headline summary of a design's efficiency is the **design effect**,</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>\text{deff} = \frac{\operatorname{Var}_{\text{design}}(\hat\theta)}{\operatorname{Var}_{\text{SRS}}(\hat\theta)},</span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>the ratio of your design's variance to that of a simple random sample of the same size. Clustering pushes deff</span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>above 1; good stratification pulls it below. The **effective sample size** is $n/\text{deff}$, the number of</span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>*independent* observations your complex sample is really worth <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span>.</span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring the weights.** Running the plain mean or an unweighted regression on data from an unequal design</span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>  reproduces exactly the bias in the figure. If the file has a weight column, it is there for a reason.</span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span></span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating a complex sample as SRS.** Clustering inflates variance (deff &gt; 1); using textbook SRS standard</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>  errors understates uncertainty and overstates significance, so report the effective sample size $n/\text{deff}$.</span>
 <span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span></span>
-<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting the ratio estimator's small-sample bias.** It is consistent, not unbiased: fine at survey $n$,</span>
-<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>  but don't lean on it for a handful of observations. <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span></span>
-<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bui, *A Concise Introduction to Survey Sampling***: design-based estimation throughout, covering inclusion</span>
-<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>  probabilities $\pi_i$ and **sampling weights** $w_i=1/\pi_i$ (the number of population units each sampled unit stands for); the **Horvitz–Thompson**</span>
-<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>  estimator of a total/mean and its design-unbiasedness; **Neyman / optimal allocation** ($n_h\propto</span>
-<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>  N_h\sigma_h$, cost-weighted version) versus proportional; **ratio**, **regression**, and **GREG** estimators</span>
-<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>  using known auxiliary totals; **post-stratification, raking, and calibration** (and calibration as</span>
-<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>  non-response adjustment); **PPS** unequal-probability sampling paired with HT; **variance estimation** by</span>
-<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>  linearization and the bootstrap; and the **design effect** with effective sample size $n/\text{deff}$.</span>
-<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the firm simulation and its caption (my code; the HT-is-noisy catch is my reading of its</span>
-<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>  output), the PPS-in-reverse remark, the weight-trimming pitfall, and the raking–Markov-random-field link.</span>
-<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>**HT unbiasedness.** Write $R_i=\mathbf 1<span class="sc">\{</span>i\in S<span class="sc">\}</span>$ with $\mathbb E<span class="co">[</span><span class="ot">R_i</span><span class="co">]</span>=\pi_i$. Then</span>
-<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>$\hat t_{\text{HT}}=\sum_{i=1}^N R_i\,y_i/\pi_i$ and</span>
-<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a>\mathbb E<span class="co">[</span><span class="ot">\hat t_{\text{HT}}</span><span class="co">]</span>=\sum_{i=1}^N \frac{y_i}{\pi_i}\,\mathbb E<span class="co">[</span><span class="ot">R_i</span><span class="co">]</span>=\sum_{i=1}^N \frac{y_i}{\pi_i}\,\pi_i=\sum_{i=1}^N y_i=t,</span>
-<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>unbiased for *any* design with all $\pi_i&gt;0$, the one indispensable condition.</span>
-<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>**Neyman allocation.** Minimising the stratified-estimator variance $\sum_h W_h^2\sigma_h^2/n_h$ (with</span>
-<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>$W_h=N_h/N$) subject to $\sum_h n_h=n$, a Lagrange multiplier gives $n_h\propto N_h\sigma_h$; adding a cost</span>
-<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>constraint $\sum_h c_h n_h=C$ gives $n_h\propto N_h\sigma_h/\sqrt{c_h}$. Proportional allocation</span>
-<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a>($n_h\propto N_h$) is the special case where all $\sigma_h$ are equal.</span>
-<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>**Ratio estimator and linearization.** $\hat R=\hat t_y/\hat t_x$ is a ratio of two HT totals, hence</span>
-<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>non-linear. Its first-order Taylor expansion about the true ratio $R$ linearises the residual $y_i-Rx_i$:</span>
-<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>\operatorname{Var}(\hat t_{\text{ratio}})\approx \operatorname{Var}<span class="sc">\!</span>\Big(\sum_{i\in S} w_i (y_i-R x_i)\Big),</span>
-<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>which is why the ratio estimator is precise exactly when $y_i\approx R x_i$ (small residuals); in practice $R$</span>
-<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>is replaced by $\hat R$ to estimate it. The same</span>
-<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a>linearisation trick supplies variances for GREG and other smooth functions of totals.</span>
-<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>**Design effect.** For a one-stage cluster sample with equal clusters of size $m$ and intraclass correlation</span>
-<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>$\rho$, $\text{deff}=1+(m-1)\rho$, so the effective sample size is $n/<span class="co">[</span><span class="ot">1+(m-1)\rho</span><span class="co">]</span>$: the precise cost of the</span>
-<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>within-cluster resemblance that makes clustering cheap.</span>
-<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wildly variable weights.** A few enormous weights (tiny $\pi_i$) give a handful of respondents huge</span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>  influence and balloon the variance; extreme weights are often trimmed, trading a little bias for stability.</span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Calibrating to wrong control totals.** Post-stratification and raking are only as good as the population</span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>  figures you calibrate to; stale or mismatched census totals bake error straight into the weights.</span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting the ratio estimator's bias.** It is biased, and it beats HT only when $x$ and $y$ are</span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>  strongly correlated; its MSE approximates its variance only when $n$ is large and the bias small.</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@bui_survey_sampling</span><span class="co">]</span></span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bui, *A Concise Introduction to Survey Sampling***: design-based estimation throughout, covering inclusion</span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>  probabilities $\pi_i$ and **sampling weights** $w_i=1/\pi_i$ (the number of population units each sampled unit stands for); the **Horvitz–Thompson**</span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>  estimator of a total/mean and its design-unbiasedness; **Neyman / optimal allocation** ($n_h\propto</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>  N_h s_{U,h}$, cost-weighted version) versus proportional, with Neyman never less efficient; **ratio** (biased; the correlation condition for beating HT), **regression**, and</span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>  **GREG** estimators using known auxiliary totals; **post-stratification, raking, and calibration**; **PPS** unequal-probability</span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>  sampling paired with HT and the with-replacement variance; **variance estimation** by</span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>  linearization and the bootstrap; and the **design effect** with effective sample size $n/\text{deff}$.</span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the firm simulation and its caption (my code; the HT-is-noisy catch is my reading of its</span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>  output), the PPS-in-reverse remark and the near-constant-terms reading of PPS, calibration as a non-response</span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>  correction, the weight-trimming and control-totals pitfalls, and the raking–Markov-random-field link.</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a>**HT unbiasedness.** Write $R_i=\mathbf 1<span class="sc">\{</span>i\in S<span class="sc">\}</span>$ with $\mathbb E<span class="co">[</span><span class="ot">R_i</span><span class="co">]</span>=\pi_i$. Then</span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>$\hat t_{\text{HT}}=\sum_{i=1}^N R_i\,y_i/\pi_i$ and</span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>\mathbb E<span class="co">[</span><span class="ot">\hat t_{\text{HT}}</span><span class="co">]</span>=\sum_{i=1}^N \frac{y_i}{\pi_i}\,\mathbb E<span class="co">[</span><span class="ot">R_i</span><span class="co">]</span>=\sum_{i=1}^N \frac{y_i}{\pi_i}\,\pi_i=\sum_{i=1}^N y_i=t,</span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>unbiased for *any* design with all $\pi_i&gt;0$, the one indispensable condition.</span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>**Neyman allocation.** Minimising the stratified-estimator variance $\sum_h W_h^2\sigma_h^2/n_h$ (with</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>$W_h=N_h/N$) subject to $\sum_h n_h=n$, a Lagrange multiplier gives $n_h\propto N_h\sigma_h$; adding a cost</span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>constraint $\sum_h c_h n_h=C$ gives $n_h\propto N_h\sigma_h/\sqrt{c_h}$. Proportional allocation</span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>($n_h\propto N_h$) is the special case where all $\sigma_h$ are equal.</span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>**Ratio estimator and linearization.** $\hat R=\hat t_y/\hat t_x$ is a ratio of two HT totals, hence</span>
+<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a>non-linear. Its first-order Taylor expansion about the true ratio $R$ linearises the residual $y_i-Rx_i$:</span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>\operatorname{Var}(\hat t_{\text{ratio}})\approx \operatorname{Var}<span class="sc">\!</span>\Big(\sum_{i\in S} w_i (y_i-R x_i)\Big),</span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>which is why the ratio estimator is precise exactly when $y_i\approx R x_i$ (small residuals); in practice $R$</span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>is replaced by $\hat R$ to estimate it. The same</span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>linearisation trick supplies variances for GREG and other smooth functions of totals.</span>
 <span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">Sampling &amp; survey design</span><span class="co">](sampling-and-survey-design.qmd)</span> (the designs whose selection</span>
-<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a>  probabilities become these weights) and <span class="co">[</span><span class="ot">estimation</span><span class="co">](estimation.qmd)</span> (design-based vs model-based</span>
-<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>  inference).</span>
-<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Uses:** <span class="co">[</span><span class="ot">the bootstrap</span><span class="co">](the-bootstrap.qmd)</span> for design-consistent variance, and the same</span>
-<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a>  **inverse-probability weighting** idea that powers</span>
-<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">propensity-score weighting</span><span class="co">](../05-causal-inference/matching-and-propensity-scores.qmd)</span> in causal inference</span>
-<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a>  (a survey weight and an IPW weight are the same trick aimed at different problems).</span>
-<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Repairs:** the <span class="co">[</span><span class="ot">non-response and coverage bias</span><span class="co">](sampling-and-survey-design.qmd)</span> that no increase in sample</span>
-<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>  size can fix, via calibration to known population totals, a design-based cousin of</span>
-<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">multiple imputation</span><span class="co">](multiple-imputation.qmd)</span>.</span>
+<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a>**Design effect.** For a one-stage cluster sample with equal clusters of size $m$ and intraclass correlation</span>
+<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a>$\rho$, $\text{deff}=1+(m-1)\rho$, so the effective sample size is $n/<span class="co">[</span><span class="ot">1+(m-1)\rho</span><span class="co">]</span>$: the precise cost of the</span>
+<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a>within-cluster resemblance that makes clustering cheap.</span>
+<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">Sampling &amp; survey design</span><span class="co">](sampling-and-survey-design.qmd)</span> (the designs whose selection</span>
+<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>  probabilities become these weights) and <span class="co">[</span><span class="ot">estimation</span><span class="co">](estimation.qmd)</span> (design-based vs model-based</span>
+<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>  inference).</span>
+<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Uses:** <span class="co">[</span><span class="ot">the bootstrap</span><span class="co">](the-bootstrap.qmd)</span> for design-consistent variance, and the same</span>
+<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a>  **inverse-probability weighting** idea that powers</span>
+<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">propensity-score weighting</span><span class="co">](../05-causal-inference/matching-and-propensity-scores.qmd)</span> in causal inference</span>
+<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a>  (a survey weight and an IPW weight are the same trick aimed at different problems).</span>
+<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Repairs:** the <span class="co">[</span><span class="ot">non-response and coverage bias</span><span class="co">](sampling-and-survey-design.qmd)</span> that no increase in sample</span>
+<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a>  size can fix, via calibration to known population totals, a design-based cousin of</span>
+<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">multiple imputation</span><span class="co">](multiple-imputation.qmd)</span>.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
