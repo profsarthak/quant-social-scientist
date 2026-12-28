@@ -762,7 +762,50 @@
  "methods": {
   "accessibility": {
    "name": "Accessibility measures",
-   "status": "draft",
+   "estimates": "A score for every residential location saying how easily its people can reach a service (doctors, school places, jobs), allowing for distance and for how many other people compete for the same supply, and how unequal those scores are across places.",
+   "because": "You want to know how easily people in each place can reach a service, and who is left out.",
+   "idea": "The simplest measures look only at distance: the travel time to the nearest facility, or the number of facilities within a travel-time range. The gravity model of Hansen adds up the supply everywhere, each discounted by distance, but ignores how many people share it. A ratio per administrative area (population per physician in a county) includes demand but hides variation inside the area and pretends nobody crosses a border. The two-step floating catchment area method (2SFCA) fixes both. Step 1: around each facility, count the people within a threshold travel time and compute its supply per person. Step 2: around each residential location, add up the ratios of every facility within the same threshold. Gravity-based and generalised versions replace the hard threshold with a distance-decay weight. A built-in check: the demand-weighted average score equals total supply over total demand, so the method redistributes the regional ratio across places rather than creating supply.",
+   "assumptions": [
+    {
+     "text": "Distance measures the effort of getting there.",
+     "check": "Use travel time on the real network where straight-line distance is a poor measure of the effort. Travel times from every place to every facility are an input you must compute first (from a road network), once, and the method uses them twice."
+    },
+    {
+     "text": "The catchment threshold is defensible.",
+     "check": "In the basic 2SFCA a doctor at 29 minutes counts fully and one at 31 not at all. Try other thresholds, or a distance-decay version, and see whether the underserved places stay the same."
+    },
+    {
+     "text": "Supply just outside the study area is included.",
+     "check": "Facilities beyond the boundary serve residents inside it; leaving them out makes border areas look worse than they are."
+    },
+    {
+     "text": "The computation is right.",
+     "check": "Multiply each location's score by its demand, add up, and compare with total supply: they must be equal. If the weighted mean doesn't equal total supply over total demand, something is wrong."
+    }
+   ],
+   "pitfalls": [
+    "Equating potential with revealed access. A good score says what people could reach, not what they use; revealed access needs survey or service records.",
+    "Ignoring aspatial barriers. Cost, language, age, poverty and households without a vehicle can matter more than distance; overlay them on the map.",
+    "Counting supply without competition. Distance to the nearest facility and the Hansen gravity model ignore how many people share the same facility.",
+    "Using a ratio per administrative area. It hides large variation inside areas and treats borders as walls.",
+    "Treating the planning objective as neutral. Minimising total travel (efficiency) and minimising the variance of access (equality) can recommend different places for the same new facility."
+   ],
+   "power": "Not a sampling question: the inputs are counts of facilities, their supply and the people around them. What changes the answer is the travel times and the threshold or decay function, so test other choices and see whether the same places come out underserved.",
+   "methodologist_when": "You need travel times on a real road or public-transport network; you want to choose locations for new facilities (location-allocation, or the maximal accessibility equality problem, a quadratic programming problem); access varies by time of day, by season or by transport mode; or you want revealed access from service records.",
+   "related": [
+    {
+     "label": "Asking whether low access clusters, and where?",
+     "result": "spatial-autocorrelation"
+    },
+    {
+     "label": "Relating access to an outcome across places?",
+     "result": "spatial-regression"
+    }
+   ],
+   "sources": [
+    "wang_liu_gis"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/spatial/accessibility.qmd",
@@ -3410,7 +3453,57 @@
   },
   "regionalisation": {
    "name": "Regionalisation and geodemographic clustering",
-   "status": "draft",
+   "estimates": "A small number of groups of areas from many variables at once: either types of places, which may be scattered across the map (geodemographic clustering), or regions of adjoining areas you could draw a boundary around (regionalisation).",
+   "because": "You want to group areas into types of similar places, or into zones of adjoining areas, for example large enough to report figures for.",
+   "idea": "Geodemographic clustering condenses many census maps into one map of types. k-means assigns each area to the cluster with the nearest mean, for a number of clusters k that you choose; agglomerative hierarchical clustering (usually Ward's method) joins the two closest clusters again and again and is cut at the number you want. The types are usually fragmented: a type's areas are strewn across the map. Regionalisation adds one rule, that a group's members must be connected in space, by allowing merges only between neighbours under a spatial weights matrix (spatially constrained Ward) or by methods such as SKATER, REDCAP, AZP and Max-p, some of which also require a minimum population or case count per region. The rule buys geographic coherence and costs fit: a constrained solution cannot beat the unconstrained k-means score.",
+   "assumptions": [
+    {
+     "text": "The variables are on comparable scales and carry different information.",
+     "check": "Map each variable and look at the pairwise scatter plots first. Standardise before clustering (z-scores, a robust version with the median and interquartile range, or 0 to 1); otherwise the variable with the largest units dominates the distances. Take logs, if needed, before scaling."
+    },
+    {
+     "text": "There is a real structure to find.",
+     "check": "A clustering algorithm always returns clusters, even for data with no structure; a hierarchy is always built. Look for a clear gap in the merge heights, compare solutions with different k, linkages or methods, and check that the typology survives."
+    },
+    {
+     "text": "The neighbour rule fits the purpose (for regionalisation).",
+     "check": "Changing the weights, for example from shared borders to four nearest neighbours, changes the regions, and contiguity is then guaranteed only in the new neighbour graph. Report the weights and how results change."
+    },
+    {
+     "text": "The solution is judged on more than fit.",
+     "check": "Compare solutions on geographic coherence (compactness, such as the isoperimetric quotient), on fit (Calinski–Harabasz or silhouette scores) and on how similar they are to each other (adjusted mutual information). For local searches such as AZP, which find a local optimum, rerun from several starting points."
+    }
+   ],
+   "pitfalls": [
+    "Expecting clusters to be regions. Unconstrained clusters are typically fragmented; impose contiguity if the groups must be places.",
+    "Reading area as membership. Large rural polygons make a cluster look bigger than its count of areas: in Rey and coauthors' San Diego example one cluster covers about 74% of the county's land.",
+    "Treating cluster numbers as an order. They are labels only.",
+    "Comparing fit alone. A regionalisation always fits worse than the unconstrained solution.",
+    "Calling a cluster a kind. A profile is an average of areas in the variables you chose; reading it onto the individuals who live there is the ecological fallacy.",
+    "Assuming merged regions are free of spatial autocorrelation. Test the regional data before dropping spatial models."
+   ],
+   "power": "Not a sampling question. For regionalisation the key number is the minimum size per region (a population or case-count threshold), which sets how stable the regional rates are; rerun with a different threshold and see which findings survive the change in scale.",
+   "methodologist_when": "The regions will be used to release data that can't be published at a smaller scale, or for official reporting; you need a minimum population or case count per region; or you must choose between many methods and thresholds and defend one.",
+   "related": [
+    {
+     "label": "Want reliable figures for each small area instead of merging them?",
+     "result": "small-area-estimation"
+    },
+    {
+     "label": "First asking whether values cluster on the map?",
+     "result": "spatial-autocorrelation"
+    },
+    {
+     "label": "Grouping cases that are not places?",
+     "result": "latent-classes-and-clustering"
+    }
+   ],
+   "sources": [
+    "rey_gds",
+    "wang_liu_gis",
+    "murphy_ml"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/spatial/regionalisation.qmd",
