@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="Before today’s deep networks, the way to train a deep model was to teach each layer to describe the layer below it, with no labels at all. The tools for that, restricted Boltzmann machines and autoencoders, are still the clearest way to see what a learned feature is.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/ml-track/rbms-and-autoencoders_files/figure-html/fig-rbm-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Left: a heat map of learned weights, 12 items by 3 hidden units, on a scale from dark (−4) through bone (0) to orange (+4); each hidden unit has dark, large negative weights on one block of four items (items 1 to 4, 9 to 12, and 5 to 8) and near-zero weights elsewhere. Right: average log-likelihood per respondent over 200 epochs; the orange training curve starts on the dashed independent-items line near −8.3, climbs steeply after about epoch 20 and ends near −6.2, just below the black line for the data-generating model near −6.1. Each hidden unit finds one attitude block, and the fit approaches that of the true model.">
 <meta property="og:image:height" content="731">
 <meta property="og:image:width" content="1900">
 </head>
@@ -642,10 +643,10 @@ window.Quarto = {
 <span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a>      <span class="op">+</span> <span class="ss">f"; each unit matches a different attitude: </span><span class="sc">{</span><span class="bu">len</span>(<span class="bu">set</span>(corr.argmax(<span class="dv">1</span>))) <span class="op">==</span> K<span class="sc">}</span><span class="ss">."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-rbm" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-rbm" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Left: a heat map of learned weights, 12 items by 3 hidden units, on a scale from dark (−4) through bone (0) to orange (+4); each hidden unit has dark, large negative weights on one block of four items (items 1 to 4, 9 to 12, and 5 to 8) and near-zero weights elsewhere. Right: average log-likelihood per respondent over 200 epochs; the orange training curve starts on the dashed independent-items line near −8.3, climbs steeply after about epoch 20 and ends near −6.2, just below the black line for the data-generating model near −6.1. Each hidden unit finds one attitude block, and the fit approaches that of the true model.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-rbm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="rbms-and-autoencoders_files/figure-html/fig-rbm-output-1.png" width="950" height="366" class="figure-img">
+<img src="rbms-and-autoencoders_files/figure-html/fig-rbm-output-1.png" alt="Left: a heat map of learned weights, 12 items by 3 hidden units, on a scale from dark (−4) through bone (0) to orange (+4); each hidden unit has dark, large negative weights on one block of four items (items 1 to 4, 9 to 12, and 5 to 8) and near-zero weights elsewhere. Right: average log-likelihood per respondent over 200 epochs; the orange training curve starts on the dashed independent-items line near −8.3, climbs steeply after about epoch 20 and ends near −6.2, just below the black line for the data-generating model near −6.1. Each hidden unit finds one attitude block, and the fit approaches that of the true model." width="950" height="366" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rbm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: A restricted Boltzmann machine trained by contrastive divergence on simulated survey answers (my simulation; respondents, items and attitudes are invented). (a) The learned weight matrix: each hidden unit puts large weights of one sign on one block of four items and near-zero weights elsewhere (the sign is arbitrary; orange is positive, dark negative), so each unit has found one attitude without being told the blocks exist. The black lines mark the true blocks. (b) The exact average log-likelihood per respondent during training (orange) rises from the level of a model that treats items as independent (olive dashed) to close to that of the model that generated the data (ink). The printed numbers below the figure come from this run.
@@ -1561,285 +1562,286 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-rbm</span></span>
 <span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "A restricted Boltzmann machine trained by contrastive divergence on simulated survey answers (my simulation; respondents, items and attitudes are invented). (a) The learned weight matrix: each hidden unit puts large weights of one sign on one block of four items and near-zero weights elsewhere (the sign is arbitrary; orange is positive, dark negative), so each unit has found one attitude without being told the blocks exist. The black lines mark the true blocks. (b) The exact average log-likelihood per respondent during training (orange) rises from the level of a model that treats items as independent (olive dashed) to close to that of the model that generated the data (ink). The printed numbers below the figure come from this run."</span></span>
-<span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (an RBM trained by CD-1, by hand with numpy)"</span></span>
-<span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
-<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.colors <span class="im">import</span> LinearSegmentedColormap</span>
-<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">3</span>)</span>
-<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a><span class="co"># Simulated survey: 600 respondents, 12 yes/no items in three blocks of four.</span></span>
-<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a><span class="co"># Each respondent holds three hidden yes/no attitudes; each item copies its block's</span></span>
-<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a><span class="co"># attitude but is flipped with probability 0.1.</span></span>
-<span id="cb3-134"><a href="#cb3-134" aria-hidden="true" tabindex="-1"></a>N, R, K, flip <span class="op">=</span> <span class="dv">600</span>, <span class="dv">12</span>, <span class="dv">3</span>, <span class="fl">0.1</span></span>
-<span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a>att <span class="op">=</span> rng.random((N, K)) <span class="op">&lt;</span> <span class="fl">0.5</span></span>
-<span id="cb3-136"><a href="#cb3-136" aria-hidden="true" tabindex="-1"></a>block <span class="op">=</span> np.repeat(np.arange(K), R <span class="op">//</span> K)</span>
-<span id="cb3-137"><a href="#cb3-137" aria-hidden="true" tabindex="-1"></a>V <span class="op">=</span> (att[:, block] <span class="op">^</span> (rng.random((N, R)) <span class="op">&lt;</span> flip)).astype(<span class="bu">float</span>)</span>
-<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sigm(a):</span>
-<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> np.exp(<span class="op">-</span>a))</span>
-<span id="cb3-141"><a href="#cb3-141" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> avg_loglik(W, b, c):</span>
-<span id="cb3-143"><a href="#cb3-143" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Exact, because K = 3: the free energy gives the unnormalised log p(v), and</span></span>
-<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a>    <span class="co"># log Z sums over all 2^K hidden states.</span></span>
-<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a>    log_unnorm <span class="op">=</span> V <span class="op">@</span> b <span class="op">+</span> np.logaddexp(<span class="dv">0</span>, c[<span class="va">None</span>, :] <span class="op">+</span> V <span class="op">@</span> W).<span class="bu">sum</span>(<span class="dv">1</span>)</span>
-<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a>    hs <span class="op">=</span> np.array([[(j <span class="op">&gt;&gt;</span> k) <span class="op">&amp;</span> <span class="dv">1</span> <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K)] <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span> <span class="op">**</span> K)], <span class="bu">float</span>)</span>
-<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a>    terms <span class="op">=</span> hs <span class="op">@</span> c <span class="op">+</span> np.logaddexp(<span class="dv">0</span>, b[<span class="va">None</span>, :] <span class="op">+</span> hs <span class="op">@</span> W.T).<span class="bu">sum</span>(<span class="dv">1</span>)</span>
-<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a>    log_Z <span class="op">=</span> terms.<span class="bu">max</span>() <span class="op">+</span> math.log(np.exp(terms <span class="op">-</span> terms.<span class="bu">max</span>()).<span class="bu">sum</span>())</span>
-<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">float</span>(np.mean(log_unnorm <span class="op">-</span> log_Z))</span>
-<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a><span class="co"># Baseline: every item independent (the best model with no hidden units)</span></span>
-<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a>p_item <span class="op">=</span> V.mean(<span class="dv">0</span>)</span>
-<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a>base_ll <span class="op">=</span> <span class="bu">float</span>(np.mean((V <span class="op">*</span> np.log(p_item) <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> V) <span class="op">*</span> np.log(<span class="dv">1</span> <span class="op">-</span> p_item)).<span class="bu">sum</span>(<span class="dv">1</span>)))</span>
-<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a><span class="co"># Ceiling: the log-likelihood under the model that generated the data</span></span>
-<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a>ones <span class="op">=</span> np.stack([V[:, block <span class="op">==</span> j].<span class="bu">sum</span>(<span class="dv">1</span>) <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(K)], <span class="dv">1</span>)</span>
-<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a>true_ll <span class="op">=</span> <span class="bu">float</span>(np.mean(np.log(<span class="fl">0.5</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> flip) <span class="op">**</span> ones <span class="op">*</span> flip <span class="op">**</span> (R <span class="op">//</span> K <span class="op">-</span> ones)</span>
-<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a>                               <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> flip <span class="op">**</span> ones <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> flip) <span class="op">**</span> (R <span class="op">//</span> K <span class="op">-</span> ones)).<span class="bu">sum</span>(<span class="dv">1</span>)))</span>
-<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a><span class="co"># CD-1 training, Murphy's Algorithm 27.3 with biases and plain minibatch SGD</span></span>
-<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>W <span class="op">=</span> <span class="fl">0.01</span> <span class="op">*</span> rng.normal(size<span class="op">=</span>(R, K))</span>
-<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> np.log(p_item <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> p_item))</span>
-<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a>c <span class="op">=</span> np.zeros(K)</span>
-<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a>lr, epochs, B <span class="op">=</span> <span class="fl">0.05</span>, <span class="dv">200</span>, <span class="dv">20</span></span>
-<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a>trace <span class="op">=</span> [avg_loglik(W, b, c)]</span>
-<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ep <span class="kw">in</span> <span class="bu">range</span>(epochs):</span>
-<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> rng.permutation(N)</span>
-<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">0</span>, N, B):</span>
-<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a>        v0 <span class="op">=</span> V[order[s:s <span class="op">+</span> B]]</span>
-<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a>        mu0 <span class="op">=</span> sigm(c <span class="op">+</span> v0 <span class="op">@</span> W)                     <span class="co"># E[h | v], the clamped phase</span></span>
-<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a>        h0 <span class="op">=</span> (rng.random(mu0.shape) <span class="op">&lt;</span> mu0).astype(<span class="bu">float</span>)   <span class="co"># sampled, so h stays a bottleneck</span></span>
-<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a>        v1 <span class="op">=</span> (rng.random(v0.shape) <span class="op">&lt;</span> sigm(b <span class="op">+</span> h0 <span class="op">@</span> W.T)).astype(<span class="bu">float</span>)  <span class="co"># fantasy data</span></span>
-<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>        mu1 <span class="op">=</span> sigm(c <span class="op">+</span> v1 <span class="op">@</span> W)</span>
-<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a>        W <span class="op">+=</span> lr <span class="op">*</span> (v0.T <span class="op">@</span> mu0 <span class="op">-</span> v1.T <span class="op">@</span> mu1) <span class="op">/</span> <span class="bu">len</span>(v0)</span>
-<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>        b <span class="op">+=</span> lr <span class="op">*</span> (v0 <span class="op">-</span> v1).mean(<span class="dv">0</span>)</span>
-<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>        c <span class="op">+=</span> lr <span class="op">*</span> (mu0 <span class="op">-</span> mu1).mean(<span class="dv">0</span>)</span>
-<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>    trace.append(avg_loglik(W, b, c))</span>
-<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a>trace <span class="op">=</span> np.array(trace)</span>
-<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a><span class="co"># Does each hidden unit track one attitude?</span></span>
-<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a>H <span class="op">=</span> sigm(c <span class="op">+</span> V <span class="op">@</span> W)</span>
-<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>corr <span class="op">=</span> np.array([[<span class="bu">abs</span>(np.corrcoef(H[:, k], att[:, j])[<span class="dv">0</span>, <span class="dv">1</span>]) <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(K)] <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K)])</span>
-<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.9</span>), gridspec_kw<span class="op">=</span>{<span class="st">"width_ratios"</span>: [<span class="dv">1</span>, <span class="fl">1.5</span>]})</span>
-<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
-<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>lim <span class="op">=</span> np.<span class="bu">abs</span>(W).<span class="bu">max</span>()</span>
-<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a>div <span class="op">=</span> LinearSegmentedColormap.from_list(<span class="st">"qss_div"</span>, [<span class="st">"#3a3a33"</span>, <span class="st">"#f4f3ec"</span>, <span class="st">"#e8531d"</span>])</span>
-<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(W, cmap<span class="op">=</span>div, vmin<span class="op">=-</span>lim, vmax<span class="op">=</span>lim, aspect<span class="op">=</span><span class="st">"auto"</span>)</span>
-<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(K), [<span class="ss">f"hidden </span><span class="sc">{</span>k <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K)])</span>
-<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(R), [<span class="ss">f"item </span><span class="sc">{</span>r <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(R)])</span>
-<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">False</span>)</span>
-<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> y <span class="kw">in</span> (<span class="fl">3.5</span>, <span class="fl">7.5</span>):</span>
-<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>    ax.axhline(y, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
-<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>fig.colorbar(im, ax<span class="op">=</span>ax, fraction<span class="op">=</span><span class="fl">0.05</span>, pad<span class="op">=</span><span class="fl">0.03</span>, label<span class="op">=</span><span class="st">"weight"</span>)</span>
-<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) learned weights W"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
-<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a>ax.plot(np.arange(epochs <span class="op">+</span> <span class="dv">1</span>), trace, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="st">"RBM trained with CD-1"</span>)</span>
-<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>ax.axhline(true_ll, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">1.0</span>, label<span class="op">=</span><span class="st">"the model that generated the data"</span>)</span>
-<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>ax.axhline(base_ll, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">1.2</span>, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"items treated as independent"</span>)</span>
-<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"epoch (passes over the data)"</span>)</span>
-<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"average log-likelihood per respondent"</span>)</span>
-<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) exact log-likelihood during training"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>lo, hi <span class="op">=</span> <span class="bu">min</span>(base_ll, trace.<span class="bu">min</span>()), <span class="bu">max</span>(true_ll, trace.<span class="bu">max</span>())</span>
-<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(lo <span class="op">-</span> <span class="fl">0.15</span> <span class="op">*</span> (hi <span class="op">-</span> lo), hi <span class="op">+</span> <span class="fl">0.1</span> <span class="op">*</span> (hi <span class="op">-</span> lo))</span>
-<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"center right"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Average log-likelihood per respondent: independent items </span><span class="sc">{</span>base_ll<span class="sc">:.2f}</span><span class="ss">; "</span></span>
-<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"RBM at start </span><span class="sc">{</span>trace[<span class="dv">0</span>]<span class="sc">:.2f}</span><span class="ss">, after </span><span class="sc">{</span>epochs<span class="sc">}</span><span class="ss"> epochs of CD-1 </span><span class="sc">{</span>trace[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.2f}</span><span class="ss">; "</span></span>
-<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"the data-generating model </span><span class="sc">{</span>true_ll<span class="sc">:.2f}</span><span class="ss">."</span>)</span>
-<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>best <span class="op">=</span> corr.<span class="bu">max</span>(<span class="dv">1</span>)</span>
-<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Largest |correlation| between each hidden unit's activation and one true attitude: "</span></span>
-<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>      <span class="op">+</span> <span class="st">", "</span>.join(<span class="ss">f"</span><span class="sc">{</span>x<span class="sc">:.2f}</span><span class="ss">"</span> <span class="cf">for</span> x <span class="kw">in</span> best)</span>
-<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>      <span class="op">+</span> <span class="ss">f"; each unit matches a different attitude: </span><span class="sc">{</span><span class="bu">len</span>(<span class="bu">set</span>(corr.argmax(<span class="dv">1</span>))) <span class="op">==</span> K<span class="sc">}</span><span class="ss">."</span>)</span>
-<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>Two things to read off it.</span>
-<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>**The hidden units found the attitudes.** Nothing told the RBM that the items come in blocks. Each hidden unit</span>
-<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>ended up with large weights on one block and small weights elsewhere, and the printed correlations show each</span>
-<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>unit's activation tracking a different true attitude closely. Whether a unit's weights are positive or negative</span>
-<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>is arbitrary: a unit that switches on for "no" answers carries the same information. This is the sense in which</span>
-<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>an RBM learns features, and it is also why reading its weights resembles reading factor loadings (my reading).</span>
-<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>**A brief, biased gradient still climbs the real likelihood.** CD-1 does not follow the exact likelihood gradient;</span>
-<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>it replaces the model's expectations with a single Gibbs sweep from the data. Panel (b) shows that on this small</span>
-<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>problem the exact log-likelihood still rises steadily from the independence baseline to near the ceiling set by the</span>
-<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>true model. On large models nobody can compute this curve (my note), which is part of why CD's behaviour was</span>
-<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a>studied so carefully.</span>
-<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a><span class="fu">## Going deep {#sec-deep}</span></span>
-<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>Murphy motivates depth with the brain: the standard model of the visual cortex suggests it extracts edges, then</span>
-<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>patches, then surfaces, then objects, each level learning more abstract features. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> He describes</span>
-<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>three ways to build a deep generative model. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deep directed networks** (a sigmoid belief net when every node is binary with logistic links, Neal 1992).</span>
-<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a>  Inference is intractable because hidden causes compete to explain the data ("explaining away"); mean-field</span>
-<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>  approximations may be inaccurate and MCMC slow, and slow inference means slow learning. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deep Boltzmann machines** (Salakhutdinov and Hinton 2009): stacked RBMs, all undirected. Every layer is</span>
-<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a>  conditionally independent given its neighbours, so layer-wise Gibbs sampling is efficient, but the partition</span>
-<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a>  function makes training harder. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deep belief networks** (Hinton et al. 2006): directed arrows everywhere except an undirected RBM at the</span>
-<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>  top, which acts as an associative memory. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The trick that makes it work is that a DBN with tied</span>
-<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>  weights is equivalent to an RBM, so its bottom layer's posterior can be computed exactly as in an RBM; the top</span>
-<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>  RBM acts as a **complementary prior** that makes the posterior factorise. With untied weights the</span>
-<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>  correspondence is approximate, top-down inference is intractable, and DBNs are usually used feedforward.</span>
-<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a>**Greedy layer-wise learning.** Fit an RBM to the data. Freeze its weights, treat its hidden activations as data,</span>
-<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>and fit a second RBM on top. Repeat until you run out of time or memory or begin to overfit a validation set, then</span>
-<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a>assemble the stack into a DBN. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Hinton et al. (2006) showed that each added layer increases a lower</span>
-<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a>bound on the likelihood, though the guarantee needs layers of equal size; with layers of any size it is lost, yet</span>
-<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>the method still works well in practice. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The weights are then fine-tuned with the **up-down**</span>
-<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>procedure. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a><span class="fu">## Autoencoders {#sec-autoencoders}</span></span>
-<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>An **auto-encoder** is a feedforward network trained to predict its own input. To stop it learning the trivial</span>
-<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>identity map, the middle layer is usually a narrow **bottleneck**, so to reconstruct well it has to keep the most</span>
-<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>relevant aspects of the data. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>The anchor result is that a one-hidden-layer autoencoder with **linear** functions learns weights that span the</span>
-<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>same subspace as the first $K$ principal components: linear autoencoders are equivalent to</span>
-<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">PCA</span><span class="co">](unsupervised-learning.qmd)</span> (Karhunen and Joutsensalo 1995; Japkowicz et al. 2000). Nonlinear activations</span>
-<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>let them find nonlinear representations. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Deep autoencoders can learn richer representations, but</span>
-<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>training them by backpropagation from random weights works poorly, because the gradient becomes too small as it</span>
-<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>passes back through the layers and learning gets stuck in poor local minima. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Murphy's general term for</span>
-<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>the first problem is the "vanishing gradient" (Bengio and Frasconi 1995). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The fix that first worked was</span>
-<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>to pre-train a stack of RBMs greedily, unroll them into an autoencoder, and fine-tune the whole system by</span>
-<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a>backpropagation (Hinton and Salakhutdinov 2006). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a>A bottleneck is not the only way to block the identity map. You can require **sparse** hidden activity (Ranzato et</span>
-<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>al. 2006), or corrupt the inputs, for example by setting some to zero, and train the network to restore them: a</span>
-<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>**denoising** autoencoder (Vincent et al. 2010). The denoising version is equivalent to an approximate form of</span>
-<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>maximum likelihood (score matching) applied to an RBM (Vincent 2011), and such models can be stacked. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>Murphy also explains why unsupervised pre-training helped supervised networks: modelling the whole input vector,</span>
-<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>instead of a single response, acts like a data-induced regulariser and helps backpropagation find local minima that</span>
-<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a>generalise well (Erhan et al. 2010). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a><span class="fu">## What these models did {#sec-applications}</span></span>
-<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>Murphy's applications give a sense of scale, with 2012 benchmarks.</span>
-<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Handwritten digits.** A three-hidden-layer DBN (Hinton et al. 2006): two layers pre-trained greedily on 50,000</span>
-<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a>  MNIST digits, which took "a few hours per layer", then the top layer with labels (test error about 2.5%), then</span>
-<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a>  fine-tuning on all 60,000 training images, which took "about a week". The final test error was about 1.25%, the</span>
-<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a>  best on the permutation-invariant version of MNIST at the time; an SVM with a degree-9 polynomial kernel reached</span>
-<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>  1.4% and 1-nearest neighbour 3.1%. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Documents.** A categorical RBM with tied weights, the **replicated softmax** (Salakhutdinov and Hinton 2010),</span>
-<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a>  is an undirected alternative to <span class="co">[</span><span class="ot">LDA</span><span class="co">](topic-models-beyond-lda.qmd)</span>; on Murphy's comparison it beat LDA on test</span>
-<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a>  perplexity, approximated by annealed importance sampling, and on retrieval. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Inference is fast and</span>
-<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a>  exact: a single matrix-vector multiply followed by a sigmoid. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> (Murphy's sentence names LDA here,</span>
-<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a>  but the equation it points to is the RBM's, so I read it as a slip.)</span>
-<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Visualising text.** A deep autoencoder with a two-unit bottleneck, trained on Reuters newswire with 2000-500-250-125-2</span>
-<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a>  layers, produced a two-dimensional map which, in Murphy's reading of its comparison with LSA, captured a lot of</span>
-<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>  the meaning of the documents without using the class labels (Hinton and Salakhutdinov 2006). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Semantic hashing.** Make the middle layer a short **binary** code, say 20 bits, and similar documents get codes</span>
-<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a>  close in Hamming distance; a hash table then retrieves related documents in constant time. For the 402,207 test</span>
-<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>  documents in Reuters RCV1-v2 that gives about 0.4 documents per table entry. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Recommendations.** An RBM with binary hidden and categorical visible units slightly outperformed SVD on the</span>
-<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>  Netflix problem, and combining the two did better still (Salakhutdinov et al. 2007); the winning entry was an</span>
-<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a>  ensemble of many models (Koren 2009a). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> See</span>
-<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">matrix factorization &amp; recommenders</span><span class="co">](matrix-factorization-and-recommenders.qmd)</span>.</span>
-<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
-<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading hidden units as discovered constructs.** A unit that tracks a block of items is a pattern in the data,</span>
-<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a>  not a validated concept. Measurement validity still needs the arguments of</span>
-<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">concepts &amp; measurement</span><span class="co">](../00-overture/concepts-and-measurement.qmd)</span> (my advice). And the labelling is</span>
-<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>  arbitrary: a unit's sign and its position among the hidden units carry no meaning (my gloss, visible in the</span>
-<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>  figure).</span>
-<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating contrastive divergence as maximum likelihood.** CD replaces the model's expectations with brief Gibbs</span>
-<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a>  runs started at the data; it was derived from a difference of KL divergences, not the likelihood itself.</span>
-<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Check what you can, for example likelihood on a small model or held-out performance.</span>
-<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using expected values everywhere in CD.** Replacing the sampled hidden states in the upward passes by their</span>
-<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a>  expectations lets each unit pass more than one bit, so it stops being a bottleneck. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Learning Boltzmann machines with mean field.** The negative phase pushes the bound in the wrong direction,</span>
-<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a>  which is why early attempts failed. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting that the partition function depends on the input size.** For documents of different lengths, the</span>
-<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a>  replicated softmax scales the hidden biases by document length to compensate. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading a 2012 benchmark as current.** The MNIST and Netflix numbers are historical (my note); the conceptual</span>
-<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a>  points (distributed codes, energy-based training, linear autoencoder = PCA) are what last.</span>
-<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-329"><a href="#cb3-329" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb3-330"><a href="#cb3-330" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-331"><a href="#cb3-331" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb3-332"><a href="#cb3-332" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*, §27.7 "Restricted Boltzmann machines":** Boltzmann</span>
-<span id="cb3-333"><a href="#cb3-333" aria-hidden="true" tabindex="-1"></a>  machines (Ackley et al. 1985) and the restriction (Hinton 2002; Smolensky 1986); products of experts (Hinton 1999;</span>
-<span id="cb3-334"><a href="#cb3-334" aria-hidden="true" tabindex="-1"></a>  Hinton and Teh 2001) and the Berlusconi example (Salakhutdinov and Hinton 2010); localist versus distributed codes;</span>
-<span id="cb3-335"><a href="#cb3-335" aria-hidden="true" tabindex="-1"></a>  the factorised posterior; **§27.7.1** binary, categorical and Gaussian RBMs, the exponential family harmonium</span>
-<span id="cb3-336"><a href="#cb3-336" aria-hidden="true" tabindex="-1"></a>  (Welling et al. 2004), Gaussian hidden units as factor analysis (Marks and Movellan 2001) and their weakness on</span>
-<span id="cb3-337"><a href="#cb3-337" aria-hidden="true" tabindex="-1"></a>  Netflix (Salakhutdinov et al. 2007); **§27.7.2** the clamped and unclamped gradient, block Gibbs, why mean field</span>
-<span id="cb3-338"><a href="#cb3-338" aria-hidden="true" tabindex="-1"></a>  fails (Salakhutdinov and Hinton 2009), contrastive divergence and Algorithm 27.3, fantasy data, the sampling</span>
-<span id="cb3-339"><a href="#cb3-339" aria-hidden="true" tabindex="-1"></a>  detail, persistent CD (Younes 1989; Tieleman 2008); **§27.7.3** replicated softmax versus LDA, RBMs for</span>
-<span id="cb3-340"><a href="#cb3-340" aria-hidden="true" tabindex="-1"></a>  collaborative filtering (Koren 2009a).</span>
-<span id="cb3-341"><a href="#cb3-341" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, Ch 28 "Deep learning":** the visual-cortex motivation and the field's fast evolution; **§28.2** deep</span>
-<span id="cb3-342"><a href="#cb3-342" aria-hidden="true" tabindex="-1"></a>  directed networks (Neal 1992), deep Boltzmann machines, deep belief networks (Hinton et al. 2006), complementary</span>
-<span id="cb3-343"><a href="#cb3-343" aria-hidden="true" tabindex="-1"></a>  priors, greedy layer-wise learning and the up-down procedure; **§28.3** the vanishing gradient (Bengio and</span>
-<span id="cb3-344"><a href="#cb3-344" aria-hidden="true" tabindex="-1"></a>  Frasconi 1995), generative pre-training as a regulariser (Erhan et al. 2010), auto-encoders, linear auto-encoders</span>
-<span id="cb3-345"><a href="#cb3-345" aria-hidden="true" tabindex="-1"></a>  as PCA (Karhunen and Joutsensalo 1995; Japkowicz et al. 2000), RBM pre-training (Hinton and Salakhutdinov 2006),</span>
-<span id="cb3-346"><a href="#cb3-346" aria-hidden="true" tabindex="-1"></a>  sparse (Ranzato et al. 2006) and denoising auto-encoders (Vincent et al. 2010; Vincent 2011); **§28.4** MNIST,</span>
-<span id="cb3-347"><a href="#cb3-347" aria-hidden="true" tabindex="-1"></a>  Reuters visualisation and semantic hashing.</span>
-<span id="cb3-348"><a href="#cb3-348" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Murphy's:** the survey framing and the comparison with factor loadings; the $2^K$ arithmetic; the</span>
-<span id="cb3-349"><a href="#cb3-349" aria-hidden="true" tabindex="-1"></a>  simulation, the exact-likelihood check and every number in the figure; the note that current practice mostly</span>
-<span id="cb3-350"><a href="#cb3-350" aria-hidden="true" tabindex="-1"></a>  skips pre-training; the pitfalls on validity, labelling and dated benchmarks.</span>
-<span id="cb3-351"><a href="#cb3-351" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-352"><a href="#cb3-352" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-353"><a href="#cb3-353" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
-<span id="cb3-354"><a href="#cb3-354" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-355"><a href="#cb3-355" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb3-356"><a href="#cb3-356" aria-hidden="true" tabindex="-1"></a>**The binary RBM.** With visible $\mathbf v \in <span class="sc">\{</span>0,1<span class="sc">\}</span>^R$, hidden $\mathbf h \in <span class="sc">\{</span>0,1<span class="sc">\}</span>^K$, weights $W$ ($R \times K$)</span>
-<span id="cb3-357"><a href="#cb3-357" aria-hidden="true" tabindex="-1"></a>and biases $\mathbf b$, $\mathbf c$,</span>
-<span id="cb3-358"><a href="#cb3-358" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-359"><a href="#cb3-359" aria-hidden="true" tabindex="-1"></a>p(\mathbf v, \mathbf h \mid \theta) = \frac{1}{Z(\theta)} \exp\big(-E(\mathbf v, \mathbf h; \theta)\big), \qquad</span>
-<span id="cb3-360"><a href="#cb3-360" aria-hidden="true" tabindex="-1"></a>E(\mathbf v, \mathbf h; \theta) = -\mathbf v^\top W \mathbf h - \mathbf b^\top \mathbf v - \mathbf c^\top \mathbf h .</span>
-<span id="cb3-361"><a href="#cb3-361" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-362"><a href="#cb3-362" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-363"><a href="#cb3-363" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-364"><a href="#cb3-364" aria-hidden="true" tabindex="-1"></a>**Conditionals.** $p(h_k = 1 \mid \mathbf v) = \text{sigm}(c_k + \mathbf w_{:,k}^\top \mathbf v)$ and</span>
-<span id="cb3-365"><a href="#cb3-365" aria-hidden="true" tabindex="-1"></a>$p(v_r = 1 \mid \mathbf h) = \text{sigm}(b_r + \mathbf w_{r,:}\mathbf h)$, each layer factorising given the other.</span>
-<span id="cb3-366"><a href="#cb3-366" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-367"><a href="#cb3-367" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-368"><a href="#cb3-368" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** a hidden unit switches on when the input matches its weight pattern; a visible unit</span></span>
-<span id="cb3-369"><a href="#cb3-369" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; switches on when the active hidden units vote for it.</span></span>
-<span id="cb3-370"><a href="#cb3-370" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-371"><a href="#cb3-371" aria-hidden="true" tabindex="-1"></a>**Free energy.** Summing out $\mathbf h$, $p(\mathbf v) \propto \exp(-F(\mathbf v))$ with</span>
-<span id="cb3-372"><a href="#cb3-372" aria-hidden="true" tabindex="-1"></a>$F(\mathbf v) = -\mathbf b^\top \mathbf v - \sum_k \log\big(1 + e^{c_k + \mathbf w_{:,k}^\top \mathbf v}\big)$. Naively</span>
-<span id="cb3-373"><a href="#cb3-373" aria-hidden="true" tabindex="-1"></a>$Z$ costs $O(2^R 2^K)$; summing one layer out analytically reduces this to $O(\min<span class="sc">\{</span>R 2^K, K 2^R<span class="sc">\}</span>)$ <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>,</span>
-<span id="cb3-374"><a href="#cb3-374" aria-hidden="true" tabindex="-1"></a>which is how the figure computes the exact likelihood with $K = 3$.</span>
-<span id="cb3-375"><a href="#cb3-375" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-376"><a href="#cb3-376" aria-hidden="true" tabindex="-1"></a>**Gradient.** Per weight,</span>
-<span id="cb3-377"><a href="#cb3-377" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-378"><a href="#cb3-378" aria-hidden="true" tabindex="-1"></a>\frac{\partial \ell}{\partial w_{rk}} = \mathbb E\left<span class="co">[</span><span class="ot">v_r h_k \mid \mathbf v, \theta\right</span><span class="co">]</span>_{\text{data}} - \mathbb E\left[v_r h_k \mid \theta\right]_{\text{model}} .</span>
-<span id="cb3-379"><a href="#cb3-379" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-380"><a href="#cb3-380" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> CD-$K$ replaces the model expectation by one computed from $K$ up–down Gibbs sweeps started at the</span>
-<span id="cb3-381"><a href="#cb3-381" aria-hidden="true" tabindex="-1"></a>data vector. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-382"><a href="#cb3-382" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-383"><a href="#cb3-383" aria-hidden="true" tabindex="-1"></a>**Linear autoencoder and PCA.** For $\mathbf v \to \mathbf h \to \hat{\mathbf v}$ with linear maps and squared</span>
-<span id="cb3-384"><a href="#cb3-384" aria-hidden="true" tabindex="-1"></a>reconstruction error, the optimal $K$-unit code spans the subspace of the first $K$ principal components.</span>
-<span id="cb3-385"><a href="#cb3-385" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-386"><a href="#cb3-386" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-387"><a href="#cb3-387" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-388"><a href="#cb3-388" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb3-389"><a href="#cb3-389" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-390"><a href="#cb3-390" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">Markov random fields</span><span class="co">](markov-random-fields.qmd)</span> (Boltzmann machines are MRFs with hidden nodes),</span>
-<span id="cb3-391"><a href="#cb3-391" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">MCMC in depth</span><span class="co">](../02-inference/mcmc-in-depth.qmd)</span> (block Gibbs sampling) and</span>
-<span id="cb3-392"><a href="#cb3-392" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">deep learning: neural networks</span><span class="co">](deep-learning-neural-networks.qmd)</span> (backpropagation and the vanishing gradient).</span>
-<span id="cb3-393"><a href="#cb3-393" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Classical cousins:** PCA in <span class="co">[</span><span class="ot">unsupervised learning</span><span class="co">](unsupervised-learning.qmd)</span>, factor models and</span>
-<span id="cb3-394"><a href="#cb3-394" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">latent classes</span><span class="co">](latent-classes-and-sem-trees.qmd)</span>, and <span class="co">[</span><span class="ot">ICA &amp; sparse coding</span><span class="co">](ica-and-sparse-coding.qmd)</span></span>
-<span id="cb3-395"><a href="#cb3-395" aria-hidden="true" tabindex="-1"></a>  (another way to learn features from unlabelled data).</span>
-<span id="cb3-396"><a href="#cb3-396" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Same tasks, other tools:** <span class="co">[</span><span class="ot">topic models beyond LDA</span><span class="co">](topic-models-beyond-lda.qmd)</span> and</span>
-<span id="cb3-397"><a href="#cb3-397" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">matrix factorization &amp; recommenders</span><span class="co">](matrix-factorization-and-recommenders.qmd)</span>.</span>
-<span id="cb3-398"><a href="#cb3-398" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Inference tools it leans on:** <span class="co">[</span><span class="ot">variational inference</span><span class="co">](variational-inference.qmd)</span> (why mean field fails here)</span>
-<span id="cb3-399"><a href="#cb3-399" aria-hidden="true" tabindex="-1"></a>  and <span class="co">[</span><span class="ot">annealed importance sampling</span><span class="co">](../02-inference/auxiliary-variables-and-tempering.qmd#sec-ais)</span> (how RBM</span>
-<span id="cb3-400"><a href="#cb3-400" aria-hidden="true" tabindex="-1"></a>  likelihoods are estimated).</span>
+<span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Left: a heat map of learned weights, 12 items by 3 hidden units, on a scale from dark (−4) through bone (0) to orange (+4); each hidden unit has dark, large negative weights on one block of four items (items 1 to 4, 9 to 12, and 5 to 8) and near-zero weights elsewhere. Right: average log-likelihood per respondent over 200 epochs; the orange training curve starts on the dashed independent-items line near −8.3, climbs steeply after about epoch 20 and ends near −6.2, just below the black line for the data-generating model near −6.1. Each hidden unit finds one attitude block, and the fit approaches that of the true model."</span></span>
+<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (an RBM trained by CD-1, by hand with numpy)"</span></span>
+<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.colors <span class="im">import</span> LinearSegmentedColormap</span>
+<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">3</span>)</span>
+<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a><span class="co"># Simulated survey: 600 respondents, 12 yes/no items in three blocks of four.</span></span>
+<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a><span class="co"># Each respondent holds three hidden yes/no attitudes; each item copies its block's</span></span>
+<span id="cb3-134"><a href="#cb3-134" aria-hidden="true" tabindex="-1"></a><span class="co"># attitude but is flipped with probability 0.1.</span></span>
+<span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a>N, R, K, flip <span class="op">=</span> <span class="dv">600</span>, <span class="dv">12</span>, <span class="dv">3</span>, <span class="fl">0.1</span></span>
+<span id="cb3-136"><a href="#cb3-136" aria-hidden="true" tabindex="-1"></a>att <span class="op">=</span> rng.random((N, K)) <span class="op">&lt;</span> <span class="fl">0.5</span></span>
+<span id="cb3-137"><a href="#cb3-137" aria-hidden="true" tabindex="-1"></a>block <span class="op">=</span> np.repeat(np.arange(K), R <span class="op">//</span> K)</span>
+<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a>V <span class="op">=</span> (att[:, block] <span class="op">^</span> (rng.random((N, R)) <span class="op">&lt;</span> flip)).astype(<span class="bu">float</span>)</span>
+<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sigm(a):</span>
+<span id="cb3-141"><a href="#cb3-141" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> np.exp(<span class="op">-</span>a))</span>
+<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-143"><a href="#cb3-143" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> avg_loglik(W, b, c):</span>
+<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Exact, because K = 3: the free energy gives the unnormalised log p(v), and</span></span>
+<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a>    <span class="co"># log Z sums over all 2^K hidden states.</span></span>
+<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a>    log_unnorm <span class="op">=</span> V <span class="op">@</span> b <span class="op">+</span> np.logaddexp(<span class="dv">0</span>, c[<span class="va">None</span>, :] <span class="op">+</span> V <span class="op">@</span> W).<span class="bu">sum</span>(<span class="dv">1</span>)</span>
+<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a>    hs <span class="op">=</span> np.array([[(j <span class="op">&gt;&gt;</span> k) <span class="op">&amp;</span> <span class="dv">1</span> <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K)] <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span> <span class="op">**</span> K)], <span class="bu">float</span>)</span>
+<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a>    terms <span class="op">=</span> hs <span class="op">@</span> c <span class="op">+</span> np.logaddexp(<span class="dv">0</span>, b[<span class="va">None</span>, :] <span class="op">+</span> hs <span class="op">@</span> W.T).<span class="bu">sum</span>(<span class="dv">1</span>)</span>
+<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a>    log_Z <span class="op">=</span> terms.<span class="bu">max</span>() <span class="op">+</span> math.log(np.exp(terms <span class="op">-</span> terms.<span class="bu">max</span>()).<span class="bu">sum</span>())</span>
+<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">float</span>(np.mean(log_unnorm <span class="op">-</span> log_Z))</span>
+<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a><span class="co"># Baseline: every item independent (the best model with no hidden units)</span></span>
+<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a>p_item <span class="op">=</span> V.mean(<span class="dv">0</span>)</span>
+<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a>base_ll <span class="op">=</span> <span class="bu">float</span>(np.mean((V <span class="op">*</span> np.log(p_item) <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> V) <span class="op">*</span> np.log(<span class="dv">1</span> <span class="op">-</span> p_item)).<span class="bu">sum</span>(<span class="dv">1</span>)))</span>
+<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a><span class="co"># Ceiling: the log-likelihood under the model that generated the data</span></span>
+<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a>ones <span class="op">=</span> np.stack([V[:, block <span class="op">==</span> j].<span class="bu">sum</span>(<span class="dv">1</span>) <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(K)], <span class="dv">1</span>)</span>
+<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a>true_ll <span class="op">=</span> <span class="bu">float</span>(np.mean(np.log(<span class="fl">0.5</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> flip) <span class="op">**</span> ones <span class="op">*</span> flip <span class="op">**</span> (R <span class="op">//</span> K <span class="op">-</span> ones)</span>
+<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a>                               <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> flip <span class="op">**</span> ones <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> flip) <span class="op">**</span> (R <span class="op">//</span> K <span class="op">-</span> ones)).<span class="bu">sum</span>(<span class="dv">1</span>)))</span>
+<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a><span class="co"># CD-1 training, Murphy's Algorithm 27.3 with biases and plain minibatch SGD</span></span>
+<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a>W <span class="op">=</span> <span class="fl">0.01</span> <span class="op">*</span> rng.normal(size<span class="op">=</span>(R, K))</span>
+<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> np.log(p_item <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> p_item))</span>
+<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a>c <span class="op">=</span> np.zeros(K)</span>
+<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a>lr, epochs, B <span class="op">=</span> <span class="fl">0.05</span>, <span class="dv">200</span>, <span class="dv">20</span></span>
+<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a>trace <span class="op">=</span> [avg_loglik(W, b, c)]</span>
+<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ep <span class="kw">in</span> <span class="bu">range</span>(epochs):</span>
+<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> rng.permutation(N)</span>
+<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">0</span>, N, B):</span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a>        v0 <span class="op">=</span> V[order[s:s <span class="op">+</span> B]]</span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a>        mu0 <span class="op">=</span> sigm(c <span class="op">+</span> v0 <span class="op">@</span> W)                     <span class="co"># E[h | v], the clamped phase</span></span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a>        h0 <span class="op">=</span> (rng.random(mu0.shape) <span class="op">&lt;</span> mu0).astype(<span class="bu">float</span>)   <span class="co"># sampled, so h stays a bottleneck</span></span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>        v1 <span class="op">=</span> (rng.random(v0.shape) <span class="op">&lt;</span> sigm(b <span class="op">+</span> h0 <span class="op">@</span> W.T)).astype(<span class="bu">float</span>)  <span class="co"># fantasy data</span></span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a>        mu1 <span class="op">=</span> sigm(c <span class="op">+</span> v1 <span class="op">@</span> W)</span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>        W <span class="op">+=</span> lr <span class="op">*</span> (v0.T <span class="op">@</span> mu0 <span class="op">-</span> v1.T <span class="op">@</span> mu1) <span class="op">/</span> <span class="bu">len</span>(v0)</span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>        b <span class="op">+=</span> lr <span class="op">*</span> (v0 <span class="op">-</span> v1).mean(<span class="dv">0</span>)</span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>        c <span class="op">+=</span> lr <span class="op">*</span> (mu0 <span class="op">-</span> mu1).mean(<span class="dv">0</span>)</span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a>    trace.append(avg_loglik(W, b, c))</span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a>trace <span class="op">=</span> np.array(trace)</span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a><span class="co"># Does each hidden unit track one attitude?</span></span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>H <span class="op">=</span> sigm(c <span class="op">+</span> V <span class="op">@</span> W)</span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a>corr <span class="op">=</span> np.array([[<span class="bu">abs</span>(np.corrcoef(H[:, k], att[:, j])[<span class="dv">0</span>, <span class="dv">1</span>]) <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(K)] <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K)])</span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.9</span>), gridspec_kw<span class="op">=</span>{<span class="st">"width_ratios"</span>: [<span class="dv">1</span>, <span class="fl">1.5</span>]})</span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a>lim <span class="op">=</span> np.<span class="bu">abs</span>(W).<span class="bu">max</span>()</span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a>div <span class="op">=</span> LinearSegmentedColormap.from_list(<span class="st">"qss_div"</span>, [<span class="st">"#3a3a33"</span>, <span class="st">"#f4f3ec"</span>, <span class="st">"#e8531d"</span>])</span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(W, cmap<span class="op">=</span>div, vmin<span class="op">=-</span>lim, vmax<span class="op">=</span>lim, aspect<span class="op">=</span><span class="st">"auto"</span>)</span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(K), [<span class="ss">f"hidden </span><span class="sc">{</span>k <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K)])</span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(R), [<span class="ss">f"item </span><span class="sc">{</span>r <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(R)])</span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">False</span>)</span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> y <span class="kw">in</span> (<span class="fl">3.5</span>, <span class="fl">7.5</span>):</span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>    ax.axhline(y, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>fig.colorbar(im, ax<span class="op">=</span>ax, fraction<span class="op">=</span><span class="fl">0.05</span>, pad<span class="op">=</span><span class="fl">0.03</span>, label<span class="op">=</span><span class="st">"weight"</span>)</span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) learned weights W"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>ax.plot(np.arange(epochs <span class="op">+</span> <span class="dv">1</span>), trace, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="st">"RBM trained with CD-1"</span>)</span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>ax.axhline(true_ll, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">1.0</span>, label<span class="op">=</span><span class="st">"the model that generated the data"</span>)</span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>ax.axhline(base_ll, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">1.2</span>, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"items treated as independent"</span>)</span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"epoch (passes over the data)"</span>)</span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"average log-likelihood per respondent"</span>)</span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) exact log-likelihood during training"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>lo, hi <span class="op">=</span> <span class="bu">min</span>(base_ll, trace.<span class="bu">min</span>()), <span class="bu">max</span>(true_ll, trace.<span class="bu">max</span>())</span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(lo <span class="op">-</span> <span class="fl">0.15</span> <span class="op">*</span> (hi <span class="op">-</span> lo), hi <span class="op">+</span> <span class="fl">0.1</span> <span class="op">*</span> (hi <span class="op">-</span> lo))</span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"center right"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Average log-likelihood per respondent: independent items </span><span class="sc">{</span>base_ll<span class="sc">:.2f}</span><span class="ss">; "</span></span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"RBM at start </span><span class="sc">{</span>trace[<span class="dv">0</span>]<span class="sc">:.2f}</span><span class="ss">, after </span><span class="sc">{</span>epochs<span class="sc">}</span><span class="ss"> epochs of CD-1 </span><span class="sc">{</span>trace[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.2f}</span><span class="ss">; "</span></span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"the data-generating model </span><span class="sc">{</span>true_ll<span class="sc">:.2f}</span><span class="ss">."</span>)</span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>best <span class="op">=</span> corr.<span class="bu">max</span>(<span class="dv">1</span>)</span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Largest |correlation| between each hidden unit's activation and one true attitude: "</span></span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>      <span class="op">+</span> <span class="st">", "</span>.join(<span class="ss">f"</span><span class="sc">{</span>x<span class="sc">:.2f}</span><span class="ss">"</span> <span class="cf">for</span> x <span class="kw">in</span> best)</span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>      <span class="op">+</span> <span class="ss">f"; each unit matches a different attitude: </span><span class="sc">{</span><span class="bu">len</span>(<span class="bu">set</span>(corr.argmax(<span class="dv">1</span>))) <span class="op">==</span> K<span class="sc">}</span><span class="ss">."</span>)</span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a>Two things to read off it.</span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>**The hidden units found the attitudes.** Nothing told the RBM that the items come in blocks. Each hidden unit</span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>ended up with large weights on one block and small weights elsewhere, and the printed correlations show each</span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>unit's activation tracking a different true attitude closely. Whether a unit's weights are positive or negative</span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>is arbitrary: a unit that switches on for "no" answers carries the same information. This is the sense in which</span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>an RBM learns features, and it is also why reading its weights resembles reading factor loadings (my reading).</span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>**A brief, biased gradient still climbs the real likelihood.** CD-1 does not follow the exact likelihood gradient;</span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>it replaces the model's expectations with a single Gibbs sweep from the data. Panel (b) shows that on this small</span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>problem the exact log-likelihood still rises steadily from the independence baseline to near the ceiling set by the</span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a>true model. On large models nobody can compute this curve (my note), which is part of why CD's behaviour was</span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>studied so carefully.</span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a><span class="fu">## Going deep {#sec-deep}</span></span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>Murphy motivates depth with the brain: the standard model of the visual cortex suggests it extracts edges, then</span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>patches, then surfaces, then objects, each level learning more abstract features. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> He describes</span>
+<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>three ways to build a deep generative model. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deep directed networks** (a sigmoid belief net when every node is binary with logistic links, Neal 1992).</span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>  Inference is intractable because hidden causes compete to explain the data ("explaining away"); mean-field</span>
+<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a>  approximations may be inaccurate and MCMC slow, and slow inference means slow learning. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deep Boltzmann machines** (Salakhutdinov and Hinton 2009): stacked RBMs, all undirected. Every layer is</span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a>  conditionally independent given its neighbours, so layer-wise Gibbs sampling is efficient, but the partition</span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>  function makes training harder. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deep belief networks** (Hinton et al. 2006): directed arrows everywhere except an undirected RBM at the</span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>  top, which acts as an associative memory. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The trick that makes it work is that a DBN with tied</span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>  weights is equivalent to an RBM, so its bottom layer's posterior can be computed exactly as in an RBM; the top</span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>  RBM acts as a **complementary prior** that makes the posterior factorise. With untied weights the</span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>  correspondence is approximate, top-down inference is intractable, and DBNs are usually used feedforward.</span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>**Greedy layer-wise learning.** Fit an RBM to the data. Freeze its weights, treat its hidden activations as data,</span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a>and fit a second RBM on top. Repeat until you run out of time or memory or begin to overfit a validation set, then</span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a>assemble the stack into a DBN. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Hinton et al. (2006) showed that each added layer increases a lower</span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>bound on the likelihood, though the guarantee needs layers of equal size; with layers of any size it is lost, yet</span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>the method still works well in practice. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The weights are then fine-tuned with the **up-down**</span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>procedure. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a><span class="fu">## Autoencoders {#sec-autoencoders}</span></span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>An **auto-encoder** is a feedforward network trained to predict its own input. To stop it learning the trivial</span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>identity map, the middle layer is usually a narrow **bottleneck**, so to reconstruct well it has to keep the most</span>
+<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a>relevant aspects of the data. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>The anchor result is that a one-hidden-layer autoencoder with **linear** functions learns weights that span the</span>
+<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a>same subspace as the first $K$ principal components: linear autoencoders are equivalent to</span>
+<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">PCA</span><span class="co">](unsupervised-learning.qmd)</span> (Karhunen and Joutsensalo 1995; Japkowicz et al. 2000). Nonlinear activations</span>
+<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>let them find nonlinear representations. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Deep autoencoders can learn richer representations, but</span>
+<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>training them by backpropagation from random weights works poorly, because the gradient becomes too small as it</span>
+<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>passes back through the layers and learning gets stuck in poor local minima. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Murphy's general term for</span>
+<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>the first problem is the "vanishing gradient" (Bengio and Frasconi 1995). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The fix that first worked was</span>
+<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a>to pre-train a stack of RBMs greedily, unroll them into an autoencoder, and fine-tune the whole system by</span>
+<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a>backpropagation (Hinton and Salakhutdinov 2006). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>A bottleneck is not the only way to block the identity map. You can require **sparse** hidden activity (Ranzato et</span>
+<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>al. 2006), or corrupt the inputs, for example by setting some to zero, and train the network to restore them: a</span>
+<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>**denoising** autoencoder (Vincent et al. 2010). The denoising version is equivalent to an approximate form of</span>
+<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>maximum likelihood (score matching) applied to an RBM (Vincent 2011), and such models can be stacked. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>Murphy also explains why unsupervised pre-training helped supervised networks: modelling the whole input vector,</span>
+<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a>instead of a single response, acts like a data-induced regulariser and helps backpropagation find local minima that</span>
+<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a>generalise well (Erhan et al. 2010). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a><span class="fu">## What these models did {#sec-applications}</span></span>
+<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>Murphy's applications give a sense of scale, with 2012 benchmarks.</span>
+<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Handwritten digits.** A three-hidden-layer DBN (Hinton et al. 2006): two layers pre-trained greedily on 50,000</span>
+<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a>  MNIST digits, which took "a few hours per layer", then the top layer with labels (test error about 2.5%), then</span>
+<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a>  fine-tuning on all 60,000 training images, which took "about a week". The final test error was about 1.25%, the</span>
+<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>  best on the permutation-invariant version of MNIST at the time; an SVM with a degree-9 polynomial kernel reached</span>
+<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>  1.4% and 1-nearest neighbour 3.1%. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Documents.** A categorical RBM with tied weights, the **replicated softmax** (Salakhutdinov and Hinton 2010),</span>
+<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a>  is an undirected alternative to <span class="co">[</span><span class="ot">LDA</span><span class="co">](topic-models-beyond-lda.qmd)</span>; on Murphy's comparison it beat LDA on test</span>
+<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a>  perplexity, approximated by annealed importance sampling, and on retrieval. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Inference is fast and</span>
+<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a>  exact: a single matrix-vector multiply followed by a sigmoid. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> (Murphy's sentence names LDA here,</span>
+<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a>  but the equation it points to is the RBM's, so I read it as a slip.)</span>
+<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Visualising text.** A deep autoencoder with a two-unit bottleneck, trained on Reuters newswire with 2000-500-250-125-2</span>
+<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>  layers, produced a two-dimensional map which, in Murphy's reading of its comparison with LSA, captured a lot of</span>
+<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a>  the meaning of the documents without using the class labels (Hinton and Salakhutdinov 2006). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Semantic hashing.** Make the middle layer a short **binary** code, say 20 bits, and similar documents get codes</span>
+<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>  close in Hamming distance; a hash table then retrieves related documents in constant time. For the 402,207 test</span>
+<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>  documents in Reuters RCV1-v2 that gives about 0.4 documents per table entry. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Recommendations.** An RBM with binary hidden and categorical visible units slightly outperformed SVD on the</span>
+<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a>  Netflix problem, and combining the two did better still (Salakhutdinov et al. 2007); the winning entry was an</span>
+<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a>  ensemble of many models (Koren 2009a). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> See</span>
+<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">matrix factorization &amp; recommenders</span><span class="co">](matrix-factorization-and-recommenders.qmd)</span>.</span>
+<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
+<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading hidden units as discovered constructs.** A unit that tracks a block of items is a pattern in the data,</span>
+<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a>  not a validated concept. Measurement validity still needs the arguments of</span>
+<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">concepts &amp; measurement</span><span class="co">](../00-overture/concepts-and-measurement.qmd)</span> (my advice). And the labelling is</span>
+<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>  arbitrary: a unit's sign and its position among the hidden units carry no meaning (my gloss, visible in the</span>
+<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a>  figure).</span>
+<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating contrastive divergence as maximum likelihood.** CD replaces the model's expectations with brief Gibbs</span>
+<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a>  runs started at the data; it was derived from a difference of KL divergences, not the likelihood itself.</span>
+<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Check what you can, for example likelihood on a small model or held-out performance.</span>
+<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using expected values everywhere in CD.** Replacing the sampled hidden states in the upward passes by their</span>
+<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a>  expectations lets each unit pass more than one bit, so it stops being a bottleneck. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Learning Boltzmann machines with mean field.** The negative phase pushes the bound in the wrong direction,</span>
+<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a>  which is why early attempts failed. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting that the partition function depends on the input size.** For documents of different lengths, the</span>
+<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a>  replicated softmax scales the hidden biases by document length to compensate. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading a 2012 benchmark as current.** The MNIST and Netflix numbers are historical (my note); the conceptual</span>
+<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a>  points (distributed codes, energy-based training, linear autoencoder = PCA) are what last.</span>
+<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-329"><a href="#cb3-329" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-330"><a href="#cb3-330" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb3-331"><a href="#cb3-331" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-332"><a href="#cb3-332" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb3-333"><a href="#cb3-333" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*, §27.7 "Restricted Boltzmann machines":** Boltzmann</span>
+<span id="cb3-334"><a href="#cb3-334" aria-hidden="true" tabindex="-1"></a>  machines (Ackley et al. 1985) and the restriction (Hinton 2002; Smolensky 1986); products of experts (Hinton 1999;</span>
+<span id="cb3-335"><a href="#cb3-335" aria-hidden="true" tabindex="-1"></a>  Hinton and Teh 2001) and the Berlusconi example (Salakhutdinov and Hinton 2010); localist versus distributed codes;</span>
+<span id="cb3-336"><a href="#cb3-336" aria-hidden="true" tabindex="-1"></a>  the factorised posterior; **§27.7.1** binary, categorical and Gaussian RBMs, the exponential family harmonium</span>
+<span id="cb3-337"><a href="#cb3-337" aria-hidden="true" tabindex="-1"></a>  (Welling et al. 2004), Gaussian hidden units as factor analysis (Marks and Movellan 2001) and their weakness on</span>
+<span id="cb3-338"><a href="#cb3-338" aria-hidden="true" tabindex="-1"></a>  Netflix (Salakhutdinov et al. 2007); **§27.7.2** the clamped and unclamped gradient, block Gibbs, why mean field</span>
+<span id="cb3-339"><a href="#cb3-339" aria-hidden="true" tabindex="-1"></a>  fails (Salakhutdinov and Hinton 2009), contrastive divergence and Algorithm 27.3, fantasy data, the sampling</span>
+<span id="cb3-340"><a href="#cb3-340" aria-hidden="true" tabindex="-1"></a>  detail, persistent CD (Younes 1989; Tieleman 2008); **§27.7.3** replicated softmax versus LDA, RBMs for</span>
+<span id="cb3-341"><a href="#cb3-341" aria-hidden="true" tabindex="-1"></a>  collaborative filtering (Koren 2009a).</span>
+<span id="cb3-342"><a href="#cb3-342" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, Ch 28 "Deep learning":** the visual-cortex motivation and the field's fast evolution; **§28.2** deep</span>
+<span id="cb3-343"><a href="#cb3-343" aria-hidden="true" tabindex="-1"></a>  directed networks (Neal 1992), deep Boltzmann machines, deep belief networks (Hinton et al. 2006), complementary</span>
+<span id="cb3-344"><a href="#cb3-344" aria-hidden="true" tabindex="-1"></a>  priors, greedy layer-wise learning and the up-down procedure; **§28.3** the vanishing gradient (Bengio and</span>
+<span id="cb3-345"><a href="#cb3-345" aria-hidden="true" tabindex="-1"></a>  Frasconi 1995), generative pre-training as a regulariser (Erhan et al. 2010), auto-encoders, linear auto-encoders</span>
+<span id="cb3-346"><a href="#cb3-346" aria-hidden="true" tabindex="-1"></a>  as PCA (Karhunen and Joutsensalo 1995; Japkowicz et al. 2000), RBM pre-training (Hinton and Salakhutdinov 2006),</span>
+<span id="cb3-347"><a href="#cb3-347" aria-hidden="true" tabindex="-1"></a>  sparse (Ranzato et al. 2006) and denoising auto-encoders (Vincent et al. 2010; Vincent 2011); **§28.4** MNIST,</span>
+<span id="cb3-348"><a href="#cb3-348" aria-hidden="true" tabindex="-1"></a>  Reuters visualisation and semantic hashing.</span>
+<span id="cb3-349"><a href="#cb3-349" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Murphy's:** the survey framing and the comparison with factor loadings; the $2^K$ arithmetic; the</span>
+<span id="cb3-350"><a href="#cb3-350" aria-hidden="true" tabindex="-1"></a>  simulation, the exact-likelihood check and every number in the figure; the note that current practice mostly</span>
+<span id="cb3-351"><a href="#cb3-351" aria-hidden="true" tabindex="-1"></a>  skips pre-training; the pitfalls on validity, labelling and dated benchmarks.</span>
+<span id="cb3-352"><a href="#cb3-352" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-353"><a href="#cb3-353" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-354"><a href="#cb3-354" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
+<span id="cb3-355"><a href="#cb3-355" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-356"><a href="#cb3-356" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb3-357"><a href="#cb3-357" aria-hidden="true" tabindex="-1"></a>**The binary RBM.** With visible $\mathbf v \in <span class="sc">\{</span>0,1<span class="sc">\}</span>^R$, hidden $\mathbf h \in <span class="sc">\{</span>0,1<span class="sc">\}</span>^K$, weights $W$ ($R \times K$)</span>
+<span id="cb3-358"><a href="#cb3-358" aria-hidden="true" tabindex="-1"></a>and biases $\mathbf b$, $\mathbf c$,</span>
+<span id="cb3-359"><a href="#cb3-359" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-360"><a href="#cb3-360" aria-hidden="true" tabindex="-1"></a>p(\mathbf v, \mathbf h \mid \theta) = \frac{1}{Z(\theta)} \exp\big(-E(\mathbf v, \mathbf h; \theta)\big), \qquad</span>
+<span id="cb3-361"><a href="#cb3-361" aria-hidden="true" tabindex="-1"></a>E(\mathbf v, \mathbf h; \theta) = -\mathbf v^\top W \mathbf h - \mathbf b^\top \mathbf v - \mathbf c^\top \mathbf h .</span>
+<span id="cb3-362"><a href="#cb3-362" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-363"><a href="#cb3-363" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-364"><a href="#cb3-364" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-365"><a href="#cb3-365" aria-hidden="true" tabindex="-1"></a>**Conditionals.** $p(h_k = 1 \mid \mathbf v) = \text{sigm}(c_k + \mathbf w_{:,k}^\top \mathbf v)$ and</span>
+<span id="cb3-366"><a href="#cb3-366" aria-hidden="true" tabindex="-1"></a>$p(v_r = 1 \mid \mathbf h) = \text{sigm}(b_r + \mathbf w_{r,:}\mathbf h)$, each layer factorising given the other.</span>
+<span id="cb3-367"><a href="#cb3-367" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-368"><a href="#cb3-368" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-369"><a href="#cb3-369" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** a hidden unit switches on when the input matches its weight pattern; a visible unit</span></span>
+<span id="cb3-370"><a href="#cb3-370" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; switches on when the active hidden units vote for it.</span></span>
+<span id="cb3-371"><a href="#cb3-371" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-372"><a href="#cb3-372" aria-hidden="true" tabindex="-1"></a>**Free energy.** Summing out $\mathbf h$, $p(\mathbf v) \propto \exp(-F(\mathbf v))$ with</span>
+<span id="cb3-373"><a href="#cb3-373" aria-hidden="true" tabindex="-1"></a>$F(\mathbf v) = -\mathbf b^\top \mathbf v - \sum_k \log\big(1 + e^{c_k + \mathbf w_{:,k}^\top \mathbf v}\big)$. Naively</span>
+<span id="cb3-374"><a href="#cb3-374" aria-hidden="true" tabindex="-1"></a>$Z$ costs $O(2^R 2^K)$; summing one layer out analytically reduces this to $O(\min<span class="sc">\{</span>R 2^K, K 2^R<span class="sc">\}</span>)$ <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>,</span>
+<span id="cb3-375"><a href="#cb3-375" aria-hidden="true" tabindex="-1"></a>which is how the figure computes the exact likelihood with $K = 3$.</span>
+<span id="cb3-376"><a href="#cb3-376" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-377"><a href="#cb3-377" aria-hidden="true" tabindex="-1"></a>**Gradient.** Per weight,</span>
+<span id="cb3-378"><a href="#cb3-378" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-379"><a href="#cb3-379" aria-hidden="true" tabindex="-1"></a>\frac{\partial \ell}{\partial w_{rk}} = \mathbb E\left<span class="co">[</span><span class="ot">v_r h_k \mid \mathbf v, \theta\right</span><span class="co">]</span>_{\text{data}} - \mathbb E\left[v_r h_k \mid \theta\right]_{\text{model}} .</span>
+<span id="cb3-380"><a href="#cb3-380" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-381"><a href="#cb3-381" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> CD-$K$ replaces the model expectation by one computed from $K$ up–down Gibbs sweeps started at the</span>
+<span id="cb3-382"><a href="#cb3-382" aria-hidden="true" tabindex="-1"></a>data vector. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-383"><a href="#cb3-383" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-384"><a href="#cb3-384" aria-hidden="true" tabindex="-1"></a>**Linear autoencoder and PCA.** For $\mathbf v \to \mathbf h \to \hat{\mathbf v}$ with linear maps and squared</span>
+<span id="cb3-385"><a href="#cb3-385" aria-hidden="true" tabindex="-1"></a>reconstruction error, the optimal $K$-unit code spans the subspace of the first $K$ principal components.</span>
+<span id="cb3-386"><a href="#cb3-386" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-387"><a href="#cb3-387" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-388"><a href="#cb3-388" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-389"><a href="#cb3-389" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb3-390"><a href="#cb3-390" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-391"><a href="#cb3-391" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">Markov random fields</span><span class="co">](markov-random-fields.qmd)</span> (Boltzmann machines are MRFs with hidden nodes),</span>
+<span id="cb3-392"><a href="#cb3-392" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">MCMC in depth</span><span class="co">](../02-inference/mcmc-in-depth.qmd)</span> (block Gibbs sampling) and</span>
+<span id="cb3-393"><a href="#cb3-393" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">deep learning: neural networks</span><span class="co">](deep-learning-neural-networks.qmd)</span> (backpropagation and the vanishing gradient).</span>
+<span id="cb3-394"><a href="#cb3-394" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Classical cousins:** PCA in <span class="co">[</span><span class="ot">unsupervised learning</span><span class="co">](unsupervised-learning.qmd)</span>, factor models and</span>
+<span id="cb3-395"><a href="#cb3-395" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">latent classes</span><span class="co">](latent-classes-and-sem-trees.qmd)</span>, and <span class="co">[</span><span class="ot">ICA &amp; sparse coding</span><span class="co">](ica-and-sparse-coding.qmd)</span></span>
+<span id="cb3-396"><a href="#cb3-396" aria-hidden="true" tabindex="-1"></a>  (another way to learn features from unlabelled data).</span>
+<span id="cb3-397"><a href="#cb3-397" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Same tasks, other tools:** <span class="co">[</span><span class="ot">topic models beyond LDA</span><span class="co">](topic-models-beyond-lda.qmd)</span> and</span>
+<span id="cb3-398"><a href="#cb3-398" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">matrix factorization &amp; recommenders</span><span class="co">](matrix-factorization-and-recommenders.qmd)</span>.</span>
+<span id="cb3-399"><a href="#cb3-399" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Inference tools it leans on:** <span class="co">[</span><span class="ot">variational inference</span><span class="co">](variational-inference.qmd)</span> (why mean field fails here)</span>
+<span id="cb3-400"><a href="#cb3-400" aria-hidden="true" tabindex="-1"></a>  and <span class="co">[</span><span class="ot">annealed importance sampling</span><span class="co">](../02-inference/auxiliary-variables-and-tempering.qmd#sec-ais)</span> (how RBM</span>
+<span id="cb3-401"><a href="#cb3-401" aria-hidden="true" tabindex="-1"></a>  likelihoods are estimated).</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

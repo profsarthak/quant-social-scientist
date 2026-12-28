@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="k-means draws hard borders and guesses round blobs. Its probabilistic parent, the Gaussian mixture fit by EM, gives soft memberships, real densities, and one of the most reusable algorithms in statistics.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/ml-track/mixture-models-and-em_files/figure-html/fig-em-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Left: histogram of simulated values from about −6 to 9 with three peaks near −3, 1 and 5, overlaid with three dashed component curves and their solid sum, which follows the histogram closely. Right: the log-likelihood over 60 EM iterations, jumping from about −2375 to −2305 on the first step, creeping up until about iteration 15, then climbing steeply to about −2172 and flat from about iteration 40. EM recovers the three subgroups, and its log-likelihood never falls although the climb is uneven.">
 <meta property="og:image:height" content="711">
 <meta property="og:image:width" content="1708">
 </head>
@@ -598,10 +599,10 @@ r_{ik} = \frac{\pi_k\,\mathcal N(x_i\mid\mu_k,\Sigma_k)}{\sum_{k'=1}^{K}\pi_{k'}
 <span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-em" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-em" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Left: histogram of simulated values from about −6 to 9 with three peaks near −3, 1 and 5, overlaid with three dashed component curves and their solid sum, which follows the histogram closely. Right: the log-likelihood over 60 EM iterations, jumping from about −2375 to −2305 on the first step, creeping up until about iteration 15, then climbing steeply to about −2172 and flat from about iteration 40. EM recovers the three subgroups, and its log-likelihood never falls although the climb is uneven.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-em-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="mixture-models-and-em_files/figure-html/fig-em-output-1.png" width="854" height="356" class="figure-img">
+<img src="mixture-models-and-em_files/figure-html/fig-em-output-1.png" alt="Left: histogram of simulated values from about −6 to 9 with three peaks near −3, 1 and 5, overlaid with three dashed component curves and their solid sum, which follows the histogram closely. Right: the log-likelihood over 60 EM iterations, jumping from about −2375 to −2305 on the first step, creeping up until about iteration 15, then climbing steeply to about −2172 and flat from about iteration 40. EM recovers the three subgroups, and its log-likelihood never falls although the climb is uneven." width="854" height="356" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-em-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: My illustration: fitting a 3-component Gaussian mixture by hand with EM on simulated 1-D data (true weights 0.30/0.45/0.25, means −3, 1, 5). Left: the data histogram with the three fitted component densities (dashed) and their weighted sum (solid) after 60 EM iterations; the fit recovers the three subgroups, giving each point a soft membership rather than a hard label. Right: the observed-data log-likelihood at each iteration. It never falls, as EM guarantees, but it is not a smooth climb: after a quick first step it crawls for a dozen or so iterations, then rises steeply and levels off by about iteration 40. The E-step (responsibilities) and M-step (weighted means, variances and weights) are coded directly; no library does the fitting.
@@ -1448,153 +1449,154 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-em</span></span>
 <span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "My illustration: fitting a 3-component Gaussian mixture by hand with EM on simulated 1-D data (true weights 0.30/0.45/0.25, means −3, 1, 5). Left: the data histogram with the three fitted component densities (dashed) and their weighted sum (solid) after 60 EM iterations; the fit recovers the three subgroups, giving each point a soft membership rather than a hard label. Right: the observed-data log-likelihood at each iteration. It never falls, as EM guarantees, but it is not a smooth climb: after a quick first step it crawls for a dozen or so iterations, then rises steeply and levels off by about iteration 40. The E-step (responsibilities) and M-step (weighted means, variances and weights) are coded directly; no library does the fitting."</span></span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the EM code"</span></span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">1</span>)</span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a><span class="co"># true 1-D mixture: three Gaussians</span></span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">900</span></span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> rng.choice(<span class="dv">3</span>, size<span class="op">=</span>N, p<span class="op">=</span>[<span class="fl">0.3</span>, <span class="fl">0.45</span>, <span class="fl">0.25</span>])</span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>mus_true <span class="op">=</span> np.array([<span class="op">-</span><span class="fl">3.0</span>, <span class="fl">1.0</span>, <span class="fl">5.0</span>])<span class="op">;</span> sds_true <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.8</span>, <span class="fl">1.2</span>])</span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> rng.normal(mus_true[z], sds_true[z])</span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> normpdf(x, m, s):</span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.exp(<span class="op">-</span><span class="fl">0.5</span><span class="op">*</span>((x<span class="op">-</span>m)<span class="op">/</span>s)<span class="op">**</span><span class="dv">2</span>) <span class="op">/</span> (s<span class="op">*</span>np.sqrt(<span class="dv">2</span><span class="op">*</span>np.pi))</span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>K <span class="op">=</span> <span class="dv">3</span></span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>mu <span class="op">=</span> np.quantile(x, [<span class="fl">0.2</span>, <span class="fl">0.5</span>, <span class="fl">0.8</span>]).astype(<span class="bu">float</span>)   <span class="co"># init</span></span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>sd <span class="op">=</span> np.full(K, x.std())<span class="op">;</span> pi <span class="op">=</span> np.full(K, <span class="dv">1</span><span class="op">/</span>K)</span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>loglik <span class="op">=</span> []</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> it <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">60</span>):</span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>    <span class="co"># E-step: responsibilities (N x K)</span></span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>    comp <span class="op">=</span> np.stack([pi[k]<span class="op">*</span>normpdf(x, mu[k], sd[k]) <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K)], axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>    tot <span class="op">=</span> comp.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>    loglik.append(np.<span class="bu">sum</span>(np.log(tot)))</span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> comp <span class="op">/</span> tot[:, <span class="va">None</span>]</span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>    <span class="co"># M-step: weighted MLEs</span></span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>    rk <span class="op">=</span> r.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>    pi <span class="op">=</span> rk <span class="op">/</span> N</span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>    mu <span class="op">=</span> (r <span class="op">*</span> x[:, <span class="va">None</span>]).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>) <span class="op">/</span> rk</span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>    sd <span class="op">=</span> np.sqrt((r <span class="op">*</span> (x[:, <span class="va">None</span>] <span class="op">-</span> mu)<span class="op">**</span><span class="dv">2</span>).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>) <span class="op">/</span> rk)</span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>fig, (axL, axR) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.8</span>),</span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>                               gridspec_kw<span class="op">=</span>{<span class="st">"width_ratios"</span>: [<span class="fl">1.6</span>, <span class="dv">1</span>]})</span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> np.linspace(x.<span class="bu">min</span>()<span class="op">-</span><span class="dv">1</span>, x.<span class="bu">max</span>()<span class="op">+</span><span class="dv">1</span>, <span class="dv">400</span>)</span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>axL.hist(x, bins<span class="op">=</span><span class="dv">45</span>, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span><span class="st">"#e4e3d8"</span>, edgecolor<span class="op">=</span><span class="st">"#f4f3ec"</span>)</span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="co"># Mixture components are nominal identities -&gt; categorical register.</span></span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> [<span class="st">"#e8531d"</span>, <span class="st">"#2b7a74"</span>, <span class="st">"#3f5c78"</span>]</span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>total <span class="op">=</span> np.zeros_like(grid)</span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K):</span>
-<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>    dens <span class="op">=</span> pi[k]<span class="op">*</span>normpdf(grid, mu[k], sd[k])<span class="op">;</span> total <span class="op">+=</span> dens</span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>    axL.plot(grid, dens, <span class="st">"--"</span>, color<span class="op">=</span>colors[k], lw<span class="op">=</span><span class="fl">1.6</span>)</span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>axL.plot(grid, total, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">2.2</span>, label<span class="op">=</span><span class="st">"fitted mixture"</span>)</span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>axL.set_title(<span class="st">"GMM fit (3 components)"</span>)<span class="op">;</span> axL.set_xlabel(<span class="st">"x"</span>)<span class="op">;</span> axL.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>axR.plot(<span class="bu">range</span>(<span class="dv">1</span>, <span class="bu">len</span>(loglik)<span class="op">+</span><span class="dv">1</span>), loglik, <span class="st">"o-"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, ms<span class="op">=</span><span class="fl">3.5</span>, lw<span class="op">=</span><span class="fl">1.6</span>)</span>
-<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>axR.set_title(<span class="st">"Log-likelihood ↑ every step"</span>)<span class="op">;</span> axR.set_xlabel(<span class="st">"EM iteration"</span>)</span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>axR.set_ylabel(<span class="st">"observed-data log-likelihood"</span>)</span>
-<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a><span class="fu">## k-means is "hard EM"</span></span>
-<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>Murphy frames **k-means as a "hard EM" special case** of GMM-EM [@murphy_ml]. Fix **equal mixing weights**</span>
-<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a>($\pi_k=1/K$) and **equal spherical covariances** ($\Sigma_k=\sigma^2 I$), and replace each point's posterior</span>
-<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>by a spike on its single most probable cluster <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. The soft responsibilities become **hard 0/1</span>
-<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>assignments** (each point to its nearest centroid), and the two steps become exactly k-means: the **E-step assigns points to the</span>
-<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>nearest centre**, the **M-step recomputes centres as the mean of assigned points** <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. k-means is</span>
-<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>a GMM with the uncertainty switched off.</span>
-<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a><span class="fu">## EM beyond mixtures</span></span>
-<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>EM is far more general than clustering <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>:</span>
-<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Missing data**: e.g. fitting a multivariate Normal with missing entries (the missing values are the</span>
-<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>  latent variables).</span>
-<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Latent-variable models**: <span class="co">[</span><span class="ot">factor analysis</span><span class="co">](../03-regression/factor-analysis.qmd)</span> and, for sequences,</span>
-<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">**hidden Markov models**</span><span class="co">](hidden-markov-models.qmd)</span> (where EM is the **Baum–Welch** algorithm).</span>
-<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>**Choosing $K$** is a <span class="co">[</span><span class="ot">model-selection</span><span class="co">](../02-inference/bayesian-model-comparison.qmd)</span> problem <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
-<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>Unlike k-means reconstruction error (which always falls as $K$ grows), a GMM's **validation negative</span>
-<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>log-likelihood is U-shaped**: it eventually rises as the model overfits, so you can pick $K$ at the</span>
-<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>minimum, or use **BIC** / variational Bayes to penalise complexity <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
-<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting a single EM run.** It finds a *local* optimum; use several random restarts (or k-means++ seeding)</span>
-<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>  and keep the best log-likelihood. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Variance collapse.** A component can latch onto one point and shrink its variance toward zero, sending</span>
-<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>  the likelihood to infinity (Murphy's "collapsing variance problem"); his fix is MAP estimation with a</span>
-<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>  prior on the parameters. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Picking K by training likelihood.** It only ever improves with K; judge on a validation set or by BIC.</span>
-<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting label-switching.** Cluster labels are arbitrary; don't over-interpret which index is which</span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a>  across runs. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using a GMM when clusters aren't roughly Gaussian.** The model imposes elliptical components; very</span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>  non-Gaussian shapes need a different density.</span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective***: the **GMM** as a weighted sum of Gaussians</span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>  with mixing weights $\pi_k$, latent assignment $z_i$, and **soft-clustering responsibilities**; the</span>
-<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>  **log-sum** difficulty and non-convex, label-switching likelihood; the **EM algorithm** with the **E-step**</span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>  responsibility formula and the **M-step** responsibility-weighted updates for $\pi_k,\mu_k,\Sigma_k$;</span>
-<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>  **monotonic** likelihood increase and convergence to a **local** optimum (restarts, k-means++ seeding);</span>
-<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>  **k-means as hard EM** (equal weights, equal spherical $\Sigma$, a hard argmax assignment); EM's broader use for **missing</span>
-<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>  data**, **factor analysis**, and **HMMs (Baum–Welch)**; the **collapsing variance problem** and its MAP</span>
-<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>  fix; and **choosing $K$** by validation likelihood or BIC (Section 11.5).</span>
-<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions**: the social-science examples in *Why it matters*; the 1-D EM simulation in the figure;</span>
-<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>  the non-Gaussian-shapes pitfall; and the small-variance ($\sigma^2\to0$) route to k-means in the appendix,</span>
-<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>  which is my framing (Murphy uses the hard argmax assignment directly).</span>
-<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>**Why EM climbs the likelihood.** EM maximises a lower bound. For any distribution $q(z)$ over the latent</span>
-<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>labels, Jensen's inequality gives</span>
-<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>$\ell(\theta) \ge \sum_i \mathbb{E}_{q}<span class="co">[</span><span class="ot">\log p(x_i,z_i\mid\theta)</span><span class="co">]</span> + H(q) \equiv \mathcal L(q,\theta)$, the</span>
-<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>**ELBO**. The **E-step** sets $q(z_i)=p(z_i\mid x_i,\theta^{\text{old}})$ (the responsibilities), which makes</span>
-<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>the bound **tight** ($\mathcal L=\ell$). The **M-step** maximises $\mathcal L$ over $\theta$. Since the</span>
-<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>E-step touches the bound to $\ell$ and the M-step only raises it, $\ell$ **cannot decrease**. That is the</span>
-<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>monotonicity guarantee.</span>
-<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>**The M-step updates are weighted MLEs.** Maximising the expected complete-data log-likelihood</span>
-<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>$\sum_i\sum_k r_{ik}\big<span class="co">[</span><span class="ot">\log\pi_k + \log\mathcal N(x_i\mid\mu_k,\Sigma_k)\big</span><span class="co">]</span>$ over each parameter (with the</span>
-<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>$\sum_k\pi_k=1$ Lagrange constraint) yields exactly the soft-count formulas above: every point contributes</span>
-<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>to every cluster, weighted by its responsibility.</span>
-<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>**The k-means limit.** With $\Sigma_k=\sigma^2 I$, the responsibility</span>
-<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>$r_{ik}\propto \exp(-<span class="sc">\|</span>x_i-\mu_k<span class="sc">\|</span>^2/2\sigma^2)$; as $\sigma^2\to0$ the softmax becomes an argmax, so</span>
-<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>$r_{ik}\in<span class="sc">\{</span>0,1<span class="sc">\}</span>$ picks the nearest centroid, which is the hard E-step of k-means.</span>
-<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">unsupervised learning / k-means</span><span class="co">](unsupervised-learning.qmd)</span> (the hard-clustering special</span>
-<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>  case), <span class="co">[</span><span class="ot">common distributions</span><span class="co">](../01-foundations/common-distributions.qmd)</span> (the Gaussian components), and</span>
-<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">maximum likelihood</span><span class="co">](../02-inference/maximum-likelihood.qmd)</span> (what the M-step maximises).</span>
-<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Generalises to:** <span class="co">[</span><span class="ot">factor analysis</span><span class="co">](../03-regression/factor-analysis.qmd)</span> and</span>
-<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">hidden Markov models</span><span class="co">](hidden-markov-models.qmd)</span> (a mixture whose labels follow a Markov chain), both fit</span>
-<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>  by EM.</span>
-<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Compares with:** <span class="co">[</span><span class="ot">hierarchical Bayesian models</span><span class="co">](../02-inference/hierarchical-bayesian-models.qmd)</span>: a</span>
-<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>  fully Bayesian mixture puts priors on $\pi,\mu,\Sigma$ and samples instead of point-maximising.</span>
-<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Applied in:** <span class="co">[</span><span class="ot">searching for groups</span><span class="co">](latent-classes-and-sem-trees.qmd)</span>: latent class and profile</span>
-<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>  analysis, factor mixtures, how social scientists choose $K$ (ICs, bootstrap LRTs, entropy), and SEM trees</span>
-<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>  as the observed-covariate alternative.</span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Drops the fixed $K$:** <span class="co">[</span><span class="ot">Dirichlet process mixtures</span><span class="co">](dirichlet-process-mixtures.qmd)</span>: the Bayesian non-parametric</span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>  route that puts a prior on an unlimited number of components instead of fixing $K$.</span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">variational inference</span><span class="co">](variational-inference.qmd)</span>, which climbs the same ELBO when the</span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>  E-step can no longer be exact; its VB-EM version can switch off unneeded components to help choose $K$.</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Left: histogram of simulated values from about −6 to 9 with three peaks near −3, 1 and 5, overlaid with three dashed component curves and their solid sum, which follows the histogram closely. Right: the log-likelihood over 60 EM iterations, jumping from about −2375 to −2305 on the first step, creeping up until about iteration 15, then climbing steeply to about −2172 and flat from about iteration 40. EM recovers the three subgroups, and its log-likelihood never falls although the climb is uneven."</span></span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the EM code"</span></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">1</span>)</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a><span class="co"># true 1-D mixture: three Gaussians</span></span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">900</span></span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> rng.choice(<span class="dv">3</span>, size<span class="op">=</span>N, p<span class="op">=</span>[<span class="fl">0.3</span>, <span class="fl">0.45</span>, <span class="fl">0.25</span>])</span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>mus_true <span class="op">=</span> np.array([<span class="op">-</span><span class="fl">3.0</span>, <span class="fl">1.0</span>, <span class="fl">5.0</span>])<span class="op">;</span> sds_true <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.8</span>, <span class="fl">1.2</span>])</span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> rng.normal(mus_true[z], sds_true[z])</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> normpdf(x, m, s):</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.exp(<span class="op">-</span><span class="fl">0.5</span><span class="op">*</span>((x<span class="op">-</span>m)<span class="op">/</span>s)<span class="op">**</span><span class="dv">2</span>) <span class="op">/</span> (s<span class="op">*</span>np.sqrt(<span class="dv">2</span><span class="op">*</span>np.pi))</span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>K <span class="op">=</span> <span class="dv">3</span></span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>mu <span class="op">=</span> np.quantile(x, [<span class="fl">0.2</span>, <span class="fl">0.5</span>, <span class="fl">0.8</span>]).astype(<span class="bu">float</span>)   <span class="co"># init</span></span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>sd <span class="op">=</span> np.full(K, x.std())<span class="op">;</span> pi <span class="op">=</span> np.full(K, <span class="dv">1</span><span class="op">/</span>K)</span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>loglik <span class="op">=</span> []</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> it <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">60</span>):</span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>    <span class="co"># E-step: responsibilities (N x K)</span></span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>    comp <span class="op">=</span> np.stack([pi[k]<span class="op">*</span>normpdf(x, mu[k], sd[k]) <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K)], axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>    tot <span class="op">=</span> comp.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>    loglik.append(np.<span class="bu">sum</span>(np.log(tot)))</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> comp <span class="op">/</span> tot[:, <span class="va">None</span>]</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>    <span class="co"># M-step: weighted MLEs</span></span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>    rk <span class="op">=</span> r.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>    pi <span class="op">=</span> rk <span class="op">/</span> N</span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>    mu <span class="op">=</span> (r <span class="op">*</span> x[:, <span class="va">None</span>]).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>) <span class="op">/</span> rk</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a>    sd <span class="op">=</span> np.sqrt((r <span class="op">*</span> (x[:, <span class="va">None</span>] <span class="op">-</span> mu)<span class="op">**</span><span class="dv">2</span>).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>) <span class="op">/</span> rk)</span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>fig, (axL, axR) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.8</span>),</span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>                               gridspec_kw<span class="op">=</span>{<span class="st">"width_ratios"</span>: [<span class="fl">1.6</span>, <span class="dv">1</span>]})</span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> np.linspace(x.<span class="bu">min</span>()<span class="op">-</span><span class="dv">1</span>, x.<span class="bu">max</span>()<span class="op">+</span><span class="dv">1</span>, <span class="dv">400</span>)</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>axL.hist(x, bins<span class="op">=</span><span class="dv">45</span>, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span><span class="st">"#e4e3d8"</span>, edgecolor<span class="op">=</span><span class="st">"#f4f3ec"</span>)</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a><span class="co"># Mixture components are nominal identities -&gt; categorical register.</span></span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> [<span class="st">"#e8531d"</span>, <span class="st">"#2b7a74"</span>, <span class="st">"#3f5c78"</span>]</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>total <span class="op">=</span> np.zeros_like(grid)</span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K):</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>    dens <span class="op">=</span> pi[k]<span class="op">*</span>normpdf(grid, mu[k], sd[k])<span class="op">;</span> total <span class="op">+=</span> dens</span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>    axL.plot(grid, dens, <span class="st">"--"</span>, color<span class="op">=</span>colors[k], lw<span class="op">=</span><span class="fl">1.6</span>)</span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>axL.plot(grid, total, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">2.2</span>, label<span class="op">=</span><span class="st">"fitted mixture"</span>)</span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>axL.set_title(<span class="st">"GMM fit (3 components)"</span>)<span class="op">;</span> axL.set_xlabel(<span class="st">"x"</span>)<span class="op">;</span> axL.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>axR.plot(<span class="bu">range</span>(<span class="dv">1</span>, <span class="bu">len</span>(loglik)<span class="op">+</span><span class="dv">1</span>), loglik, <span class="st">"o-"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, ms<span class="op">=</span><span class="fl">3.5</span>, lw<span class="op">=</span><span class="fl">1.6</span>)</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>axR.set_title(<span class="st">"Log-likelihood ↑ every step"</span>)<span class="op">;</span> axR.set_xlabel(<span class="st">"EM iteration"</span>)</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>axR.set_ylabel(<span class="st">"observed-data log-likelihood"</span>)</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a><span class="fu">## k-means is "hard EM"</span></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a>Murphy frames **k-means as a "hard EM" special case** of GMM-EM [@murphy_ml]. Fix **equal mixing weights**</span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>($\pi_k=1/K$) and **equal spherical covariances** ($\Sigma_k=\sigma^2 I$), and replace each point's posterior</span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>by a spike on its single most probable cluster <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. The soft responsibilities become **hard 0/1</span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>assignments** (each point to its nearest centroid), and the two steps become exactly k-means: the **E-step assigns points to the</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>nearest centre**, the **M-step recomputes centres as the mean of assigned points** <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. k-means is</span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>a GMM with the uncertainty switched off.</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a><span class="fu">## EM beyond mixtures</span></span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>EM is far more general than clustering <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>:</span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Missing data**: e.g. fitting a multivariate Normal with missing entries (the missing values are the</span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>  latent variables).</span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Latent-variable models**: <span class="co">[</span><span class="ot">factor analysis</span><span class="co">](../03-regression/factor-analysis.qmd)</span> and, for sequences,</span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">**hidden Markov models**</span><span class="co">](hidden-markov-models.qmd)</span> (where EM is the **Baum–Welch** algorithm).</span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>**Choosing $K$** is a <span class="co">[</span><span class="ot">model-selection</span><span class="co">](../02-inference/bayesian-model-comparison.qmd)</span> problem <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>Unlike k-means reconstruction error (which always falls as $K$ grows), a GMM's **validation negative</span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>log-likelihood is U-shaped**: it eventually rises as the model overfits, so you can pick $K$ at the</span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>minimum, or use **BIC** / variational Bayes to penalise complexity <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting a single EM run.** It finds a *local* optimum; use several random restarts (or k-means++ seeding)</span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>  and keep the best log-likelihood. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Variance collapse.** A component can latch onto one point and shrink its variance toward zero, sending</span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>  the likelihood to infinity (Murphy's "collapsing variance problem"); his fix is MAP estimation with a</span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>  prior on the parameters. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Picking K by training likelihood.** It only ever improves with K; judge on a validation set or by BIC.</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting label-switching.** Cluster labels are arbitrary; don't over-interpret which index is which</span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>  across runs. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using a GMM when clusters aren't roughly Gaussian.** The model imposes elliptical components; very</span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>  non-Gaussian shapes need a different density.</span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective***: the **GMM** as a weighted sum of Gaussians</span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>  with mixing weights $\pi_k$, latent assignment $z_i$, and **soft-clustering responsibilities**; the</span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>  **log-sum** difficulty and non-convex, label-switching likelihood; the **EM algorithm** with the **E-step**</span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>  responsibility formula and the **M-step** responsibility-weighted updates for $\pi_k,\mu_k,\Sigma_k$;</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>  **monotonic** likelihood increase and convergence to a **local** optimum (restarts, k-means++ seeding);</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>  **k-means as hard EM** (equal weights, equal spherical $\Sigma$, a hard argmax assignment); EM's broader use for **missing</span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>  data**, **factor analysis**, and **HMMs (Baum–Welch)**; the **collapsing variance problem** and its MAP</span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>  fix; and **choosing $K$** by validation likelihood or BIC (Section 11.5).</span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions**: the social-science examples in *Why it matters*; the 1-D EM simulation in the figure;</span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>  the non-Gaussian-shapes pitfall; and the small-variance ($\sigma^2\to0$) route to k-means in the appendix,</span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>  which is my framing (Murphy uses the hard argmax assignment directly).</span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>**Why EM climbs the likelihood.** EM maximises a lower bound. For any distribution $q(z)$ over the latent</span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>labels, Jensen's inequality gives</span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>$\ell(\theta) \ge \sum_i \mathbb{E}_{q}<span class="co">[</span><span class="ot">\log p(x_i,z_i\mid\theta)</span><span class="co">]</span> + H(q) \equiv \mathcal L(q,\theta)$, the</span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>**ELBO**. The **E-step** sets $q(z_i)=p(z_i\mid x_i,\theta^{\text{old}})$ (the responsibilities), which makes</span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>the bound **tight** ($\mathcal L=\ell$). The **M-step** maximises $\mathcal L$ over $\theta$. Since the</span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>E-step touches the bound to $\ell$ and the M-step only raises it, $\ell$ **cannot decrease**. That is the</span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>monotonicity guarantee.</span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>**The M-step updates are weighted MLEs.** Maximising the expected complete-data log-likelihood</span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>$\sum_i\sum_k r_{ik}\big<span class="co">[</span><span class="ot">\log\pi_k + \log\mathcal N(x_i\mid\mu_k,\Sigma_k)\big</span><span class="co">]</span>$ over each parameter (with the</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>$\sum_k\pi_k=1$ Lagrange constraint) yields exactly the soft-count formulas above: every point contributes</span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>to every cluster, weighted by its responsibility.</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>**The k-means limit.** With $\Sigma_k=\sigma^2 I$, the responsibility</span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>$r_{ik}\propto \exp(-<span class="sc">\|</span>x_i-\mu_k<span class="sc">\|</span>^2/2\sigma^2)$; as $\sigma^2\to0$ the softmax becomes an argmax, so</span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>$r_{ik}\in<span class="sc">\{</span>0,1<span class="sc">\}</span>$ picks the nearest centroid, which is the hard E-step of k-means.</span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">unsupervised learning / k-means</span><span class="co">](unsupervised-learning.qmd)</span> (the hard-clustering special</span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>  case), <span class="co">[</span><span class="ot">common distributions</span><span class="co">](../01-foundations/common-distributions.qmd)</span> (the Gaussian components), and</span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">maximum likelihood</span><span class="co">](../02-inference/maximum-likelihood.qmd)</span> (what the M-step maximises).</span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Generalises to:** <span class="co">[</span><span class="ot">factor analysis</span><span class="co">](../03-regression/factor-analysis.qmd)</span> and</span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">hidden Markov models</span><span class="co">](hidden-markov-models.qmd)</span> (a mixture whose labels follow a Markov chain), both fit</span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>  by EM.</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Compares with:** <span class="co">[</span><span class="ot">hierarchical Bayesian models</span><span class="co">](../02-inference/hierarchical-bayesian-models.qmd)</span>: a</span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>  fully Bayesian mixture puts priors on $\pi,\mu,\Sigma$ and samples instead of point-maximising.</span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Applied in:** <span class="co">[</span><span class="ot">searching for groups</span><span class="co">](latent-classes-and-sem-trees.qmd)</span>: latent class and profile</span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>  analysis, factor mixtures, how social scientists choose $K$ (ICs, bootstrap LRTs, entropy), and SEM trees</span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>  as the observed-covariate alternative.</span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Drops the fixed $K$:** <span class="co">[</span><span class="ot">Dirichlet process mixtures</span><span class="co">](dirichlet-process-mixtures.qmd)</span>: the Bayesian non-parametric</span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>  route that puts a prior on an unlimited number of components instead of fixing $K$.</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">variational inference</span><span class="co">](variational-inference.qmd)</span>, which climbs the same ELBO when the</span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>  E-step can no longer be exact; its VB-EM version can switch off unneeded components to help choose $K$.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
