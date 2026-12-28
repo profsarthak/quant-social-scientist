@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="A flowchart anyone can read, its fatal flakiness, and the ensembles that turn a weak learner into a champion.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/04-predictive/trees-and-forests_files/figure-html/fig-tree-forest-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Scatter of noisy points around a dashed wavy true signal for x from 0 to 10. A single deep tree (grey) is a jagged step function that chases individual points, while the forest average of 150 trees (thick black) follows the signal more smoothly. Averaging many trees reduces variance.">
 <meta property="og:image:height" content="788">
 <meta property="og:image:width" content="1323">
 </head>
@@ -1411,10 +1412,10 @@ window.Quarto = {
 <span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-tree-forest" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-tree-forest" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Scatter of noisy points around a dashed wavy true signal for x from 0 to 10. A single deep tree (grey) is a jagged step function that chases individual points, while the forest average of 150 trees (thick black) follows the signal more smoothly. Averaging many trees reduces variance.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-tree-forest-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="trees-and-forests_files/figure-html/fig-tree-forest-output-1.png" width="662" height="394" class="figure-img">
+<img src="trees-and-forests_files/figure-html/fig-tree-forest-output-1.png" alt="Scatter of noisy points around a dashed wavy true signal for x from 0 to 10. A single deep tree (grey) is a jagged step function that chases individual points, while the forest average of 150 trees (thick black) follows the signal more smoothly. Averaging many trees reduces variance." width="662" height="394" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-tree-forest-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: A single deep regression tree (thin olive-grey line), grown down to one-observation leaves, overfits: a jagged step function chasing the noise, the hallmark of high variance. A forest (thick dark line), averaging 150 trees each grown on a bootstrap resample, irons out most of the jumps and tracks the true signal (dashed) far more closely, though some wiggle remains. Averaging is what tames the variance.
@@ -2273,204 +2274,205 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-tree-forest</span></span>
 <span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "A single deep regression tree (thin olive-grey line), grown down to one-observation leaves, overfits: a jagged step function chasing the noise, the hallmark of high variance. A forest (thick dark line), averaging 150 trees each grown on a bootstrap resample, irons out most of the jumps and tracks the true signal (dashed) far more closely, though some wiggle remains. Averaging is what tames the variance."</span></span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (a minimal regression tree + bagging)"</span></span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit_tree(x, y, depth, max_depth, min_leaf<span class="op">=</span><span class="dv">3</span>):</span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> depth <span class="op">&gt;=</span> max_depth <span class="kw">or</span> x.size <span class="op">&lt;</span> <span class="dv">2</span> <span class="op">*</span> min_leaf:</span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> y.mean()<span class="op">;</span>  <span class="cf">return</span> <span class="kw">lambda</span> xq: np.full(xq.shape, m)</span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> np.argsort(x)<span class="op">;</span> xs <span class="op">=</span> x[order]</span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>    best <span class="op">=</span> (np.inf, <span class="va">None</span>)</span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(min_leaf, x.size <span class="op">-</span> min_leaf <span class="op">+</span> <span class="dv">1</span>):</span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>        t <span class="op">=</span> <span class="fl">0.5</span> <span class="op">*</span> (xs[i<span class="op">-</span><span class="dv">1</span>] <span class="op">+</span> xs[i])</span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>        l, r <span class="op">=</span> y[x <span class="op">&lt;=</span> t], y[x <span class="op">&gt;</span> t]</span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> l.size <span class="kw">and</span> r.size:</span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>            sse <span class="op">=</span> ((l <span class="op">-</span> l.mean())<span class="op">**</span><span class="dv">2</span>).<span class="bu">sum</span>() <span class="op">+</span> ((r <span class="op">-</span> r.mean())<span class="op">**</span><span class="dv">2</span>).<span class="bu">sum</span>()</span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> sse <span class="op">&lt;</span> best[<span class="dv">0</span>]: best <span class="op">=</span> (sse, t)</span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>    t <span class="op">=</span> best[<span class="dv">1</span>]</span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> t <span class="kw">is</span> <span class="va">None</span>:</span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> y.mean()<span class="op">;</span>  <span class="cf">return</span> <span class="kw">lambda</span> xq: np.full(xq.shape, m)</span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>    L <span class="op">=</span> fit_tree(x[x <span class="op">&lt;=</span> t], y[x <span class="op">&lt;=</span> t], depth<span class="op">+</span><span class="dv">1</span>, max_depth, min_leaf)</span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>    R <span class="op">=</span> fit_tree(x[x <span class="op">&gt;</span> t],  y[x <span class="op">&gt;</span> t],  depth<span class="op">+</span><span class="dv">1</span>, max_depth, min_leaf)</span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">lambda</span> xq: np.where(xq <span class="op">&lt;=</span> t, L(xq), R(xq))</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="dv">70</span></span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.sort(rng.uniform(<span class="dv">0</span>, <span class="dv">10</span>, n))</span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>signal <span class="op">=</span> <span class="kw">lambda</span> x: np.sin(<span class="fl">0.9</span> <span class="op">*</span> x) <span class="op">+</span> <span class="fl">0.25</span> <span class="op">*</span> x</span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> signal(x) <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.45</span>, n)</span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">10</span>, <span class="dv">400</span>)</span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>single <span class="op">=</span> fit_tree(x, y, <span class="dv">0</span>, max_depth<span class="op">=</span><span class="dv">10</span>, min_leaf<span class="op">=</span><span class="dv">1</span>)(grid)   <span class="co"># one deep tree</span></span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>B <span class="op">=</span> <span class="dv">150</span></span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>forest <span class="op">=</span> np.zeros_like(grid)</span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(B):</span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>    idx <span class="op">=</span> rng.integers(<span class="dv">0</span>, n, n)                               <span class="co"># bootstrap resample</span></span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>    forest <span class="op">+=</span> fit_tree(x[idx], y[idx], <span class="dv">0</span>, max_depth<span class="op">=</span><span class="dv">10</span>, min_leaf<span class="op">=</span><span class="dv">1</span>)(grid)</span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>forest <span class="op">/=</span> B</span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">4.2</span>))</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>ax.scatter(x, y, s<span class="op">=</span><span class="dv">16</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, alpha<span class="op">=</span><span class="fl">0.6</span>, zorder<span class="op">=</span><span class="dv">2</span>)</span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>ax.plot(grid, signal(grid), color<span class="op">=</span><span class="st">"#3a3a33"</span>, lw<span class="op">=</span><span class="fl">1.6</span>, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"true signal"</span>)</span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>ax.plot(grid, single, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="st">"single deep tree (overfit)"</span>)</span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>ax.plot(grid, forest, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">2.6</span>, label<span class="op">=</span><span class="ss">f"forest: average of </span><span class="sc">{</span>B<span class="sc">}</span><span class="ss"> trees"</span>)</span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"x"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"y"</span>)</span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"One tree is jagged; a forest is smoother"</span>)</span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="fu">## Bagging: average away the variance</span></span>
-<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>**Bagging** (bootstrap aggregating) is the general cure for any high-variance method. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> Draw</span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>$B$ <span class="co">[</span><span class="ot">bootstrap</span><span class="co">](../02-inference/confidence-intervals.qmd)</span> resamples, grow a deep (unpruned) tree on</span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>each, and **average** their predictions (or take a majority vote). Averaging many noisy-but-unbiased</span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>estimates slashes variance without adding bias: the <span class="co">[</span><span class="ot">law of large numbers</span><span class="co">](../01-foundations/law-of-large-numbers.qmd)</span></span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>applied to models. A free bonus: **out-of-bag (OOB) error**. Each tree omits about a third of the</span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>data (the observations not drawn into its bootstrap), so predicting each point with only the trees</span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>that *didn't* see it gives a built-in test-error estimate, with no separate</span>
-<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">validation set</span><span class="co">](cross-validation.qmd)</span> needed. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a><span class="fu">## Random forests: decorrelate, then average</span></span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>Bagging has a subtle weakness, and **random forests** fix it. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> If one predictor is very</span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>strong, most or all bagged trees split on it first, so the trees are **highly correlated**, and</span>
-<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>averaging correlated things barely reduces variance (the same <span class="co">[</span><span class="ot">correlation penalty</span><span class="co">](cross-validation.qmd)</span></span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>as in LOOCV). The fix is a small tweak: **at each split, allow only a random subset of $m$</span>
-<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>predictors** to be considered. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> This forces trees to use *different* variables, **decorrelating**</span>
-<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>them, so their average is far more stable. The typical choice is $m \approx \sqrt{p}$. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> That</span>
-<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>one tweak, randomly handicapping each split, is what lets a random forest improve on plain bagging.</span>
-<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a><span class="fu">## Boosting: learn slowly from your mistakes</span></span>
-<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>Boosting takes the opposite philosophy to bagging's parallel averaging: it grows trees</span>
-<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a>**sequentially**, each new tree fitting the **residuals** (the errors) of the current ensemble.</span>
-<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> The model **learns slowly**, concentrating on the cases it has been getting wrong. Three</span>
-<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>tuning knobs: the **number of trees** $B$ (too many *can* overfit, but slowly), the **shrinkage /</span>
-<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>learning rate** $\lambda$ (how fast it learns; typically 0.01 or 0.001), and the **tree depth** $d$</span>
-<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>(often tiny: even **stumps**, $d=1$, often work well). <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> Bruce &amp; Bruce count random forests</span>
-<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>and boosted trees as almost always more accurate than a single tree. <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span></span>
-<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a><span class="fu">## Peeking into the black box: variable importance</span></span>
-<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>Ensembles buy accuracy by **sacrificing the single tree's interpretability**: there's no one</span>
-<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>flowchart to read. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> **Variable importance** measures partly reopen the box:</span>
-<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Gini / RSS importance**: total up how much each predictor's splits reduced RSS (regression) or</span>
-<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>  the Gini index (classification), averaged over all trees. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
-<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Permutation importance**: randomly **shuffle** a predictor's values and measure how much</span>
-<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>  accuracy drops on the out-of-bag data; a big drop means the model relied on it. Bruce &amp; Bruce call</span>
-<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>  this the more reliable of the two, since Gini importance is computed on the training set.</span>
-<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span></span>
-<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="ISL's Heart data"}</span>
-<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>For predicting heart disease, the predictors with the largest mean decrease in Gini index across the</span>
-<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>bagged trees were **Thal**, **Ca**, and **ChestPain**. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> Importance gives a *ranking*, useful</span>
-<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>and suggestive, but, as the next entry stresses, **a ranking is not a causal effect.**</span>
-<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a><span class="fu">## Trees vs linear models: which wins?</span></span>
-<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>It depends entirely on the true data-generating process. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
-<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Linear/logistic models win** when the relationship is approximately **linear**: OLS exploits that</span>
-<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>  structure, and trees only approximate a line with clumsy steps. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trees and forests win** when the truth is **highly non-linear with many interactions** the</span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>  researcher never specified, and can find that structure without being told. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>A useful division of labour: **single trees for communication and exploration; forests and boosting</span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>for maximum predictive power.** <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span></span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting a single deep tree.** It's high-variance and overfit; a different sample gives a</span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>  different tree. Prune it, or move to an ensemble. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> If you need one tree to interpret,</span>
-<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>  bootstrap its structure and consider a conditional inference tree (see</span>
-<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">selection stability</span><span class="co">](selection-stability.qmd#sec-tree-stability)</span>).</span>
-<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting a forest to be interpretable.** Averaging hundreds of trees destroys the flowchart.</span>
-<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>  Use variable importance / <span class="co">[</span><span class="ot">partial dependence</span><span class="co">](interpretability-and-ml.qmd)</span>, and accept you've</span>
-<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>  traded transparency for accuracy. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
-<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading variable importance as a causal effect.** It measures predictive contribution, not</span>
-<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>  cause; a strong predictor may be a proxy or a collider.</span>
-<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Skipping tuning on boosting.** Too many trees can overfit (slowly), and deep trees may overfit;</span>
-<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>  boosting needs CV on its knobs. <span class="co">[</span><span class="ot">@islr; @bruce_practical</span><span class="co">]</span></span>
-<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using trees where a line would do.** On near-linear data, regression beats trees and stays</span>
-<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>  interpretable. Match the method to the structure. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
-<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**James, Witten, Hastie &amp; Tibshirani, *Introduction to Statistical Learning***: recursive binary</span>
-<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>  splitting, leaves and the mean/majority prediction, RSS vs Gini/entropy splits; tree</span>
-<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>  interpretability; high variance and cost-complexity pruning; the Hitters salary tree</span>
-<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>  (Years/Hits; \$165,174 and \$845,346); bagging and OOB error; random forests, decorrelation, and</span>
-<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>  $m\approx\sqrt p$; boosting (sequential, residual-fitting, $B$/$\lambda$/$d$, stumps); RSS/Gini</span>
-<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>  variable importance; the Heart data (Thal, Ca, ChestPain); the trees-vs-linear verdict.</span>
-<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bruce &amp; Bruce, *Practical Statistics for Data Scientists***: tree ensembles as the</span>
-<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>  top-performing off-the-shelf techniques; single trees for communication, ensembles for predictive</span>
-<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>  power; permutation (accuracy-decrease) importance on out-of-bag data; tuning boosting's depth and</span>
-<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>  learning rate by cross-validation.</span>
-<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** importance is not a causal effect (proxies, colliders); the simulated figure; the</span>
-<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>  correlated-average variance formula in the appendix (standard, not derived in either source).</span>
-<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>**Split criteria.** A regression split sends the data into regions $R_1,R_2$ to minimise</span>
-<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>$\sum_{i\in R_1}(y_i-\bar y_{R_1})^2 + \sum_{i\in R_2}(y_i-\bar y_{R_2})^2$. A classification split</span>
-<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>minimises an impurity measure, the **Gini index** $G=\sum_k \hat p_k(1-\hat p_k)$ or **cross-entropy**</span>
-<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>$D=-\sum_k \hat p_k\log\hat p_k$; both are small when one class dominates a node.</span>
-<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>**Cost-complexity pruning.** For a large tree $T_0$, choose the subtree $T\subseteq T_0$ minimising</span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>$\sum_{m=1}^{|T|}\sum_{i\in R_m}(y_i-\bar y_{R_m})^2 + \alpha|T|$, where $|T|$ is the number of leaves</span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>and $\alpha\ge 0$ trades fit against size. Increasing $\alpha$ yields a nested sequence of subtrees;</span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>CV picks $\alpha$.</span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>**Why decorrelation reduces variance.** The average of $B$ identically-distributed trees each with</span>
-<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a>variance $\sigma^2$ and pairwise correlation $\rho$ has variance</span>
-<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>\rho\,\sigma^2 + \frac{1-\rho}{B}\,\sigma^2 .</span>
-<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a>As $B\to\infty$ the second term vanishes, but the first, $\rho\sigma^2$, **does not**, so bagging is</span>
-<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>capped by how correlated the trees are. Random forests shrink $\rho$ (by restricting splits to $m$</span>
-<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>random predictors), pushing the floor down: the mechanism behind their gain. (Same</span>
-<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>correlated-average algebra as the <span class="co">[</span><span class="ot">Moulton/clustering</span><span class="co">](../03-regression/regression-diagnostics.qmd)</span></span>
-<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a>and <span class="co">[</span><span class="ot">LOOCV</span><span class="co">](cross-validation.qmd)</span> results.)</span>
-<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">the bias–variance trade-off</span><span class="co">](bias-variance-tradeoff.qmd)</span> (a high-variance method</span>
-<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>  tamed by averaging), <span class="co">[</span><span class="ot">the bootstrap</span><span class="co">](../02-inference/confidence-intervals.qmd)</span> (bagging's engine),</span>
-<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>  and <span class="co">[</span><span class="ot">the LLN</span><span class="co">](../01-foundations/law-of-large-numbers.qmd)</span> (why averaging many models works).</span>
-<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">interpretability &amp; ML for social science</span><span class="co">](interpretability-and-ml.qmd)</span> (variable</span>
-<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a>  importance and partial dependence as the price of ensembles),</span>
-<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">selection stability</span><span class="co">](selection-stability.qmd)</span> (when one tree must be read: bootstrapped structures,</span>
-<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>  conditional inference trees, surrogate splits),</span>
-<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">measurement error &amp; ML</span><span class="co">](measurement-and-ml.qmd)</span> (why noisy scale scores make trees unstable and</span>
-<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>  hide the nonlinearity ensembles exist to find), and</span>
-<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">causal forests</span><span class="co">](../05-causal-inference/index.qmd)</span> for heterogeneous treatment effects, and</span>
-<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">ML with clustered data</span><span class="co">](../ml-track/ml-with-clustered-data.qmd)</span> (trees with a mixed-effects model in</span>
-<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a>  every leaf), and <span class="co">[</span><span class="ot">SEM trees &amp; forests</span><span class="co">](../ml-track/latent-classes-and-sem-trees.qmd#sec-semtrees)</span> (a whole</span>
-<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a>  structural equation model in every node).</span>
-<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Contrasts with:** <span class="co">[</span><span class="ot">regression</span><span class="co">](../03-regression/index.qmd)</span>: linear structure vs learned</span>
-<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a>  non-linear partitions; the right choice depends on the truth.</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Scatter of noisy points around a dashed wavy true signal for x from 0 to 10. A single deep tree (grey) is a jagged step function that chases individual points, while the forest average of 150 trees (thick black) follows the signal more smoothly. Averaging many trees reduces variance."</span></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (a minimal regression tree + bagging)"</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit_tree(x, y, depth, max_depth, min_leaf<span class="op">=</span><span class="dv">3</span>):</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> depth <span class="op">&gt;=</span> max_depth <span class="kw">or</span> x.size <span class="op">&lt;</span> <span class="dv">2</span> <span class="op">*</span> min_leaf:</span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> y.mean()<span class="op">;</span>  <span class="cf">return</span> <span class="kw">lambda</span> xq: np.full(xq.shape, m)</span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> np.argsort(x)<span class="op">;</span> xs <span class="op">=</span> x[order]</span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>    best <span class="op">=</span> (np.inf, <span class="va">None</span>)</span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(min_leaf, x.size <span class="op">-</span> min_leaf <span class="op">+</span> <span class="dv">1</span>):</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>        t <span class="op">=</span> <span class="fl">0.5</span> <span class="op">*</span> (xs[i<span class="op">-</span><span class="dv">1</span>] <span class="op">+</span> xs[i])</span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>        l, r <span class="op">=</span> y[x <span class="op">&lt;=</span> t], y[x <span class="op">&gt;</span> t]</span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> l.size <span class="kw">and</span> r.size:</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>            sse <span class="op">=</span> ((l <span class="op">-</span> l.mean())<span class="op">**</span><span class="dv">2</span>).<span class="bu">sum</span>() <span class="op">+</span> ((r <span class="op">-</span> r.mean())<span class="op">**</span><span class="dv">2</span>).<span class="bu">sum</span>()</span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> sse <span class="op">&lt;</span> best[<span class="dv">0</span>]: best <span class="op">=</span> (sse, t)</span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>    t <span class="op">=</span> best[<span class="dv">1</span>]</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> t <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> y.mean()<span class="op">;</span>  <span class="cf">return</span> <span class="kw">lambda</span> xq: np.full(xq.shape, m)</span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>    L <span class="op">=</span> fit_tree(x[x <span class="op">&lt;=</span> t], y[x <span class="op">&lt;=</span> t], depth<span class="op">+</span><span class="dv">1</span>, max_depth, min_leaf)</span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>    R <span class="op">=</span> fit_tree(x[x <span class="op">&gt;</span> t],  y[x <span class="op">&gt;</span> t],  depth<span class="op">+</span><span class="dv">1</span>, max_depth, min_leaf)</span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">lambda</span> xq: np.where(xq <span class="op">&lt;=</span> t, L(xq), R(xq))</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="dv">70</span></span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.sort(rng.uniform(<span class="dv">0</span>, <span class="dv">10</span>, n))</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>signal <span class="op">=</span> <span class="kw">lambda</span> x: np.sin(<span class="fl">0.9</span> <span class="op">*</span> x) <span class="op">+</span> <span class="fl">0.25</span> <span class="op">*</span> x</span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> signal(x) <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.45</span>, n)</span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">10</span>, <span class="dv">400</span>)</span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>single <span class="op">=</span> fit_tree(x, y, <span class="dv">0</span>, max_depth<span class="op">=</span><span class="dv">10</span>, min_leaf<span class="op">=</span><span class="dv">1</span>)(grid)   <span class="co"># one deep tree</span></span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>B <span class="op">=</span> <span class="dv">150</span></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>forest <span class="op">=</span> np.zeros_like(grid)</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(B):</span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>    idx <span class="op">=</span> rng.integers(<span class="dv">0</span>, n, n)                               <span class="co"># bootstrap resample</span></span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>    forest <span class="op">+=</span> fit_tree(x[idx], y[idx], <span class="dv">0</span>, max_depth<span class="op">=</span><span class="dv">10</span>, min_leaf<span class="op">=</span><span class="dv">1</span>)(grid)</span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>forest <span class="op">/=</span> B</span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">4.2</span>))</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>ax.scatter(x, y, s<span class="op">=</span><span class="dv">16</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, alpha<span class="op">=</span><span class="fl">0.6</span>, zorder<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>ax.plot(grid, signal(grid), color<span class="op">=</span><span class="st">"#3a3a33"</span>, lw<span class="op">=</span><span class="fl">1.6</span>, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"true signal"</span>)</span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>ax.plot(grid, single, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="st">"single deep tree (overfit)"</span>)</span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>ax.plot(grid, forest, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">2.6</span>, label<span class="op">=</span><span class="ss">f"forest: average of </span><span class="sc">{</span>B<span class="sc">}</span><span class="ss"> trees"</span>)</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"x"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"y"</span>)</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"One tree is jagged; a forest is smoother"</span>)</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a><span class="fu">## Bagging: average away the variance</span></span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>**Bagging** (bootstrap aggregating) is the general cure for any high-variance method. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> Draw</span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>$B$ <span class="co">[</span><span class="ot">bootstrap</span><span class="co">](../02-inference/confidence-intervals.qmd)</span> resamples, grow a deep (unpruned) tree on</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>each, and **average** their predictions (or take a majority vote). Averaging many noisy-but-unbiased</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>estimates slashes variance without adding bias: the <span class="co">[</span><span class="ot">law of large numbers</span><span class="co">](../01-foundations/law-of-large-numbers.qmd)</span></span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>applied to models. A free bonus: **out-of-bag (OOB) error**. Each tree omits about a third of the</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>data (the observations not drawn into its bootstrap), so predicting each point with only the trees</span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>that *didn't* see it gives a built-in test-error estimate, with no separate</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">validation set</span><span class="co">](cross-validation.qmd)</span> needed. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a><span class="fu">## Random forests: decorrelate, then average</span></span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>Bagging has a subtle weakness, and **random forests** fix it. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> If one predictor is very</span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>strong, most or all bagged trees split on it first, so the trees are **highly correlated**, and</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>averaging correlated things barely reduces variance (the same <span class="co">[</span><span class="ot">correlation penalty</span><span class="co">](cross-validation.qmd)</span></span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>as in LOOCV). The fix is a small tweak: **at each split, allow only a random subset of $m$</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>predictors** to be considered. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> This forces trees to use *different* variables, **decorrelating**</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>them, so their average is far more stable. The typical choice is $m \approx \sqrt{p}$. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> That</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>one tweak, randomly handicapping each split, is what lets a random forest improve on plain bagging.</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a><span class="fu">## Boosting: learn slowly from your mistakes</span></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a>Boosting takes the opposite philosophy to bagging's parallel averaging: it grows trees</span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>**sequentially**, each new tree fitting the **residuals** (the errors) of the current ensemble.</span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> The model **learns slowly**, concentrating on the cases it has been getting wrong. Three</span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>tuning knobs: the **number of trees** $B$ (too many *can* overfit, but slowly), the **shrinkage /</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>learning rate** $\lambda$ (how fast it learns; typically 0.01 or 0.001), and the **tree depth** $d$</span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>(often tiny: even **stumps**, $d=1$, often work well). <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> Bruce &amp; Bruce count random forests</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>and boosted trees as almost always more accurate than a single tree. <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span></span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a><span class="fu">## Peeking into the black box: variable importance</span></span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>Ensembles buy accuracy by **sacrificing the single tree's interpretability**: there's no one</span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>flowchart to read. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> **Variable importance** measures partly reopen the box:</span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Gini / RSS importance**: total up how much each predictor's splits reduced RSS (regression) or</span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>  the Gini index (classification), averaged over all trees. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Permutation importance**: randomly **shuffle** a predictor's values and measure how much</span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>  accuracy drops on the out-of-bag data; a big drop means the model relied on it. Bruce &amp; Bruce call</span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>  this the more reliable of the two, since Gini importance is computed on the training set.</span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span></span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="ISL's Heart data"}</span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>For predicting heart disease, the predictors with the largest mean decrease in Gini index across the</span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>bagged trees were **Thal**, **Ca**, and **ChestPain**. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> Importance gives a *ranking*, useful</span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>and suggestive, but, as the next entry stresses, **a ranking is not a causal effect.**</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a><span class="fu">## Trees vs linear models: which wins?</span></span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>It depends entirely on the true data-generating process. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Linear/logistic models win** when the relationship is approximately **linear**: OLS exploits that</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a>  structure, and trees only approximate a line with clumsy steps. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trees and forests win** when the truth is **highly non-linear with many interactions** the</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>  researcher never specified, and can find that structure without being told. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>A useful division of labour: **single trees for communication and exploration; forests and boosting</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a>for maximum predictive power.** <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span></span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting a single deep tree.** It's high-variance and overfit; a different sample gives a</span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>  different tree. Prune it, or move to an ensemble. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span> If you need one tree to interpret,</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>  bootstrap its structure and consider a conditional inference tree (see</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">selection stability</span><span class="co">](selection-stability.qmd#sec-tree-stability)</span>).</span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting a forest to be interpretable.** Averaging hundreds of trees destroys the flowchart.</span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>  Use variable importance / <span class="co">[</span><span class="ot">partial dependence</span><span class="co">](interpretability-and-ml.qmd)</span>, and accept you've</span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>  traded transparency for accuracy. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading variable importance as a causal effect.** It measures predictive contribution, not</span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>  cause; a strong predictor may be a proxy or a collider.</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Skipping tuning on boosting.** Too many trees can overfit (slowly), and deep trees may overfit;</span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>  boosting needs CV on its knobs. <span class="co">[</span><span class="ot">@islr; @bruce_practical</span><span class="co">]</span></span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using trees where a line would do.** On near-linear data, regression beats trees and stays</span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>  interpretable. Match the method to the structure. <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span></span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**James, Witten, Hastie &amp; Tibshirani, *Introduction to Statistical Learning***: recursive binary</span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>  splitting, leaves and the mean/majority prediction, RSS vs Gini/entropy splits; tree</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>  interpretability; high variance and cost-complexity pruning; the Hitters salary tree</span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>  (Years/Hits; \$165,174 and \$845,346); bagging and OOB error; random forests, decorrelation, and</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>  $m\approx\sqrt p$; boosting (sequential, residual-fitting, $B$/$\lambda$/$d$, stumps); RSS/Gini</span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>  variable importance; the Heart data (Thal, Ca, ChestPain); the trees-vs-linear verdict.</span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bruce &amp; Bruce, *Practical Statistics for Data Scientists***: tree ensembles as the</span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>  top-performing off-the-shelf techniques; single trees for communication, ensembles for predictive</span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>  power; permutation (accuracy-decrease) importance on out-of-bag data; tuning boosting's depth and</span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>  learning rate by cross-validation.</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** importance is not a causal effect (proxies, colliders); the simulated figure; the</span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>  correlated-average variance formula in the appendix (standard, not derived in either source).</span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>**Split criteria.** A regression split sends the data into regions $R_1,R_2$ to minimise</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>$\sum_{i\in R_1}(y_i-\bar y_{R_1})^2 + \sum_{i\in R_2}(y_i-\bar y_{R_2})^2$. A classification split</span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>minimises an impurity measure, the **Gini index** $G=\sum_k \hat p_k(1-\hat p_k)$ or **cross-entropy**</span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>$D=-\sum_k \hat p_k\log\hat p_k$; both are small when one class dominates a node.</span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>**Cost-complexity pruning.** For a large tree $T_0$, choose the subtree $T\subseteq T_0$ minimising</span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>$\sum_{m=1}^{|T|}\sum_{i\in R_m}(y_i-\bar y_{R_m})^2 + \alpha|T|$, where $|T|$ is the number of leaves</span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>and $\alpha\ge 0$ trades fit against size. Increasing $\alpha$ yields a nested sequence of subtrees;</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>CV picks $\alpha$.</span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a>**Why decorrelation reduces variance.** The average of $B$ identically-distributed trees each with</span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a>variance $\sigma^2$ and pairwise correlation $\rho$ has variance</span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>\rho\,\sigma^2 + \frac{1-\rho}{B}\,\sigma^2 .</span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>As $B\to\infty$ the second term vanishes, but the first, $\rho\sigma^2$, **does not**, so bagging is</span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>capped by how correlated the trees are. Random forests shrink $\rho$ (by restricting splits to $m$</span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>random predictors), pushing the floor down: the mechanism behind their gain. (Same</span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a>correlated-average algebra as the <span class="co">[</span><span class="ot">Moulton/clustering</span><span class="co">](../03-regression/regression-diagnostics.qmd)</span></span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>and <span class="co">[</span><span class="ot">LOOCV</span><span class="co">](cross-validation.qmd)</span> results.)</span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">the bias–variance trade-off</span><span class="co">](bias-variance-tradeoff.qmd)</span> (a high-variance method</span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>  tamed by averaging), <span class="co">[</span><span class="ot">the bootstrap</span><span class="co">](../02-inference/confidence-intervals.qmd)</span> (bagging's engine),</span>
+<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a>  and <span class="co">[</span><span class="ot">the LLN</span><span class="co">](../01-foundations/law-of-large-numbers.qmd)</span> (why averaging many models works).</span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">interpretability &amp; ML for social science</span><span class="co">](interpretability-and-ml.qmd)</span> (variable</span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>  importance and partial dependence as the price of ensembles),</span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">selection stability</span><span class="co">](selection-stability.qmd)</span> (when one tree must be read: bootstrapped structures,</span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>  conditional inference trees, surrogate splits),</span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">measurement error &amp; ML</span><span class="co">](measurement-and-ml.qmd)</span> (why noisy scale scores make trees unstable and</span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>  hide the nonlinearity ensembles exist to find), and</span>
+<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">causal forests</span><span class="co">](../05-causal-inference/index.qmd)</span> for heterogeneous treatment effects, and</span>
+<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">ML with clustered data</span><span class="co">](../ml-track/ml-with-clustered-data.qmd)</span> (trees with a mixed-effects model in</span>
+<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a>  every leaf), and <span class="co">[</span><span class="ot">SEM trees &amp; forests</span><span class="co">](../ml-track/latent-classes-and-sem-trees.qmd#sec-semtrees)</span> (a whole</span>
+<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a>  structural equation model in every node).</span>
+<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Contrasts with:** <span class="co">[</span><span class="ot">regression</span><span class="co">](../03-regression/index.qmd)</span>: linear structure vs learned</span>
+<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>  non-linear partitions; the right choice depends on the truth.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
