@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="Fitting a regression in R takes one line. Reading what comes back takes practice: which numbers are the estimates, which measure their uncertainty, and which ones people misread.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/appendices/computing/regressions-in-r_files/figure-html/fig-coef-plot-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="A coefficient plot with four rows: the intercept near 1.86 with an interval from about 1.2 to 2.5, educ near 0.42 with a narrow interval, exper near 0 with an interval crossing the dashed zero line, and female near −0.39 with an interval from about −0.6 to −0.16. The three intervals that clear zero are orange; exper's is grey. Takeaway: show each estimate with its interval rather than significance stars.">
 <meta property="og:image:height" content="711">
 <meta property="og:image:width" content="1400">
 </head>
@@ -674,10 +675,10 @@ window.Quarto = {
 <span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-coef-plot" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-coef-plot" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A coefficient plot with four rows: the intercept near 1.86 with an interval from about 1.2 to 2.5, educ near 0.42 with a narrow interval, exper near 0 with an interval crossing the dashed zero line, and female near −0.39 with an interval from about −0.6 to −0.16. The three intervals that clear zero are orange; exper's is grey. Takeaway: show each estimate with its interval rather than significance stars.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-coef-plot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="regressions-in-r_files/figure-html/fig-coef-plot-output-1.png" width="700" height="356" class="figure-img">
+<img src="regressions-in-r_files/figure-html/fig-coef-plot-output-1.png" alt="A coefficient plot with four rows: the intercept near 1.86 with an interval from about 1.2 to 2.5, educ near 0.42 with a narrow interval, exper near 0 with an interval crossing the dashed zero line, and female near −0.39 with an interval from about −0.6 to −0.16. The three intervals that clear zero are orange; exper's is grey. Takeaway: show each estimate with its interval rather than significance stars." width="700" height="356" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-coef-plot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: A coefficient plot, the honest way to show a regression. Each dot is an estimate; each whisker its 95% confidence interval; the dashed line is zero (no effect). An interval that crosses zero is ‘not significant’, but the plot shows the whole story a p-value hides: the effect’s size, its sign, and how precisely it is pinned down. Here the estimates and standard errors are computed by hand from the normal equations (the same numbers lm()/broom::tidy() would return); only the drawing is Python. This is the shape broom::tidy(m, conf.int = TRUE) |&gt; ggplot(aes(estimate, term)) + geom_pointrange() produces in R.
@@ -1670,143 +1671,144 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb7-220"><a href="#cb7-220" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb7-221"><a href="#cb7-221" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-coef-plot</span></span>
 <span id="cb7-222"><a href="#cb7-222" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "A coefficient plot, the honest way to show a regression. Each dot is an estimate; each whisker its 95% confidence interval; the dashed line is zero (no effect). An interval that crosses zero is 'not significant', but the plot shows the whole story a p-value hides: the effect's size, its sign, and how precisely it is pinned down. Here the estimates and standard errors are computed by hand from the normal equations (the same numbers lm()/broom::tidy() would return); only the drawing is Python. This is the shape broom::tidy(m, conf.int = TRUE) |&gt; ggplot(aes(estimate, term)) + geom_pointrange() produces in R."</span></span>
-<span id="cb7-223"><a href="#cb7-223" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb7-224"><a href="#cb7-224" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
-<span id="cb7-225"><a href="#cb7-225" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-226"><a href="#cb7-226" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb7-227"><a href="#cb7-227" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb7-228"><a href="#cb7-228" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-229"><a href="#cb7-229" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">5</span>)</span>
-<span id="cb7-230"><a href="#cb7-230" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="dv">600</span></span>
-<span id="cb7-231"><a href="#cb7-231" aria-hidden="true" tabindex="-1"></a>educ   <span class="op">=</span> rng.normal(<span class="dv">13</span>, <span class="fl">2.5</span>, n)</span>
-<span id="cb7-232"><a href="#cb7-232" aria-hidden="true" tabindex="-1"></a>exper  <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">1.0</span>, n)              <span class="co"># a near-null control: no real effect</span></span>
-<span id="cb7-233"><a href="#cb7-233" aria-hidden="true" tabindex="-1"></a>female <span class="op">=</span> rng.integers(<span class="dv">0</span>, <span class="dv">2</span>, n).astype(<span class="bu">float</span>)</span>
-<span id="cb7-234"><a href="#cb7-234" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> np.column_stack([np.ones(n), educ, exper, female])</span>
-<span id="cb7-235"><a href="#cb7-235" aria-hidden="true" tabindex="-1"></a>beta_true <span class="op">=</span> np.array([<span class="fl">2.0</span>, <span class="fl">0.40</span>, <span class="fl">0.00</span>, <span class="op">-</span><span class="fl">0.33</span>])  <span class="co"># exper's true coefficient is zero</span></span>
-<span id="cb7-236"><a href="#cb7-236" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> X <span class="op">@</span> beta_true <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">1.4</span>, n)</span>
-<span id="cb7-237"><a href="#cb7-237" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-238"><a href="#cb7-238" aria-hidden="true" tabindex="-1"></a><span class="co"># OLS by the normal equations = exactly what lm() computes</span></span>
-<span id="cb7-239"><a href="#cb7-239" aria-hidden="true" tabindex="-1"></a>beta <span class="op">=</span> np.linalg.solve(X.T <span class="op">@</span> X, X.T <span class="op">@</span> y)</span>
-<span id="cb7-240"><a href="#cb7-240" aria-hidden="true" tabindex="-1"></a>resid <span class="op">=</span> y <span class="op">-</span> X <span class="op">@</span> beta</span>
-<span id="cb7-241"><a href="#cb7-241" aria-hidden="true" tabindex="-1"></a>sigma2 <span class="op">=</span> resid <span class="op">@</span> resid <span class="op">/</span> (n <span class="op">-</span> X.shape[<span class="dv">1</span>])</span>
-<span id="cb7-242"><a href="#cb7-242" aria-hidden="true" tabindex="-1"></a>cov <span class="op">=</span> sigma2 <span class="op">*</span> np.linalg.inv(X.T <span class="op">@</span> X)</span>
-<span id="cb7-243"><a href="#cb7-243" aria-hidden="true" tabindex="-1"></a>se <span class="op">=</span> np.sqrt(np.diag(cov))</span>
-<span id="cb7-244"><a href="#cb7-244" aria-hidden="true" tabindex="-1"></a>lo, hi <span class="op">=</span> beta <span class="op">-</span> <span class="fl">1.96</span> <span class="op">*</span> se, beta <span class="op">+</span> <span class="fl">1.96</span> <span class="op">*</span> se</span>
-<span id="cb7-245"><a href="#cb7-245" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-246"><a href="#cb7-246" aria-hidden="true" tabindex="-1"></a>terms <span class="op">=</span> [<span class="st">"(Intercept)"</span>, <span class="st">"educ"</span>, <span class="st">"exper"</span>, <span class="st">"female"</span>]</span>
-<span id="cb7-247"><a href="#cb7-247" aria-hidden="true" tabindex="-1"></a>ypos <span class="op">=</span> np.arange(<span class="bu">len</span>(terms))[::<span class="op">-</span><span class="dv">1</span>]                 <span class="co"># intercept on top</span></span>
-<span id="cb7-248"><a href="#cb7-248" aria-hidden="true" tabindex="-1"></a><span class="co"># highlight the coefficients whose 95% interval clears zero</span></span>
-<span id="cb7-249"><a href="#cb7-249" aria-hidden="true" tabindex="-1"></a>clears0 <span class="op">=</span> (lo <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">|</span> (hi <span class="op">&lt;</span> <span class="dv">0</span>)</span>
-<span id="cb7-250"><a href="#cb7-250" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> [<span class="st">"#e8531d"</span> <span class="cf">if</span> c <span class="cf">else</span> <span class="st">"#8a8a7e"</span> <span class="cf">for</span> c <span class="kw">in</span> clears0]</span>
-<span id="cb7-251"><a href="#cb7-251" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-252"><a href="#cb7-252" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.4</span>, <span class="fl">3.8</span>))</span>
-<span id="cb7-253"><a href="#cb7-253" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="fl">1.2</span>, ls<span class="op">=</span>(<span class="dv">0</span>, (<span class="dv">4</span>, <span class="dv">3</span>)))</span>
-<span id="cb7-254"><a href="#cb7-254" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> yi, b, l, h, c <span class="kw">in</span> <span class="bu">zip</span>(ypos, beta, lo, hi, colors):</span>
-<span id="cb7-255"><a href="#cb7-255" aria-hidden="true" tabindex="-1"></a>    ax.plot([l, h], [yi, yi], color<span class="op">=</span>c, lw<span class="op">=</span><span class="fl">2.4</span>, solid_capstyle<span class="op">=</span><span class="st">"round"</span>)</span>
-<span id="cb7-256"><a href="#cb7-256" aria-hidden="true" tabindex="-1"></a>    ax.plot(b, yi, <span class="st">"o"</span>, color<span class="op">=</span>c, ms<span class="op">=</span><span class="dv">7</span>, markeredgecolor<span class="op">=</span><span class="st">"#161613"</span>, markeredgewidth<span class="op">=</span><span class="fl">1.0</span>)</span>
-<span id="cb7-257"><a href="#cb7-257" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(ypos)<span class="op">;</span> ax.set_yticklabels(terms)</span>
-<span id="cb7-258"><a href="#cb7-258" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"coefficient estimate  (95% CI)"</span>)</span>
-<span id="cb7-259"><a href="#cb7-259" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Show the interval, not the stars"</span>)</span>
-<span id="cb7-260"><a href="#cb7-260" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="op">-</span><span class="fl">0.6</span>, <span class="bu">len</span>(terms) <span class="op">-</span> <span class="fl">0.4</span>)</span>
-<span id="cb7-261"><a href="#cb7-261" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb7-262"><a href="#cb7-262" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb7-263"><a href="#cb7-263" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb7-264"><a href="#cb7-264" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-265"><a href="#cb7-265" aria-hidden="true" tabindex="-1"></a><span class="fu">## Predictions and a first diagnostic look {#sec-predict}</span></span>
-<span id="cb7-266"><a href="#cb7-266" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-267"><a href="#cb7-267" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb7-268"><a href="#cb7-268" aria-hidden="true" tabindex="-1"></a><span class="fu">predict</span>(m, <span class="at">newdata =</span> <span class="fu">data.frame</span>(<span class="at">educ =</span> <span class="dv">16</span>, <span class="at">exper =</span> <span class="dv">10</span>, <span class="at">female =</span> <span class="dv">0</span>),</span>
-<span id="cb7-269"><a href="#cb7-269" aria-hidden="true" tabindex="-1"></a>        <span class="at">interval =</span> <span class="st">"confidence"</span>)     <span class="co"># fitted value + CI for the mean</span></span>
-<span id="cb7-270"><a href="#cb7-270" aria-hidden="true" tabindex="-1"></a><span class="fu">predict</span>(m, <span class="at">newdata =</span> nd, <span class="at">interval =</span> <span class="st">"prediction"</span>)   <span class="co"># wider: CI for a new individual</span></span>
-<span id="cb7-271"><a href="#cb7-271" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(m)                              <span class="co"># 4 base diagnostic plots: residuals-vs-fitted, QQ, scale-location, leverage</span></span>
-<span id="cb7-272"><a href="#cb7-272" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb7-273"><a href="#cb7-273" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-274"><a href="#cb7-274" aria-hidden="true" tabindex="-1"></a>The two intervals answer different questions. ISLR's lab shows the gap: predicting median house value at</span>
-<span id="cb7-275"><a href="#cb7-275" aria-hidden="true" tabindex="-1"></a><span class="in">`lstat = 10`</span>, the confidence interval for the *average* is (24.47, 25.63) and the prediction interval for a</span>
-<span id="cb7-276"><a href="#cb7-276" aria-hidden="true" tabindex="-1"></a>*single* new neighbourhood is (12.83, 37.28). Both are centred on the same fitted value, 25.05, but the second</span>
-<span id="cb7-277"><a href="#cb7-277" aria-hidden="true" tabindex="-1"></a>also has to allow for one observation's own scatter <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>.</span>
-<span id="cb7-278"><a href="#cb7-278" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-279"><a href="#cb7-279" aria-hidden="true" tabindex="-1"></a>The <span class="in">`plot(m)`</span> panel is the quickest read on the <span class="co">[</span><span class="ot">assumptions</span><span class="co">](../../content/03-regression/gauss-markov-assumptions.qmd)</span></span>
-<span id="cb7-280"><a href="#cb7-280" aria-hidden="true" tabindex="-1"></a>(ISLR's lab draws all four at once with <span class="in">`par(mfrow = c(2, 2))`</span>) <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>:</span>
-<span id="cb7-281"><a href="#cb7-281" aria-hidden="true" tabindex="-1"></a>a curved residuals-vs-fitted plot flags <span class="co">[</span><span class="ot">functional-form</span><span class="co">](../../content/03-regression/functional-form.qmd)</span></span>
-<span id="cb7-282"><a href="#cb7-282" aria-hidden="true" tabindex="-1"></a>problems; a fanning shape flags <span class="co">[</span><span class="ot">heteroskedasticity</span><span class="co">](../../content/03-regression/heteroskedasticity-and-gls.qmd)</span>;</span>
-<span id="cb7-283"><a href="#cb7-283" aria-hidden="true" tabindex="-1"></a>the QQ plot checks residual normality; the leverage panel flags influential points (the <span class="in">`.hat`</span> and <span class="in">`.cooksd`</span></span>
-<span id="cb7-284"><a href="#cb7-284" aria-hidden="true" tabindex="-1"></a>from <span class="in">`augment()`</span>). McNulty's list of things to check before trusting the coefficients is the same:</span>
-<span id="cb7-285"><a href="#cb7-285" aria-hidden="true" tabindex="-1"></a>highly correlated predictors, non-linear relationships the residuals reveal, and unusual observations</span>
-<span id="cb7-286"><a href="#cb7-286" aria-hidden="true" tabindex="-1"></a>(outliers in the outcome, high-leverage points in the inputs) <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span>.</span>
-<span id="cb7-287"><a href="#cb7-287" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-288"><a href="#cb7-288" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb7-289"><a href="#cb7-289" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-290"><a href="#cb7-290" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where R regression output gets misread"}</span>
-<span id="cb7-291"><a href="#cb7-291" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-292"><a href="#cb7-292" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading stars as importance.** `***` means *precisely estimated as non-zero*, not *big* or *matters most*.</span>
-<span id="cb7-293"><a href="#cb7-293" aria-hidden="true" tabindex="-1"></a>  A tiny, useless coefficient can be <span class="in">`***`</span> in a huge sample; a large, decision-relevant one can be <span class="in">`n.s.`</span> in a</span>
-<span id="cb7-294"><a href="#cb7-294" aria-hidden="true" tabindex="-1"></a>  small one, as the five-row example's slope was. Report the **estimate and its interval**, not the star</span>
-<span id="cb7-295"><a href="#cb7-295" aria-hidden="true" tabindex="-1"></a>  count. <span class="co">[</span><span class="ot">@reinhart_swrong</span><span class="co">]</span></span>
-<span id="cb7-296"><a href="#cb7-296" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-297"><a href="#cb7-297" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dropping every non-significant predictor.** McNulty advises removing non-significant variables for a</span>
-<span id="cb7-298"><a href="#cb7-298" aria-hidden="true" tabindex="-1"></a>  simpler model <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span>, and for description that is reasonable. When the goal is a causal</span>
-<span id="cb7-299"><a href="#cb7-299" aria-hidden="true" tabindex="-1"></a>  estimate, a control belongs in the model because of what it blocks, not because of its own p-value. See</span>
-<span id="cb7-300"><a href="#cb7-300" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">what regression can and can't tell you</span><span class="co">](../../content/03-regression/regression-and-causality.qmd)</span>.</span>
-<span id="cb7-301"><a href="#cb7-301" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-302"><a href="#cb7-302" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting the reference category.** With <span class="in">`factor(grp)`</span>, the omitted level is folded into the intercept and</span>
-<span id="cb7-303"><a href="#cb7-303" aria-hidden="true" tabindex="-1"></a>  every shown coefficient is a contrast against it <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>. "Region B = 2.1" means *relative to region A*, not in</span>
-<span id="cb7-304"><a href="#cb7-304" aria-hidden="true" tabindex="-1"></a>  absolute terms. Change the baseline with <span class="in">`relevel()`</span> when a different comparison reads better</span>
-<span id="cb7-305"><a href="#cb7-305" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span>.</span>
-<span id="cb7-306"><a href="#cb7-306" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-307"><a href="#cb7-307" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Default standard errors under heteroskedasticity.** <span class="in">`lm()`</span>/<span class="in">`summary()`</span> report classical SEs that assume</span>
-<span id="cb7-308"><a href="#cb7-308" aria-hidden="true" tabindex="-1"></a>  constant error variance. When that fails, the estimates are still fine but the SEs (and $p$-values) are</span>
-<span id="cb7-309"><a href="#cb7-309" aria-hidden="true" tabindex="-1"></a>  wrong. Use <span class="in">`lmtest::coeftest(m, vcov = sandwich::vcovHC(m))`</span> for</span>
-<span id="cb7-310"><a href="#cb7-310" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">robust errors</span><span class="co">](../../content/03-regression/heteroskedasticity-and-gls.qmd)</span>. R will not warn you.</span>
-<span id="cb7-311"><a href="#cb7-311" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wooldridge_intro</span><span class="co">]</span> Dayal's worked examples do exactly this before tabulating with <span class="in">`tidy()`</span></span>
-<span id="cb7-312"><a href="#cb7-312" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@dayal_r_datascience</span><span class="co">]</span>.</span>
-<span id="cb7-313"><a href="#cb7-313" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-314"><a href="#cb7-314" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Predicting outside the data's range.** <span class="in">`predict()`</span> will happily extrapolate a fitted line far beyond where</span>
-<span id="cb7-315"><a href="#cb7-315" aria-hidden="true" tabindex="-1"></a>  any data supported it; the interval widens but the model's *form* was never tested out there.</span>
-<span id="cb7-316"><a href="#cb7-316" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-317"><a href="#cb7-317" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using a literal `` ```{r} `` chunk here.** This is a Quarto note, not an R gotcha: on *this* site</span>
-<span id="cb7-318"><a href="#cb7-318" aria-hidden="true" tabindex="-1"></a>  the R is shown for reading, not executed (there is no R engine wired in), so R appears in plain `<span class="in">``` ```</span>r ````</span>
-<span id="cb7-319"><a href="#cb7-319" aria-hidden="true" tabindex="-1"></a>  blocks. The one executable figure per entry is Python.</span>
-<span id="cb7-320"><a href="#cb7-320" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-321"><a href="#cb7-321" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb7-322"><a href="#cb7-322" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-323"><a href="#cb7-323" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb7-324"><a href="#cb7-324" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-325"><a href="#cb7-325" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb7-326"><a href="#cb7-326" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**McNulty, *Explanatory Statistical Modeling in R***: the minimum recipe (model function + data +</span>
-<span id="cb7-327"><a href="#cb7-327" aria-hidden="true" tabindex="-1"></a>  formula); the <span class="in">`ugtests`</span> exam-score model and its full <span class="in">`summary()`</span> output, interpreted coefficient by</span>
-<span id="cb7-328"><a href="#cb7-328" aria-hidden="true" tabindex="-1"></a>  coefficient with <span class="in">`confint()`</span>; the gender <span class="in">`relevel()`</span> example; $R^2$ and the F-test as "better than</span>
-<span id="cb7-329"><a href="#cb7-329" aria-hidden="true" tabindex="-1"></a>  nothing?"; model simplification; and the checklist of collinearity, non-linearity and unusual observations.</span>
-<span id="cb7-330"><a href="#cb7-330" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham &amp; Grolemund, *R for Data Science***: the broom package's three tools (<span class="in">`glance`</span>, <span class="in">`tidy`</span>,</span>
-<span id="cb7-331"><a href="#cb7-331" aria-hidden="true" tabindex="-1"></a>  <span class="in">`augment`</span>) for turning models into tidy data frames.</span>
-<span id="cb7-332"><a href="#cb7-332" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dayal, *Quantitative Economics with R***: <span class="in">`tidy()`</span> applied to a robust-standard-error result</span>
-<span id="cb7-333"><a href="#cb7-333" aria-hidden="true" tabindex="-1"></a>  (<span class="in">`coeftest(..., vcov = vcovHC(...))`</span>) to produce a report table.</span>
-<span id="cb7-334"><a href="#cb7-334" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**James, Witten, Hastie &amp; Tibshirani, *ISLR* (the R labs)**: the formula interface, factor/dummy handling</span>
-<span id="cb7-335"><a href="#cb7-335" aria-hidden="true" tabindex="-1"></a>  and the reference level, interactions and <span class="in">`poly()`</span>, adjusted $R^2$, <span class="in">`confint()`</span> and <span class="in">`predict()`</span> with</span>
-<span id="cb7-336"><a href="#cb7-336" aria-hidden="true" tabindex="-1"></a>  confidence vs prediction intervals (the <span class="in">`lstat = 10`</span> example), and the four <span class="in">`plot()`</span> diagnostics.</span>
-<span id="cb7-337"><a href="#cb7-337" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wooldridge, *Introductory Econometrics***: the *interpretation* of each coefficient as a ceteris-paribus</span>
-<span id="cb7-338"><a href="#cb7-338" aria-hidden="true" tabindex="-1"></a>  effect, the standard error as $\sqrt{\hat\sigma^2<span class="co">[</span><span class="ot">(X^\top X)^{-1}</span><span class="co">]</span>_{jj}}$, and the heteroskedasticity caveat</span>
-<span id="cb7-339"><a href="#cb7-339" aria-hidden="true" tabindex="-1"></a>  on default SEs.</span>
-<span id="cb7-340"><a href="#cb7-340" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reinhart, *Statistics Done Wrong***: a $p$-value says nothing about effect size; confidence intervals</span>
-<span id="cb7-341"><a href="#cb7-341" aria-hidden="true" tabindex="-1"></a>  carry far more information.</span>
-<span id="cb7-342"><a href="#cb7-342" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*The five-student hours-and-scores example, the report-card picture and the case for the coefficient plot</span>
-<span id="cb7-343"><a href="#cb7-343" aria-hidden="true" tabindex="-1"></a>  are mine.*</span>
-<span id="cb7-344"><a href="#cb7-344" aria-hidden="true" tabindex="-1"></a>  An earlier version of this page showed an invented wage table and credited the broom workflow to McNulty;</span>
-<span id="cb7-345"><a href="#cb7-345" aria-hidden="true" tabindex="-1"></a>  the table is now McNulty's real output and broom is credited to *R for Data Science*.</span>
-<span id="cb7-346"><a href="#cb7-346" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb7-347"><a href="#cb7-347" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-348"><a href="#cb7-348" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb7-349"><a href="#cb7-349" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-350"><a href="#cb7-350" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** the <span class="co">[</span><span class="ot">tidyverse data-science workflow</span><span class="co">](../../content/dataframes/index.qmd)</span> (get the data into a</span>
-<span id="cb7-351"><a href="#cb7-351" aria-hidden="true" tabindex="-1"></a>  tidy data frame first), <span class="co">[</span><span class="ot">getting started in R</span><span class="co">](getting-started-in-r.qmd)</span>, and</span>
-<span id="cb7-352"><a href="#cb7-352" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">multiple regression</span><span class="co">](../../content/03-regression/multiple-regression.qmd)</span> (what the numbers mean).</span>
-<span id="cb7-353"><a href="#cb7-353" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The math underneath:** <span class="co">[</span><span class="ot">OLS in matrix form</span><span class="co">](../math/ols-in-matrix-form.qmd)</span>: <span class="in">`lm()`</span> solves the normal</span>
-<span id="cb7-354"><a href="#cb7-354" aria-hidden="true" tabindex="-1"></a>  equations, and the reported SEs are the diagonal of $\hat\sigma^2(X^\top X)^{-1}$.</span>
-<span id="cb7-355"><a href="#cb7-355" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reads with:** <span class="co">[</span><span class="ot">inference for regression</span><span class="co">](../../content/03-regression/inference-for-regression.qmd)</span> ($t$- and</span>
-<span id="cb7-356"><a href="#cb7-356" aria-hidden="true" tabindex="-1"></a>  $F$-tests), <span class="co">[</span><span class="ot">regression diagnostics</span><span class="co">](../../content/03-regression/regression-diagnostics.qmd)</span> (<span class="in">`plot(m)`</span>,</span>
-<span id="cb7-357"><a href="#cb7-357" aria-hidden="true" tabindex="-1"></a>  leverage, Cook's distance), and <span class="co">[</span><span class="ot">heteroskedasticity &amp; robust errors</span><span class="co">](../../content/03-regression/heteroskedasticity-and-gls.qmd)</span>.</span>
-<span id="cb7-358"><a href="#cb7-358" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Showing the result:** <span class="co">[</span><span class="ot">visualising models</span><span class="co">](../../content/dataviz/visualising-models.qmd)</span>: coefficient plots,</span>
-<span id="cb7-359"><a href="#cb7-359" aria-hidden="true" tabindex="-1"></a>  predicted values with bands and residual plots in place of the <span class="in">`summary()`</span> table.</span>
+<span id="cb7-223"><a href="#cb7-223" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "A coefficient plot with four rows: the intercept near 1.86 with an interval from about 1.2 to 2.5, educ near 0.42 with a narrow interval, exper near 0 with an interval crossing the dashed zero line, and female near −0.39 with an interval from about −0.6 to −0.16. The three intervals that clear zero are orange; exper's is grey. Takeaway: show each estimate with its interval rather than significance stars."</span></span>
+<span id="cb7-224"><a href="#cb7-224" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb7-225"><a href="#cb7-225" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
+<span id="cb7-226"><a href="#cb7-226" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-227"><a href="#cb7-227" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb7-228"><a href="#cb7-228" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb7-229"><a href="#cb7-229" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-230"><a href="#cb7-230" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">5</span>)</span>
+<span id="cb7-231"><a href="#cb7-231" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="dv">600</span></span>
+<span id="cb7-232"><a href="#cb7-232" aria-hidden="true" tabindex="-1"></a>educ   <span class="op">=</span> rng.normal(<span class="dv">13</span>, <span class="fl">2.5</span>, n)</span>
+<span id="cb7-233"><a href="#cb7-233" aria-hidden="true" tabindex="-1"></a>exper  <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">1.0</span>, n)              <span class="co"># a near-null control: no real effect</span></span>
+<span id="cb7-234"><a href="#cb7-234" aria-hidden="true" tabindex="-1"></a>female <span class="op">=</span> rng.integers(<span class="dv">0</span>, <span class="dv">2</span>, n).astype(<span class="bu">float</span>)</span>
+<span id="cb7-235"><a href="#cb7-235" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> np.column_stack([np.ones(n), educ, exper, female])</span>
+<span id="cb7-236"><a href="#cb7-236" aria-hidden="true" tabindex="-1"></a>beta_true <span class="op">=</span> np.array([<span class="fl">2.0</span>, <span class="fl">0.40</span>, <span class="fl">0.00</span>, <span class="op">-</span><span class="fl">0.33</span>])  <span class="co"># exper's true coefficient is zero</span></span>
+<span id="cb7-237"><a href="#cb7-237" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> X <span class="op">@</span> beta_true <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">1.4</span>, n)</span>
+<span id="cb7-238"><a href="#cb7-238" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-239"><a href="#cb7-239" aria-hidden="true" tabindex="-1"></a><span class="co"># OLS by the normal equations = exactly what lm() computes</span></span>
+<span id="cb7-240"><a href="#cb7-240" aria-hidden="true" tabindex="-1"></a>beta <span class="op">=</span> np.linalg.solve(X.T <span class="op">@</span> X, X.T <span class="op">@</span> y)</span>
+<span id="cb7-241"><a href="#cb7-241" aria-hidden="true" tabindex="-1"></a>resid <span class="op">=</span> y <span class="op">-</span> X <span class="op">@</span> beta</span>
+<span id="cb7-242"><a href="#cb7-242" aria-hidden="true" tabindex="-1"></a>sigma2 <span class="op">=</span> resid <span class="op">@</span> resid <span class="op">/</span> (n <span class="op">-</span> X.shape[<span class="dv">1</span>])</span>
+<span id="cb7-243"><a href="#cb7-243" aria-hidden="true" tabindex="-1"></a>cov <span class="op">=</span> sigma2 <span class="op">*</span> np.linalg.inv(X.T <span class="op">@</span> X)</span>
+<span id="cb7-244"><a href="#cb7-244" aria-hidden="true" tabindex="-1"></a>se <span class="op">=</span> np.sqrt(np.diag(cov))</span>
+<span id="cb7-245"><a href="#cb7-245" aria-hidden="true" tabindex="-1"></a>lo, hi <span class="op">=</span> beta <span class="op">-</span> <span class="fl">1.96</span> <span class="op">*</span> se, beta <span class="op">+</span> <span class="fl">1.96</span> <span class="op">*</span> se</span>
+<span id="cb7-246"><a href="#cb7-246" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-247"><a href="#cb7-247" aria-hidden="true" tabindex="-1"></a>terms <span class="op">=</span> [<span class="st">"(Intercept)"</span>, <span class="st">"educ"</span>, <span class="st">"exper"</span>, <span class="st">"female"</span>]</span>
+<span id="cb7-248"><a href="#cb7-248" aria-hidden="true" tabindex="-1"></a>ypos <span class="op">=</span> np.arange(<span class="bu">len</span>(terms))[::<span class="op">-</span><span class="dv">1</span>]                 <span class="co"># intercept on top</span></span>
+<span id="cb7-249"><a href="#cb7-249" aria-hidden="true" tabindex="-1"></a><span class="co"># highlight the coefficients whose 95% interval clears zero</span></span>
+<span id="cb7-250"><a href="#cb7-250" aria-hidden="true" tabindex="-1"></a>clears0 <span class="op">=</span> (lo <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">|</span> (hi <span class="op">&lt;</span> <span class="dv">0</span>)</span>
+<span id="cb7-251"><a href="#cb7-251" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> [<span class="st">"#e8531d"</span> <span class="cf">if</span> c <span class="cf">else</span> <span class="st">"#8a8a7e"</span> <span class="cf">for</span> c <span class="kw">in</span> clears0]</span>
+<span id="cb7-252"><a href="#cb7-252" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-253"><a href="#cb7-253" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.4</span>, <span class="fl">3.8</span>))</span>
+<span id="cb7-254"><a href="#cb7-254" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="fl">1.2</span>, ls<span class="op">=</span>(<span class="dv">0</span>, (<span class="dv">4</span>, <span class="dv">3</span>)))</span>
+<span id="cb7-255"><a href="#cb7-255" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> yi, b, l, h, c <span class="kw">in</span> <span class="bu">zip</span>(ypos, beta, lo, hi, colors):</span>
+<span id="cb7-256"><a href="#cb7-256" aria-hidden="true" tabindex="-1"></a>    ax.plot([l, h], [yi, yi], color<span class="op">=</span>c, lw<span class="op">=</span><span class="fl">2.4</span>, solid_capstyle<span class="op">=</span><span class="st">"round"</span>)</span>
+<span id="cb7-257"><a href="#cb7-257" aria-hidden="true" tabindex="-1"></a>    ax.plot(b, yi, <span class="st">"o"</span>, color<span class="op">=</span>c, ms<span class="op">=</span><span class="dv">7</span>, markeredgecolor<span class="op">=</span><span class="st">"#161613"</span>, markeredgewidth<span class="op">=</span><span class="fl">1.0</span>)</span>
+<span id="cb7-258"><a href="#cb7-258" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(ypos)<span class="op">;</span> ax.set_yticklabels(terms)</span>
+<span id="cb7-259"><a href="#cb7-259" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"coefficient estimate  (95% CI)"</span>)</span>
+<span id="cb7-260"><a href="#cb7-260" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Show the interval, not the stars"</span>)</span>
+<span id="cb7-261"><a href="#cb7-261" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="op">-</span><span class="fl">0.6</span>, <span class="bu">len</span>(terms) <span class="op">-</span> <span class="fl">0.4</span>)</span>
+<span id="cb7-262"><a href="#cb7-262" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb7-263"><a href="#cb7-263" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb7-264"><a href="#cb7-264" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb7-265"><a href="#cb7-265" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-266"><a href="#cb7-266" aria-hidden="true" tabindex="-1"></a><span class="fu">## Predictions and a first diagnostic look {#sec-predict}</span></span>
+<span id="cb7-267"><a href="#cb7-267" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-268"><a href="#cb7-268" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb7-269"><a href="#cb7-269" aria-hidden="true" tabindex="-1"></a><span class="fu">predict</span>(m, <span class="at">newdata =</span> <span class="fu">data.frame</span>(<span class="at">educ =</span> <span class="dv">16</span>, <span class="at">exper =</span> <span class="dv">10</span>, <span class="at">female =</span> <span class="dv">0</span>),</span>
+<span id="cb7-270"><a href="#cb7-270" aria-hidden="true" tabindex="-1"></a>        <span class="at">interval =</span> <span class="st">"confidence"</span>)     <span class="co"># fitted value + CI for the mean</span></span>
+<span id="cb7-271"><a href="#cb7-271" aria-hidden="true" tabindex="-1"></a><span class="fu">predict</span>(m, <span class="at">newdata =</span> nd, <span class="at">interval =</span> <span class="st">"prediction"</span>)   <span class="co"># wider: CI for a new individual</span></span>
+<span id="cb7-272"><a href="#cb7-272" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(m)                              <span class="co"># 4 base diagnostic plots: residuals-vs-fitted, QQ, scale-location, leverage</span></span>
+<span id="cb7-273"><a href="#cb7-273" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb7-274"><a href="#cb7-274" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-275"><a href="#cb7-275" aria-hidden="true" tabindex="-1"></a>The two intervals answer different questions. ISLR's lab shows the gap: predicting median house value at</span>
+<span id="cb7-276"><a href="#cb7-276" aria-hidden="true" tabindex="-1"></a><span class="in">`lstat = 10`</span>, the confidence interval for the *average* is (24.47, 25.63) and the prediction interval for a</span>
+<span id="cb7-277"><a href="#cb7-277" aria-hidden="true" tabindex="-1"></a>*single* new neighbourhood is (12.83, 37.28). Both are centred on the same fitted value, 25.05, but the second</span>
+<span id="cb7-278"><a href="#cb7-278" aria-hidden="true" tabindex="-1"></a>also has to allow for one observation's own scatter <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>.</span>
+<span id="cb7-279"><a href="#cb7-279" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-280"><a href="#cb7-280" aria-hidden="true" tabindex="-1"></a>The <span class="in">`plot(m)`</span> panel is the quickest read on the <span class="co">[</span><span class="ot">assumptions</span><span class="co">](../../content/03-regression/gauss-markov-assumptions.qmd)</span></span>
+<span id="cb7-281"><a href="#cb7-281" aria-hidden="true" tabindex="-1"></a>(ISLR's lab draws all four at once with <span class="in">`par(mfrow = c(2, 2))`</span>) <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>:</span>
+<span id="cb7-282"><a href="#cb7-282" aria-hidden="true" tabindex="-1"></a>a curved residuals-vs-fitted plot flags <span class="co">[</span><span class="ot">functional-form</span><span class="co">](../../content/03-regression/functional-form.qmd)</span></span>
+<span id="cb7-283"><a href="#cb7-283" aria-hidden="true" tabindex="-1"></a>problems; a fanning shape flags <span class="co">[</span><span class="ot">heteroskedasticity</span><span class="co">](../../content/03-regression/heteroskedasticity-and-gls.qmd)</span>;</span>
+<span id="cb7-284"><a href="#cb7-284" aria-hidden="true" tabindex="-1"></a>the QQ plot checks residual normality; the leverage panel flags influential points (the <span class="in">`.hat`</span> and <span class="in">`.cooksd`</span></span>
+<span id="cb7-285"><a href="#cb7-285" aria-hidden="true" tabindex="-1"></a>from <span class="in">`augment()`</span>). McNulty's list of things to check before trusting the coefficients is the same:</span>
+<span id="cb7-286"><a href="#cb7-286" aria-hidden="true" tabindex="-1"></a>highly correlated predictors, non-linear relationships the residuals reveal, and unusual observations</span>
+<span id="cb7-287"><a href="#cb7-287" aria-hidden="true" tabindex="-1"></a>(outliers in the outcome, high-leverage points in the inputs) <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span>.</span>
+<span id="cb7-288"><a href="#cb7-288" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-289"><a href="#cb7-289" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb7-290"><a href="#cb7-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-291"><a href="#cb7-291" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where R regression output gets misread"}</span>
+<span id="cb7-292"><a href="#cb7-292" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-293"><a href="#cb7-293" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading stars as importance.** `***` means *precisely estimated as non-zero*, not *big* or *matters most*.</span>
+<span id="cb7-294"><a href="#cb7-294" aria-hidden="true" tabindex="-1"></a>  A tiny, useless coefficient can be <span class="in">`***`</span> in a huge sample; a large, decision-relevant one can be <span class="in">`n.s.`</span> in a</span>
+<span id="cb7-295"><a href="#cb7-295" aria-hidden="true" tabindex="-1"></a>  small one, as the five-row example's slope was. Report the **estimate and its interval**, not the star</span>
+<span id="cb7-296"><a href="#cb7-296" aria-hidden="true" tabindex="-1"></a>  count. <span class="co">[</span><span class="ot">@reinhart_swrong</span><span class="co">]</span></span>
+<span id="cb7-297"><a href="#cb7-297" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-298"><a href="#cb7-298" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dropping every non-significant predictor.** McNulty advises removing non-significant variables for a</span>
+<span id="cb7-299"><a href="#cb7-299" aria-hidden="true" tabindex="-1"></a>  simpler model <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span>, and for description that is reasonable. When the goal is a causal</span>
+<span id="cb7-300"><a href="#cb7-300" aria-hidden="true" tabindex="-1"></a>  estimate, a control belongs in the model because of what it blocks, not because of its own p-value. See</span>
+<span id="cb7-301"><a href="#cb7-301" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">what regression can and can't tell you</span><span class="co">](../../content/03-regression/regression-and-causality.qmd)</span>.</span>
+<span id="cb7-302"><a href="#cb7-302" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-303"><a href="#cb7-303" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting the reference category.** With <span class="in">`factor(grp)`</span>, the omitted level is folded into the intercept and</span>
+<span id="cb7-304"><a href="#cb7-304" aria-hidden="true" tabindex="-1"></a>  every shown coefficient is a contrast against it <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>. "Region B = 2.1" means *relative to region A*, not in</span>
+<span id="cb7-305"><a href="#cb7-305" aria-hidden="true" tabindex="-1"></a>  absolute terms. Change the baseline with <span class="in">`relevel()`</span> when a different comparison reads better</span>
+<span id="cb7-306"><a href="#cb7-306" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span>.</span>
+<span id="cb7-307"><a href="#cb7-307" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-308"><a href="#cb7-308" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Default standard errors under heteroskedasticity.** <span class="in">`lm()`</span>/<span class="in">`summary()`</span> report classical SEs that assume</span>
+<span id="cb7-309"><a href="#cb7-309" aria-hidden="true" tabindex="-1"></a>  constant error variance. When that fails, the estimates are still fine but the SEs (and $p$-values) are</span>
+<span id="cb7-310"><a href="#cb7-310" aria-hidden="true" tabindex="-1"></a>  wrong. Use <span class="in">`lmtest::coeftest(m, vcov = sandwich::vcovHC(m))`</span> for</span>
+<span id="cb7-311"><a href="#cb7-311" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">robust errors</span><span class="co">](../../content/03-regression/heteroskedasticity-and-gls.qmd)</span>. R will not warn you.</span>
+<span id="cb7-312"><a href="#cb7-312" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wooldridge_intro</span><span class="co">]</span> Dayal's worked examples do exactly this before tabulating with <span class="in">`tidy()`</span></span>
+<span id="cb7-313"><a href="#cb7-313" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@dayal_r_datascience</span><span class="co">]</span>.</span>
+<span id="cb7-314"><a href="#cb7-314" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-315"><a href="#cb7-315" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Predicting outside the data's range.** <span class="in">`predict()`</span> will happily extrapolate a fitted line far beyond where</span>
+<span id="cb7-316"><a href="#cb7-316" aria-hidden="true" tabindex="-1"></a>  any data supported it; the interval widens but the model's *form* was never tested out there.</span>
+<span id="cb7-317"><a href="#cb7-317" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-318"><a href="#cb7-318" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using a literal `` ```{r} `` chunk here.** This is a Quarto note, not an R gotcha: on *this* site</span>
+<span id="cb7-319"><a href="#cb7-319" aria-hidden="true" tabindex="-1"></a>  the R is shown for reading, not executed (there is no R engine wired in), so R appears in plain `<span class="in">``` ```</span>r ````</span>
+<span id="cb7-320"><a href="#cb7-320" aria-hidden="true" tabindex="-1"></a>  blocks. The one executable figure per entry is Python.</span>
+<span id="cb7-321"><a href="#cb7-321" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-322"><a href="#cb7-322" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb7-323"><a href="#cb7-323" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-324"><a href="#cb7-324" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb7-325"><a href="#cb7-325" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-326"><a href="#cb7-326" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb7-327"><a href="#cb7-327" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**McNulty, *Explanatory Statistical Modeling in R***: the minimum recipe (model function + data +</span>
+<span id="cb7-328"><a href="#cb7-328" aria-hidden="true" tabindex="-1"></a>  formula); the <span class="in">`ugtests`</span> exam-score model and its full <span class="in">`summary()`</span> output, interpreted coefficient by</span>
+<span id="cb7-329"><a href="#cb7-329" aria-hidden="true" tabindex="-1"></a>  coefficient with <span class="in">`confint()`</span>; the gender <span class="in">`relevel()`</span> example; $R^2$ and the F-test as "better than</span>
+<span id="cb7-330"><a href="#cb7-330" aria-hidden="true" tabindex="-1"></a>  nothing?"; model simplification; and the checklist of collinearity, non-linearity and unusual observations.</span>
+<span id="cb7-331"><a href="#cb7-331" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham &amp; Grolemund, *R for Data Science***: the broom package's three tools (<span class="in">`glance`</span>, <span class="in">`tidy`</span>,</span>
+<span id="cb7-332"><a href="#cb7-332" aria-hidden="true" tabindex="-1"></a>  <span class="in">`augment`</span>) for turning models into tidy data frames.</span>
+<span id="cb7-333"><a href="#cb7-333" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dayal, *Quantitative Economics with R***: <span class="in">`tidy()`</span> applied to a robust-standard-error result</span>
+<span id="cb7-334"><a href="#cb7-334" aria-hidden="true" tabindex="-1"></a>  (<span class="in">`coeftest(..., vcov = vcovHC(...))`</span>) to produce a report table.</span>
+<span id="cb7-335"><a href="#cb7-335" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**James, Witten, Hastie &amp; Tibshirani, *ISLR* (the R labs)**: the formula interface, factor/dummy handling</span>
+<span id="cb7-336"><a href="#cb7-336" aria-hidden="true" tabindex="-1"></a>  and the reference level, interactions and <span class="in">`poly()`</span>, adjusted $R^2$, <span class="in">`confint()`</span> and <span class="in">`predict()`</span> with</span>
+<span id="cb7-337"><a href="#cb7-337" aria-hidden="true" tabindex="-1"></a>  confidence vs prediction intervals (the <span class="in">`lstat = 10`</span> example), and the four <span class="in">`plot()`</span> diagnostics.</span>
+<span id="cb7-338"><a href="#cb7-338" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wooldridge, *Introductory Econometrics***: the *interpretation* of each coefficient as a ceteris-paribus</span>
+<span id="cb7-339"><a href="#cb7-339" aria-hidden="true" tabindex="-1"></a>  effect, the standard error as $\sqrt{\hat\sigma^2<span class="co">[</span><span class="ot">(X^\top X)^{-1}</span><span class="co">]</span>_{jj}}$, and the heteroskedasticity caveat</span>
+<span id="cb7-340"><a href="#cb7-340" aria-hidden="true" tabindex="-1"></a>  on default SEs.</span>
+<span id="cb7-341"><a href="#cb7-341" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reinhart, *Statistics Done Wrong***: a $p$-value says nothing about effect size; confidence intervals</span>
+<span id="cb7-342"><a href="#cb7-342" aria-hidden="true" tabindex="-1"></a>  carry far more information.</span>
+<span id="cb7-343"><a href="#cb7-343" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*The five-student hours-and-scores example, the report-card picture and the case for the coefficient plot</span>
+<span id="cb7-344"><a href="#cb7-344" aria-hidden="true" tabindex="-1"></a>  are mine.*</span>
+<span id="cb7-345"><a href="#cb7-345" aria-hidden="true" tabindex="-1"></a>  An earlier version of this page showed an invented wage table and credited the broom workflow to McNulty;</span>
+<span id="cb7-346"><a href="#cb7-346" aria-hidden="true" tabindex="-1"></a>  the table is now McNulty's real output and broom is credited to *R for Data Science*.</span>
+<span id="cb7-347"><a href="#cb7-347" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb7-348"><a href="#cb7-348" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-349"><a href="#cb7-349" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb7-350"><a href="#cb7-350" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-351"><a href="#cb7-351" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** the <span class="co">[</span><span class="ot">tidyverse data-science workflow</span><span class="co">](../../content/dataframes/index.qmd)</span> (get the data into a</span>
+<span id="cb7-352"><a href="#cb7-352" aria-hidden="true" tabindex="-1"></a>  tidy data frame first), <span class="co">[</span><span class="ot">getting started in R</span><span class="co">](getting-started-in-r.qmd)</span>, and</span>
+<span id="cb7-353"><a href="#cb7-353" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">multiple regression</span><span class="co">](../../content/03-regression/multiple-regression.qmd)</span> (what the numbers mean).</span>
+<span id="cb7-354"><a href="#cb7-354" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The math underneath:** <span class="co">[</span><span class="ot">OLS in matrix form</span><span class="co">](../math/ols-in-matrix-form.qmd)</span>: <span class="in">`lm()`</span> solves the normal</span>
+<span id="cb7-355"><a href="#cb7-355" aria-hidden="true" tabindex="-1"></a>  equations, and the reported SEs are the diagonal of $\hat\sigma^2(X^\top X)^{-1}$.</span>
+<span id="cb7-356"><a href="#cb7-356" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reads with:** <span class="co">[</span><span class="ot">inference for regression</span><span class="co">](../../content/03-regression/inference-for-regression.qmd)</span> ($t$- and</span>
+<span id="cb7-357"><a href="#cb7-357" aria-hidden="true" tabindex="-1"></a>  $F$-tests), <span class="co">[</span><span class="ot">regression diagnostics</span><span class="co">](../../content/03-regression/regression-diagnostics.qmd)</span> (<span class="in">`plot(m)`</span>,</span>
+<span id="cb7-358"><a href="#cb7-358" aria-hidden="true" tabindex="-1"></a>  leverage, Cook's distance), and <span class="co">[</span><span class="ot">heteroskedasticity &amp; robust errors</span><span class="co">](../../content/03-regression/heteroskedasticity-and-gls.qmd)</span>.</span>
+<span id="cb7-359"><a href="#cb7-359" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Showing the result:** <span class="co">[</span><span class="ot">visualising models</span><span class="co">](../../content/dataviz/visualising-models.qmd)</span>: coefficient plots,</span>
+<span id="cb7-360"><a href="#cb7-360" aria-hidden="true" tabindex="-1"></a>  predicted values with bands and residual plots in place of the <span class="in">`summary()`</span> table.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
