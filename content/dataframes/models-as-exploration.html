@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="A model splits a dataset into a pattern and what is left over. Take away the loud pattern and the quiet ones come into view. Do this for one model, then build it up step by step, then repeat it across a hundred groups at once.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/dataframes/models-as-exploration_files/figure-html/fig-residual-paradox-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Two box plots by quality grade from worst to best. Left: raw prices on a log scale fall steadily from the worst grade to the best, so better stones look cheaper. Right: residuals after fitting log price on log carat rise from worst to best; the orange line through the medians is labelled with price multipliers of 0.88, 0.94, 1.00, 1.06 and 1.13, so better stones cost more for their size.">
 <meta property="og:image:height" content="788">
 <meta property="og:image:width" content="1821">
 </head>
@@ -623,10 +624,10 @@ window.Quarto = {
 <span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-residual-paradox" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-residual-paradox" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two box plots by quality grade from worst to best. Left: raw prices on a log scale fall steadily from the worst grade to the best, so better stones look cheaper. Right: residuals after fitting log price on log carat rise from worst to best; the orange line through the medians is labelled with price multipliers of 0.88, 0.94, 1.00, 1.06 and 1.13, so better stones cost more for their size.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-residual-paradox-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="models-as-exploration_files/figure-html/fig-residual-paradox-output-1.png" width="911" height="394" class="figure-img">
+<img src="models-as-exploration_files/figure-html/fig-residual-paradox-output-1.png" alt="Two box plots by quality grade from worst to best. Left: raw prices on a log scale fall steadily from the worst grade to the best, so better stones look cheaper. Right: residuals after fitting log price on log carat rise from worst to best; the orange line through the medians is labelled with price multipliers of 0.88, 0.94, 1.00, 1.06 and 1.13, so better stones cost more for their size." width="911" height="394" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-residual-paradox-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: The residual move, on a simulated stand-in for R for Data Science’s diamonds paradox (5,000 stones, five quality grades; worse grades are bigger on average, while quality itself adds a modest premium). Left: raw prices fall as quality rises, the paradox. Right: fit log₂ price on log₂ carat alone, take the residuals, and plot those by grade. The orange line joins the median residuals, and the expected order appears: each step up in quality buys a few percent more than weight predicts. The residuals understate the true premium a little, because the carat-only slope (≈1.56) has absorbed part of the quality effect (true slope 1.70). Exploration shows the direction; a joint model is what estimates the size.
@@ -1597,250 +1598,251 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb6-165"><a href="#cb6-165" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb6-166"><a href="#cb6-166" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-residual-paradox</span></span>
 <span id="cb6-167"><a href="#cb6-167" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "The residual move, on a simulated stand-in for R for Data Science's diamonds paradox (5,000 stones, five quality grades; worse grades are bigger on average, while quality itself adds a modest premium). Left: raw prices fall as quality rises, the paradox. Right: fit log₂ price on log₂ carat alone, take the residuals, and plot those by grade. The orange line joins the median residuals, and the expected order appears: each step up in quality buys a few percent more than weight predicts. The residuals understate the true premium a little, because the carat-only slope (≈1.56) has absorbed part of the quality effect (true slope 1.70). Exploration shows the direction; a joint model is what estimates the size."</span></span>
-<span id="cb6-168"><a href="#cb6-168" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb6-169"><a href="#cb6-169" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (simulated diamonds, one residual model)"</span></span>
-<span id="cb6-170"><a href="#cb6-170" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-171"><a href="#cb6-171" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb6-172"><a href="#cb6-172" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb6-173"><a href="#cb6-173" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-174"><a href="#cb6-174" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">19</span>)</span>
-<span id="cb6-175"><a href="#cb6-175" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="dv">5000</span></span>
-<span id="cb6-176"><a href="#cb6-176" aria-hidden="true" tabindex="-1"></a>grade <span class="op">=</span> rng.integers(<span class="dv">0</span>, <span class="dv">5</span>, n)                          <span class="co"># 0 = worst … 4 = best</span></span>
-<span id="cb6-177"><a href="#cb6-177" aria-hidden="true" tabindex="-1"></a>lcarat <span class="op">=</span> np.clip(rng.normal(<span class="op">-</span><span class="fl">0.2</span> <span class="op">-</span> <span class="fl">0.25</span> <span class="op">*</span> grade, <span class="fl">0.55</span>), <span class="op">-</span><span class="fl">2.3</span>, <span class="fl">1.3</span>)   <span class="co"># worse grades are bigger</span></span>
-<span id="cb6-178"><a href="#cb6-178" aria-hidden="true" tabindex="-1"></a>lprice <span class="op">=</span> <span class="fl">12.0</span> <span class="op">+</span> <span class="fl">1.7</span> <span class="op">*</span> lcarat <span class="op">+</span> <span class="fl">0.12</span> <span class="op">*</span> grade <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.3</span>, n)  <span class="co"># log2 price</span></span>
-<span id="cb6-179"><a href="#cb6-179" aria-hidden="true" tabindex="-1"></a>price <span class="op">=</span> <span class="dv">2</span> <span class="op">**</span> lprice</span>
-<span id="cb6-180"><a href="#cb6-180" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-181"><a href="#cb6-181" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> np.polyfit(lcarat, lprice, <span class="dv">1</span>)                       <span class="co"># the loud pattern: weight only</span></span>
-<span id="cb6-182"><a href="#cb6-182" aria-hidden="true" tabindex="-1"></a>resid <span class="op">=</span> lprice <span class="op">-</span> np.polyval(b, lcarat)                  <span class="co"># what is left over</span></span>
-<span id="cb6-183"><a href="#cb6-183" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-184"><a href="#cb6-184" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> [<span class="st">"worst"</span>, <span class="st">"2"</span>, <span class="st">"3"</span>, <span class="st">"4"</span>, <span class="st">"best"</span>]</span>
-<span id="cb6-185"><a href="#cb6-185" aria-hidden="true" tabindex="-1"></a>groups_p <span class="op">=</span> [price[grade <span class="op">==</span> g] <span class="cf">for</span> g <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5</span>)]</span>
-<span id="cb6-186"><a href="#cb6-186" aria-hidden="true" tabindex="-1"></a>groups_r <span class="op">=</span> [resid[grade <span class="op">==</span> g] <span class="cf">for</span> g <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5</span>)]</span>
-<span id="cb6-187"><a href="#cb6-187" aria-hidden="true" tabindex="-1"></a>box <span class="op">=</span> <span class="bu">dict</span>(widths<span class="op">=</span><span class="fl">0.55</span>, showfliers<span class="op">=</span><span class="va">False</span>, patch_artist<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb6-188"><a href="#cb6-188" aria-hidden="true" tabindex="-1"></a>           boxprops<span class="op">=</span><span class="bu">dict</span>(facecolor<span class="op">=</span><span class="st">"#e4e3d8"</span>, edgecolor<span class="op">=</span><span class="st">"#161613"</span>),</span>
-<span id="cb6-189"><a href="#cb6-189" aria-hidden="true" tabindex="-1"></a>           medianprops<span class="op">=</span><span class="bu">dict</span>(color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">1.6</span>),</span>
-<span id="cb6-190"><a href="#cb6-190" aria-hidden="true" tabindex="-1"></a>           whiskerprops<span class="op">=</span><span class="bu">dict</span>(color<span class="op">=</span><span class="st">"#5e5e54"</span>), capprops<span class="op">=</span><span class="bu">dict</span>(color<span class="op">=</span><span class="st">"#5e5e54"</span>))</span>
-<span id="cb6-191"><a href="#cb6-191" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-192"><a href="#cb6-192" aria-hidden="true" tabindex="-1"></a>fig, (axL, axR) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">9.6</span>, <span class="fl">4.2</span>))</span>
-<span id="cb6-193"><a href="#cb6-193" aria-hidden="true" tabindex="-1"></a>axL.boxplot(groups_p, tick_labels<span class="op">=</span>labels, <span class="op">**</span>box)</span>
-<span id="cb6-194"><a href="#cb6-194" aria-hidden="true" tabindex="-1"></a>axL.set_yscale(<span class="st">"log"</span>, base<span class="op">=</span><span class="dv">2</span>)</span>
-<span id="cb6-195"><a href="#cb6-195" aria-hidden="true" tabindex="-1"></a>axL.set_xlabel(<span class="st">"quality grade"</span>)</span>
-<span id="cb6-196"><a href="#cb6-196" aria-hidden="true" tabindex="-1"></a>axL.set_ylabel(<span class="st">"price (log scale)"</span>)</span>
-<span id="cb6-197"><a href="#cb6-197" aria-hidden="true" tabindex="-1"></a>axL.set_title(<span class="st">"Raw: better stones look cheaper"</span>)</span>
-<span id="cb6-198"><a href="#cb6-198" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-199"><a href="#cb6-199" aria-hidden="true" tabindex="-1"></a>axR.boxplot(groups_r, tick_labels<span class="op">=</span>labels, <span class="op">**</span>box)</span>
-<span id="cb6-200"><a href="#cb6-200" aria-hidden="true" tabindex="-1"></a>med <span class="op">=</span> [np.median(r) <span class="cf">for</span> r <span class="kw">in</span> groups_r]</span>
-<span id="cb6-201"><a href="#cb6-201" aria-hidden="true" tabindex="-1"></a>axR.plot(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">6</span>), med, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">2.2</span>, marker<span class="op">=</span><span class="st">"o"</span>, zorder<span class="op">=</span><span class="dv">5</span>)</span>
-<span id="cb6-202"><a href="#cb6-202" aria-hidden="true" tabindex="-1"></a>axR.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">1.0</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
-<span id="cb6-203"><a href="#cb6-203" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k, m <span class="kw">in</span> <span class="bu">enumerate</span>(med):</span>
-<span id="cb6-204"><a href="#cb6-204" aria-hidden="true" tabindex="-1"></a>    axR.annotate(<span class="ss">f"×</span><span class="sc">{</span><span class="dv">2</span> <span class="op">**</span> m<span class="sc">:.2f}</span><span class="ss">"</span>, (k <span class="op">+</span> <span class="dv">1</span>, m), textcoords<span class="op">=</span><span class="st">"offset points"</span>, xytext<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">9</span>),</span>
-<span id="cb6-205"><a href="#cb6-205" aria-hidden="true" tabindex="-1"></a>                 ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>)</span>
-<span id="cb6-206"><a href="#cb6-206" aria-hidden="true" tabindex="-1"></a>axR.set_xlabel(<span class="st">"quality grade"</span>)</span>
-<span id="cb6-207"><a href="#cb6-207" aria-hidden="true" tabindex="-1"></a>axR.set_ylabel(<span class="st">"residual from log₂ price ~ log₂ carat"</span>)</span>
-<span id="cb6-208"><a href="#cb6-208" aria-hidden="true" tabindex="-1"></a>axR.set_title(<span class="st">"Residuals: better stones cost more"</span>)</span>
-<span id="cb6-209"><a href="#cb6-209" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb6-210"><a href="#cb6-210" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb6-211"><a href="#cb6-211" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb6-212"><a href="#cb6-212" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-213"><a href="#cb6-213" aria-hidden="true" tabindex="-1"></a><span class="fu">## Model building, case 2: what affects the number of daily flights?</span></span>
-<span id="cb6-214"><a href="#cb6-214" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-215"><a href="#cb6-215" aria-hidden="true" tabindex="-1"></a>The second case shows that even a two-column table can hide several layers. Count the flights leaving New York</span>
-<span id="cb6-216"><a href="#cb6-216" aria-hidden="true" tabindex="-1"></a>each day in 2013 and you get **365 rows**. The book peels them back one at a time</span>
-<span id="cb6-217"><a href="#cb6-217" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>:</span>
-<span id="cb6-218"><a href="#cb6-218" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-219"><a href="#cb6-219" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**The loud pattern is day of the week.** There are far fewer flights at weekends, because most air travel is</span>
-<span id="cb6-220"><a href="#cb6-220" aria-hidden="true" tabindex="-1"></a>   for business, and Saturday is the lowest of all: you might fly on Sunday for a Monday meeting, but rarely on a</span>
-<span id="cb6-221"><a href="#cb6-221" aria-hidden="true" tabindex="-1"></a>   Saturday. Fit <span class="in">`lm(n ~ wday)`</span> and plot the residuals over the year.</span>
-<span id="cb6-222"><a href="#cb6-222" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**The residuals show three quieter patterns.** First, the model **fails on Saturdays from June onward**:</span>
-<span id="cb6-223"><a href="#cb6-223" aria-hidden="true" tabindex="-1"></a>   there are more Saturday flights than expected in summer and fewer in autumn. Second, there is a cluster of days</span>
-<span id="cb6-224"><a href="#cb6-224" aria-hidden="true" tabindex="-1"></a>   with **far fewer flights than expected** (residual below −100). They include New Year's Day, 4 July,</span>
-<span id="cb6-225"><a href="#cb6-225" aria-hidden="true" tabindex="-1"></a>   Thanksgiving and Christmas, plus some others that do not match a public holiday. Third, there is a **smooth</span>
-<span id="cb6-226"><a href="#cb6-226" aria-hidden="true" tabindex="-1"></a>   seasonal swell**: fewer flights in January and December, more from May to September.</span>
-<span id="cb6-227"><a href="#cb6-227" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Turn the Saturday pattern into a variable.** Raw Saturday counts line up with New York's **school terms**</span>
-<span id="cb6-228"><a href="#cb6-228" aria-hidden="true" tabindex="-1"></a>   (summer break in 2013 ran from 26 June to 9 September). Spring Saturdays are busier than autumn ones, which the</span>
-<span id="cb6-229"><a href="#cb6-229" aria-hidden="true" tabindex="-1"></a>   author's American friends put down to families saving holidays for Thanksgiving and Christmas. The book offers</span>
-<span id="cb6-230"><a href="#cb6-230" aria-hidden="true" tabindex="-1"></a>   that as *"a plausible working hypothesis"*, not a finding. A <span class="in">`term()`</span> function cuts the year into spring,</span>
-<span id="cb6-231"><a href="#cb6-231" aria-hidden="true" tabindex="-1"></a>   summer and autumn.</span>
-<span id="cb6-232"><a href="#cb6-232" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Fit day-of-week × term, then make it robust.** <span class="in">`lm(n ~ wday * term)`</span> helps less than hoped, because outlier</span>
-<span id="cb6-233"><a href="#cb6-233" aria-hidden="true" tabindex="-1"></a>   days (the holidays) pull each group *mean* away from its typical value. Refitting with a robust regression,</span>
-<span id="cb6-234"><a href="#cb6-234" aria-hidden="true" tabindex="-1"></a>   <span class="in">`MASS::rlm()`</span>, which down-weights points far from the line, removes the day-of-week pattern cleanly and leaves</span>
-<span id="cb6-235"><a href="#cb6-235" aria-hidden="true" tabindex="-1"></a>   the long-term trend and the genuine outliers in view.</span>
-<span id="cb6-236"><a href="#cb6-236" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Cross-check with a different approach.** Instead of building in what you know about school terms, give the</span>
-<span id="cb6-237"><a href="#cb6-237" aria-hidden="true" tabindex="-1"></a>   data room to speak with a natural spline over the year: <span class="in">`rlm(n ~ wday * ns(date, 5))`</span>. It finds the same</span>
-<span id="cb6-238"><a href="#cb6-238" aria-hidden="true" tabindex="-1"></a>   strong Saturday pattern. *Getting the same signal from different approaches is a good sign.*</span>
-<span id="cb6-239"><a href="#cb6-239" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-240"><a href="#cb6-240" aria-hidden="true" tabindex="-1"></a>One small piece of craft from this case: when you are trying many models, wrap variable creation in a function</span>
-<span id="cb6-241"><a href="#cb6-241" aria-hidden="true" tabindex="-1"></a>(<span class="in">`compute_vars()`</span>) or put the transformation in the formula itself. That way the same transformation is applied</span>
-<span id="cb6-242"><a href="#cb6-242" aria-hidden="true" tabindex="-1"></a>in every model and every plot, and cannot drift between them. This is <span class="co">[</span><span class="ot">writing functions</span><span class="co">](writing-functions.qmd)</span></span>
-<span id="cb6-243"><a href="#cb6-243" aria-hidden="true" tabindex="-1"></a>applied to modelling.</span>
-<span id="cb6-244"><a href="#cb6-244" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-245"><a href="#cb6-245" aria-hidden="true" tabindex="-1"></a>**Knowing when to stop.** There is no test that says a model is finished. The book borrows a seamstress analogy</span>
-<span id="cb6-246"><a href="#cb6-246" aria-hidden="true" tabindex="-1"></a>from a Reddit user: a poor seamstress makes many mistakes, a good one works hard to fix them, and a great one is</span>
-<span id="cb6-247"><a href="#cb6-247" aria-hidden="true" tabindex="-1"></a>not afraid to throw the garment away and start again <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. The model only has to reveal a</span>
-<span id="cb6-248"><a href="#cb6-248" aria-hidden="true" tabindex="-1"></a>little more about the data than you knew before.</span>
-<span id="cb6-249"><a href="#cb6-249" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-250"><a href="#cb6-250" aria-hidden="true" tabindex="-1"></a>The book also places this approach honestly against the alternative. A machine-learning workflow that only</span>
-<span id="cb6-251"><a href="#cb6-251" aria-hidden="true" tabindex="-1"></a>optimises predictive accuracy is "totally reasonable", but it tends to produce a black box. That makes it hard to</span>
-<span id="cb6-252"><a href="#cb6-252" aria-hidden="true" tabindex="-1"></a>use what you know about the world, and hard to judge whether the model will keep working "as fundamentals</span>
-<span id="cb6-253"><a href="#cb6-253" aria-hidden="true" tabindex="-1"></a>change". For most real models the book expects a mix of both approaches <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. This is</span>
-<span id="cb6-254"><a href="#cb6-254" aria-hidden="true" tabindex="-1"></a>the <span class="co">[</span><span class="ot">interpretability debate</span><span class="co">](../04-predictive/interpretability-and-ml.qmd)</span> in miniature.</span>
-<span id="cb6-255"><a href="#cb6-255" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-256"><a href="#cb6-256" aria-hidden="true" tabindex="-1"></a><span class="fu">## Many models: one per country {#sec-many-models}</span></span>
-<span id="cb6-257"><a href="#cb6-257" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-258"><a href="#cb6-258" aria-hidden="true" tabindex="-1"></a>The last idea scales the residual move from one model to **a model per group**. The <span class="in">`gapminder`</span> data (popularised</span>
-<span id="cb6-259"><a href="#cb6-259" aria-hidden="true" tabindex="-1"></a>by Hans Rosling) records life expectancy for **142 countries**, every five years from 1952, **1,704 rows** in all.</span>
-<span id="cb6-260"><a href="#cb6-260" aria-hidden="true" tabindex="-1"></a>Plot every country's line together and the overall rise in life expectancy hides everything else</span>
-<span id="cb6-261"><a href="#cb6-261" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>.</span>
-<span id="cb6-262"><a href="#cb6-262" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-263"><a href="#cb6-263" aria-hidden="true" tabindex="-1"></a>The fix is to fit the strong signal, a **linear trend**, separately for each country and study what each one</span>
-<span id="cb6-264"><a href="#cb6-264" aria-hidden="true" tabindex="-1"></a>misses. For New Zealand alone this is easy: one <span class="in">`lm(lifeExp ~ year)`</span> gives $R^2 = 0.954$. Doing it for all 142</span>
-<span id="cb6-265"><a href="#cb6-265" aria-hidden="true" tabindex="-1"></a>countries needs three ideas the book puts together <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>:</span>
-<span id="cb6-266"><a href="#cb6-266" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-267"><a href="#cb6-267" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Nesting.** `group_by(country, continent) |&gt; nest()` turns the table into **one row per country**, with a</span>
-<span id="cb6-268"><a href="#cb6-268" aria-hidden="true" tabindex="-1"></a>  column <span class="in">`data`</span> whose every cell is that country's own 12-row data frame. In an ordinary grouped data frame each</span>
-<span id="cb6-269"><a href="#cb6-269" aria-hidden="true" tabindex="-1"></a>  row is an observation. In a nested one, each row is a **meta-observation**: a country's whole time course.</span>
-<span id="cb6-270"><a href="#cb6-270" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**List-columns.** A data frame is a named list of equal-length vectors, and a list is a vector, so a column can</span>
-<span id="cb6-271"><a href="#cb6-271" aria-hidden="true" tabindex="-1"></a>  hold anything: data frames, or fitted models. <span class="in">`mutate(model = map(data, country_model))`</span> stores 142 models</span>
-<span id="cb6-272"><a href="#cb6-272" aria-hidden="true" tabindex="-1"></a>  *next to the data that produced them*. The payoff is bookkeeping. When you filter or sort, the models move</span>
-<span id="cb6-273"><a href="#cb6-273" aria-hidden="true" tabindex="-1"></a>  with their countries. With separate lists you would have to keep them in step by hand, and if you forgot, the</span>
-<span id="cb6-274"><a href="#cb6-274" aria-hidden="true" tabindex="-1"></a>  code would still run and give the wrong answer.</span>
-<span id="cb6-275"><a href="#cb6-275" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Unnest and tidy.** <span class="in">`map2(data, model, add_residuals)`</span> then <span class="in">`unnest()`</span> turns everything back into one ordinary</span>
-<span id="cb6-276"><a href="#cb6-276" aria-hidden="true" tabindex="-1"></a>  table of residuals you can plot and facet. **broom** turns models into data: <span class="in">`glance()`</span> gives one row of fit</span>
-<span id="cb6-277"><a href="#cb6-277" aria-hidden="true" tabindex="-1"></a>  statistics per model, <span class="in">`tidy()`</span> one row per coefficient, <span class="in">`augment()`</span> one row per observation (see</span>
-<span id="cb6-278"><a href="#cb6-278" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">reading regressions in R</span><span class="co">](../../appendices/computing/regressions-in-r.qmd#sec-summary)</span>).</span>
-<span id="cb6-279"><a href="#cb6-279" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-280"><a href="#cb6-280" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb6-281"><a href="#cb6-281" aria-hidden="true" tabindex="-1"></a>by_country <span class="ot">&lt;-</span> gapminder <span class="sc">|&gt;</span></span>
-<span id="cb6-282"><a href="#cb6-282" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(country, continent) <span class="sc">|&gt;</span></span>
-<span id="cb6-283"><a href="#cb6-283" aria-hidden="true" tabindex="-1"></a>  <span class="fu">nest</span>() <span class="sc">|&gt;</span>                                                   <span class="co"># one row per country</span></span>
-<span id="cb6-284"><a href="#cb6-284" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">model =</span> <span class="fu">map</span>(data, \(df) <span class="fu">lm</span>(lifeExp <span class="sc">~</span> year, <span class="at">data =</span> df)))</span>
-<span id="cb6-285"><a href="#cb6-285" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-286"><a href="#cb6-286" aria-hidden="true" tabindex="-1"></a>glance <span class="ot">&lt;-</span> by_country <span class="sc">|&gt;</span></span>
-<span id="cb6-287"><a href="#cb6-287" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">glance =</span> <span class="fu">map</span>(model, broom<span class="sc">::</span>glance)) <span class="sc">|&gt;</span></span>
-<span id="cb6-288"><a href="#cb6-288" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest</span>(glance)                                              <span class="co"># one row of fit stats per country</span></span>
-<span id="cb6-289"><a href="#cb6-289" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-290"><a href="#cb6-290" aria-hidden="true" tabindex="-1"></a>glance <span class="sc">|&gt;</span> <span class="fu">arrange</span>(r.squared)                                  <span class="co"># the countries a trend can't describe</span></span>
-<span id="cb6-291"><a href="#cb6-291" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb6-292"><a href="#cb6-292" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-293"><a href="#cb6-293" aria-hidden="true" tabindex="-1"></a>Sort the 142 models by $R^2$ and the worst fits are **all in Africa**: Rwanda **0.017**, Botswana **0.034**,</span>
-<span id="cb6-294"><a href="#cb6-294" aria-hidden="true" tabindex="-1"></a>Zimbabwe **0.056**, Zambia **0.060**, Swaziland **0.068**, Lesotho **0.085** <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. Plot</span>
-<span id="cb6-295"><a href="#cb6-295" aria-hidden="true" tabindex="-1"></a>those countries' raw data and two tragedies stand out: the **HIV/AIDS epidemic** and the **Rwandan genocide**.</span>
-<span id="cb6-296"><a href="#cb6-296" aria-hidden="true" tabindex="-1"></a>Here a model statistic is used as a *search tool*. A low $R^2$ is not evidence of a weak effect. It flags a</span>
-<span id="cb6-297"><a href="#cb6-297" aria-hidden="true" tabindex="-1"></a>country whose story a straight line cannot tell, which tells you exactly where to look.</span>
-<span id="cb6-298"><a href="#cb6-298" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-299"><a href="#cb6-299" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb6-300"><a href="#cb6-300" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-301"><a href="#cb6-301" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb6-302"><a href="#cb6-302" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Selling exploration as confirmation.** A pattern found by fitting, peeling and refitting has been</span>
-<span id="cb6-303"><a href="#cb6-303" aria-hidden="true" tabindex="-1"></a>  tuned to the very data it came from. Report it as a hypothesis, or confirm it on data you held back and use only</span>
-<span id="cb6-304"><a href="#cb6-304" aria-hidden="true" tabindex="-1"></a>  once. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
-<span id="cb6-305"><a href="#cb6-305" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Taking residual plots as effect sizes.** Residualise on carat, then plot by quality, and the carat-only</span>
-<span id="cb6-306"><a href="#cb6-306" aria-hidden="true" tabindex="-1"></a>  slope has already absorbed part of quality's effect. The direction shows, but the size is understated (in the figure,</span>
-<span id="cb6-307"><a href="#cb6-307" aria-hidden="true" tabindex="-1"></a>  ×0.88 to ×1.13 across grades, against a true premium of about ×1.40 from worst to best). To estimate an effect,</span>
-<span id="cb6-308"><a href="#cb6-308" aria-hidden="true" tabindex="-1"></a>  put both variables in <span class="co">[</span><span class="ot">one model</span><span class="co">](../03-regression/multiple-regression.qmd)</span>; exploration's job was to tell you to.</span>
-<span id="cb6-309"><a href="#cb6-309" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading the fitted model as the true one.** It is the closest member of the family you chose; a different</span>
-<span id="cb6-310"><a href="#cb6-310" aria-hidden="true" tabindex="-1"></a>  family could be closer, and none is "true". <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
-<span id="cb6-311"><a href="#cb6-311" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Writing `y ~ x^2 + x` and getting a straight line.** Use <span class="in">`I(x^2)`</span> or <span class="in">`poly()`</span>, and check with</span>
-<span id="cb6-312"><a href="#cb6-312" aria-hidden="true" tabindex="-1"></a>  <span class="in">`model_matrix()`</span>. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
-<span id="cb6-313"><a href="#cb6-313" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Extrapolating a flexible curve.** Polynomials and splines are only trustworthy inside the data's range;</span>
-<span id="cb6-314"><a href="#cb6-314" aria-hidden="true" tabindex="-1"></a>  beyond it, you need theory. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
-<span id="cb6-315"><a href="#cb6-315" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Letting outliers set the means.** Holiday flights dragged the day-of-week means away from typical days;</span>
-<span id="cb6-316"><a href="#cb6-316" aria-hidden="true" tabindex="-1"></a>  a robust fit (<span class="in">`MASS::rlm()`</span>) fixed it. Look at a model's predictions over the raw data before trusting it.</span>
-<span id="cb6-317"><a href="#cb6-317" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
-<span id="cb6-318"><a href="#cb6-318" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Keeping models and data in separate lists.** Re-sort one and not the other, and the code runs but gives the</span>
-<span id="cb6-319"><a href="#cb6-319" aria-hidden="true" tabindex="-1"></a>  wrong answer. Keep them together in a list-column. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
-<span id="cb6-320"><a href="#cb6-320" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading a low R² as "no effect".** In the many-models workflow, a bad fit is a flag that something</span>
-<span id="cb6-321"><a href="#cb6-321" aria-hidden="true" tabindex="-1"></a>  happened there, such as an epidemic or a genocide. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
-<span id="cb6-322"><a href="#cb6-322" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb6-323"><a href="#cb6-323" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-324"><a href="#cb6-324" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb6-325"><a href="#cb6-325" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-326"><a href="#cb6-326" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb6-327"><a href="#cb6-327" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham &amp; Grolemund, *R for Data Science* (1st ed., 2017), Part IV "Model", Ch. 18–20.** This is the whole</span>
-<span id="cb6-328"><a href="#cb6-328" aria-hidden="true" tabindex="-1"></a>  entry. Part IV introduction: hypothesis generation vs confirmation, and the 60/20/20 training/query/test split.</span>
-<span id="cb6-329"><a href="#cb6-329" aria-hidden="true" tabindex="-1"></a>  Ch. 18: model family vs fitted model, Box's "all models are wrong", root-mean-squared distance on <span class="in">`sim1`</span>, 250</span>
-<span id="cb6-330"><a href="#cb6-330" aria-hidden="true" tabindex="-1"></a>  random lines, grid search, <span class="in">`optim()`</span> and <span class="in">`lm()`</span> both giving 4.22 / 2.05, <span class="in">`data_grid`</span> / <span class="in">`add_predictions`</span> /</span>
-<span id="cb6-331"><a href="#cb6-331" aria-hidden="true" tabindex="-1"></a>  <span class="in">`add_residuals`</span>, <span class="in">`model_matrix`</span>, categorical predictors as group means, <span class="in">`+`</span> vs <span class="in">`*`</span>, the <span class="in">`I()`</span> trap, <span class="in">`poly()`</span> vs</span>
-<span id="cb6-332"><a href="#cb6-332" aria-hidden="true" tabindex="-1"></a>  <span class="in">`ns()`</span> extrapolation, <span class="in">`na.warn`</span> and <span class="in">`nobs()`</span>, and other model families (GLM, GAM, penalised, robust, trees).</span>
-<span id="cb6-333"><a href="#cb6-333" aria-hidden="true" tabindex="-1"></a>  Ch. 19: the diamonds paradox (≤2.5 carats = 99.7%; log₂ transform; residual ±1 = ×2 / ×½; the \$19,000 ceiling;</span>
-<span id="cb6-334"><a href="#cb6-334" aria-hidden="true" tabindex="-1"></a>  <span class="in">`.model`</span> typical values; 16 diamonds with |residual| &gt; 1), and the daily-flights case (365 days; Saturday;</span>
-<span id="cb6-335"><a href="#cb6-335" aria-hidden="true" tabindex="-1"></a>  holidays; school-term variable with 2013 summer break 26 June to 9 Sept; <span class="in">`rlm()`</span>; natural-spline cross-check;</span>
-<span id="cb6-336"><a href="#cb6-336" aria-hidden="true" tabindex="-1"></a>  <span class="in">`compute_vars()`</span>; the seamstress quote; the black-box contrast). Ch. 20: gapminder (142 countries, 1,704 rows),</span>
-<span id="cb6-337"><a href="#cb6-337" aria-hidden="true" tabindex="-1"></a>  nested data frames as meta-observations, list-columns, <span class="in">`map2`</span> / <span class="in">`unnest`</span>, broom's <span class="in">`glance`</span>/<span class="in">`tidy`</span>/<span class="in">`augment`</span>, New</span>
-<span id="cb6-338"><a href="#cb6-338" aria-hidden="true" tabindex="-1"></a>  Zealand $R^2$ = 0.954, and the lowest-$R^2$ six (Rwanda 0.0172 … Lesotho 0.0849) with the HIV/AIDS and genocide</span>
-<span id="cb6-339"><a href="#cb6-339" aria-hidden="true" tabindex="-1"></a>  reading. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
-<span id="cb6-340"><a href="#cb6-340" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Edition note (mine, not from the source library).** The rest of this track cites the 2nd edition (2023)</span>
-<span id="cb6-341"><a href="#cb6-341" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span>, which is not in the source library; it was reorganised and has no "Model" part. The copy in the source library is the 1st edition, and these three chapters are cited</span>
-<span id="cb6-342"><a href="#cb6-342" aria-hidden="true" tabindex="-1"></a>  to it. Some function details have moved on since: <span class="in">`unnest(.drop = TRUE)`</span> is deprecated, and the native pipe</span>
-<span id="cb6-343"><a href="#cb6-343" aria-hidden="true" tabindex="-1"></a>  <span class="in">`|&gt;`</span> is used here in place of the book's <span class="in">`%&gt;%`</span>.</span>
-<span id="cb6-344"><a href="#cb6-344" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**A small correction.** The book describes <span class="in">`optim()`</span> as running a Newton–Raphson search. <span class="in">`optim()`</span>'s default</span>
-<span id="cb6-345"><a href="#cb6-345" aria-hidden="true" tabindex="-1"></a>  method is actually Nelder–Mead, a derivative-free simplex search. The intuition the book gives (pick a starting point, "ski down that slope a little way", and repeat</span>
-<span id="cb6-346"><a href="#cb6-346" aria-hidden="true" tabindex="-1"></a>  "until you can't go any lower") still holds; the algorithm's name does not.</span>
-<span id="cb6-347"><a href="#cb6-347" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**This encyclopedia's own figure.** The simulated stand-in (five grades, true log₂ carat slope 1.70, true</span>
-<span id="cb6-348"><a href="#cb6-348" aria-hidden="true" tabindex="-1"></a>  quality premium 0.12 log₂ units per grade) and the observation that the carat-only slope (≈1.56) absorbs part of</span>
-<span id="cb6-349"><a href="#cb6-349" aria-hidden="true" tabindex="-1"></a>  the quality effect are mine. They illustrate the book's method; they are not its data.</span>
-<span id="cb6-350"><a href="#cb6-350" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb6-351"><a href="#cb6-351" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-352"><a href="#cb6-352" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb6-353"><a href="#cb6-353" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-354"><a href="#cb6-354" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb6-355"><a href="#cb6-355" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-356"><a href="#cb6-356" aria-hidden="true" tabindex="-1"></a>**The distance being minimised.** For a family $f(x;\mathbf a)$ and data $(x_i,y_i)$, $i=1,\dots,n$, the</span>
-<span id="cb6-357"><a href="#cb6-357" aria-hidden="true" tabindex="-1"></a>root-mean-squared distance is</span>
-<span id="cb6-358"><a href="#cb6-358" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb6-359"><a href="#cb6-359" aria-hidden="true" tabindex="-1"></a>d(\mathbf a)=\sqrt{\frac1n\sum_{i=1}^n\big(y_i-f(x_i;\mathbf a)\big)^2}.</span>
-<span id="cb6-360"><a href="#cb6-360" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb6-361"><a href="#cb6-361" aria-hidden="true" tabindex="-1"></a>Minimising $d$ is the same as minimising the sum of squared residuals, because the square root and the $1/n$ are</span>
-<span id="cb6-362"><a href="#cb6-362" aria-hidden="true" tabindex="-1"></a>increasing transformations. For a linear family $f=\mathbf x_i'\mathbf a$ the minimiser has the closed form</span>
-<span id="cb6-363"><a href="#cb6-363" aria-hidden="true" tabindex="-1"></a>$\hat{\mathbf a}=(X'X)^{-1}X'\mathbf y$ (see the <span class="co">[</span><span class="ot">matrix-form appendix</span><span class="co">](../../appendices/math/ols-in-matrix-form.qmd)</span>).</span>
-<span id="cb6-364"><a href="#cb6-364" aria-hidden="true" tabindex="-1"></a>That is why <span class="in">`lm()`</span> needs no search while <span class="in">`optim()`</span> does.</span>
-<span id="cb6-365"><a href="#cb6-365" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-366"><a href="#cb6-366" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** "closest line" and "least squares" are the same thing; </span><span class="in">`lm()`</span><span class="at"> just knows the answer's formula.</span></span>
-<span id="cb6-367"><a href="#cb6-367" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-368"><a href="#cb6-368" aria-hidden="true" tabindex="-1"></a>**Residuals average to zero.** With an intercept, the first-order condition for $a_1$ is</span>
-<span id="cb6-369"><a href="#cb6-369" aria-hidden="true" tabindex="-1"></a>$\sum_i (y_i-\hat y_i)=0$, so $\bar e=0$. A categorical predictor's fitted value is its group mean, because the</span>
-<span id="cb6-370"><a href="#cb6-370" aria-hidden="true" tabindex="-1"></a>mean is the constant that minimises squared distance within each group.</span>
-<span id="cb6-371"><a href="#cb6-371" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-372"><a href="#cb6-372" aria-hidden="true" tabindex="-1"></a>**Reading log₂ residuals.** If $e_i=\log_2 y_i-\log_2\hat y_i$, then $y_i/\hat y_i=2^{e_i}$. A residual of $-1$ is</span>
-<span id="cb6-373"><a href="#cb6-373" aria-hidden="true" tabindex="-1"></a>half the predicted price and $+1$ is double. In a log–log model $\log_2 p=a_0+a_1\log_2 c$, the slope $a_1$ is an</span>
-<span id="cb6-374"><a href="#cb6-374" aria-hidden="true" tabindex="-1"></a>**elasticity**: a 1% heavier stone is about $a_1$% dearer.</span>
-<span id="cb6-375"><a href="#cb6-375" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-376"><a href="#cb6-376" aria-hidden="true" tabindex="-1"></a>**Why residualising on one variable understates the other.** Suppose the truth is</span>
-<span id="cb6-377"><a href="#cb6-377" aria-hidden="true" tabindex="-1"></a>$y=\beta_0+\beta_1x_1+\beta_2x_2+u$, but you fit $y$ on $x_1$ alone and then plot the residuals against $x_2$.</span>
-<span id="cb6-378"><a href="#cb6-378" aria-hidden="true" tabindex="-1"></a>The short-regression slope is $\tilde\beta_1=\beta_1+\beta_2\delta$, where $\delta$ is the slope from</span>
-<span id="cb6-379"><a href="#cb6-379" aria-hidden="true" tabindex="-1"></a>regressing $x_2$ on $x_1$ (the <span class="co">[</span><span class="ot">omitted-variable-bias</span><span class="co">](../03-regression/multiple-regression.qmd)</span> formula).</span>
-<span id="cb6-380"><a href="#cb6-380" aria-hidden="true" tabindex="-1"></a>The residual therefore carries $x_2$'s effect only through $r_2$, the part of $x_2$ that $x_1$ does not predict.</span>
-<span id="cb6-381"><a href="#cb6-381" aria-hidden="true" tabindex="-1"></a>Regressing the residual on $x_2$ gives the slope</span>
-<span id="cb6-382"><a href="#cb6-382" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb6-383"><a href="#cb6-383" aria-hidden="true" tabindex="-1"></a>\beta_2\,\frac{\operatorname{Var}(r_2)}{\operatorname{Var}(x_2)}=\beta_2\big(1-R^2_{x_2\mid x_1}\big),</span>
-<span id="cb6-384"><a href="#cb6-384" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb6-385"><a href="#cb6-385" aria-hidden="true" tabindex="-1"></a>which is smaller than $\beta_2$ whenever the two predictors are correlated. (In the figure's simulation,</span>
-<span id="cb6-386"><a href="#cb6-386" aria-hidden="true" tabindex="-1"></a>$R^2_{x_2\mid x_1}\approx0.28$, so the visible gradient is about 0.086 log₂ units per grade against a true 0.12;</span>
-<span id="cb6-387"><a href="#cb6-387" aria-hidden="true" tabindex="-1"></a>the sample slope is 0.087.) To recover $\beta_2$ itself, also residualise $x_2$ on $x_1$ and regress residual on</span>
-<span id="cb6-388"><a href="#cb6-388" aria-hidden="true" tabindex="-1"></a>residual (Frisch–Waugh), or simply fit both together.</span>
-<span id="cb6-389"><a href="#cb6-389" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-390"><a href="#cb6-390" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** the first model takes credit for whatever the two variables share, so the leftover pattern</span></span>
-<span id="cb6-391"><a href="#cb6-391" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; shows only the second variable's unshared part.</span></span>
-<span id="cb6-392"><a href="#cb6-392" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-393"><a href="#cb6-393" aria-hidden="true" tabindex="-1"></a>**$R^2$ as a search statistic.** For each country's trend, $R^2=1-\sum_t e_t^2/\sum_t(y_t-\bar y)^2$, the share of</span>
-<span id="cb6-394"><a href="#cb6-394" aria-hidden="true" tabindex="-1"></a>that country's variation the straight line explains. Ranking 142 values of $R^2$ is a sort, not a test. No</span>
-<span id="cb6-395"><a href="#cb6-395" aria-hidden="true" tabindex="-1"></a>multiple-comparison correction applies because nothing is being confirmed.</span>
-<span id="cb6-396"><a href="#cb6-396" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-397"><a href="#cb6-397" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb6-398"><a href="#cb6-398" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-399"><a href="#cb6-399" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb6-400"><a href="#cb6-400" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-401"><a href="#cb6-401" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">exploratory visualisation</span><span class="co">](exploratory-visualization.qmd)</span> (the first two exploratory tools),</span>
-<span id="cb6-402"><a href="#cb6-402" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">iteration &amp; functional programming</span><span class="co">](iteration-and-functional-programming.qmd)</span> (<span class="in">`map()`</span> and <span class="in">`map2()`</span> drive the</span>
-<span id="cb6-403"><a href="#cb6-403" aria-hidden="true" tabindex="-1"></a>  many-models workflow), and <span class="co">[</span><span class="ot">tidy data</span><span class="co">](tidy-data.qmd)</span> (nest/unnest are reshaping verbs).</span>
-<span id="cb6-404"><a href="#cb6-404" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The formal version:** <span class="co">[</span><span class="ot">multiple regression</span><span class="co">](../03-regression/multiple-regression.qmd)</span> (partialling out is the</span>
-<span id="cb6-405"><a href="#cb6-405" aria-hidden="true" tabindex="-1"></a>  residual move made exact), <span class="co">[</span><span class="ot">regression diagnostics</span><span class="co">](../03-regression/regression-diagnostics.qmd)</span> (residual plots</span>
-<span id="cb6-406"><a href="#cb6-406" aria-hidden="true" tabindex="-1"></a>  for checking a model rather than exploring data), and <span class="co">[</span><span class="ot">the craft of model building</span><span class="co">](../03-regression/the-craft-of-model-building.qmd)</span>.</span>
-<span id="cb6-407"><a href="#cb6-407" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">cross-validation</span><span class="co">](../04-predictive/cross-validation.qmd)</span> (the held-out test set made routine),</span>
-<span id="cb6-408"><a href="#cb6-408" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">splines &amp; GAMs</span><span class="co">](../ml-track/beyond-linearity-splines-and-gams.qmd)</span>, and, via broom, [reading regressions in</span>
-<span id="cb6-409"><a href="#cb6-409" aria-hidden="true" tabindex="-1"></a>  R](../../appendices/computing/regressions-in-r.qmd).</span>
-<span id="cb6-410"><a href="#cb6-410" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Communicate:** <span class="co">[</span><span class="ot">reproducible reports with Quarto</span><span class="co">](reproducible-reports-with-quarto.qmd)</span>, where the finished</span>
-<span id="cb6-411"><a href="#cb6-411" aria-hidden="true" tabindex="-1"></a>  exploration is written up.</span>
+<span id="cb6-168"><a href="#cb6-168" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Two box plots by quality grade from worst to best. Left: raw prices on a log scale fall steadily from the worst grade to the best, so better stones look cheaper. Right: residuals after fitting log price on log carat rise from worst to best; the orange line through the medians is labelled with price multipliers of 0.88, 0.94, 1.00, 1.06 and 1.13, so better stones cost more for their size."</span></span>
+<span id="cb6-169"><a href="#cb6-169" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb6-170"><a href="#cb6-170" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (simulated diamonds, one residual model)"</span></span>
+<span id="cb6-171"><a href="#cb6-171" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-172"><a href="#cb6-172" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb6-173"><a href="#cb6-173" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb6-174"><a href="#cb6-174" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-175"><a href="#cb6-175" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">19</span>)</span>
+<span id="cb6-176"><a href="#cb6-176" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="dv">5000</span></span>
+<span id="cb6-177"><a href="#cb6-177" aria-hidden="true" tabindex="-1"></a>grade <span class="op">=</span> rng.integers(<span class="dv">0</span>, <span class="dv">5</span>, n)                          <span class="co"># 0 = worst … 4 = best</span></span>
+<span id="cb6-178"><a href="#cb6-178" aria-hidden="true" tabindex="-1"></a>lcarat <span class="op">=</span> np.clip(rng.normal(<span class="op">-</span><span class="fl">0.2</span> <span class="op">-</span> <span class="fl">0.25</span> <span class="op">*</span> grade, <span class="fl">0.55</span>), <span class="op">-</span><span class="fl">2.3</span>, <span class="fl">1.3</span>)   <span class="co"># worse grades are bigger</span></span>
+<span id="cb6-179"><a href="#cb6-179" aria-hidden="true" tabindex="-1"></a>lprice <span class="op">=</span> <span class="fl">12.0</span> <span class="op">+</span> <span class="fl">1.7</span> <span class="op">*</span> lcarat <span class="op">+</span> <span class="fl">0.12</span> <span class="op">*</span> grade <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.3</span>, n)  <span class="co"># log2 price</span></span>
+<span id="cb6-180"><a href="#cb6-180" aria-hidden="true" tabindex="-1"></a>price <span class="op">=</span> <span class="dv">2</span> <span class="op">**</span> lprice</span>
+<span id="cb6-181"><a href="#cb6-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-182"><a href="#cb6-182" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> np.polyfit(lcarat, lprice, <span class="dv">1</span>)                       <span class="co"># the loud pattern: weight only</span></span>
+<span id="cb6-183"><a href="#cb6-183" aria-hidden="true" tabindex="-1"></a>resid <span class="op">=</span> lprice <span class="op">-</span> np.polyval(b, lcarat)                  <span class="co"># what is left over</span></span>
+<span id="cb6-184"><a href="#cb6-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-185"><a href="#cb6-185" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> [<span class="st">"worst"</span>, <span class="st">"2"</span>, <span class="st">"3"</span>, <span class="st">"4"</span>, <span class="st">"best"</span>]</span>
+<span id="cb6-186"><a href="#cb6-186" aria-hidden="true" tabindex="-1"></a>groups_p <span class="op">=</span> [price[grade <span class="op">==</span> g] <span class="cf">for</span> g <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5</span>)]</span>
+<span id="cb6-187"><a href="#cb6-187" aria-hidden="true" tabindex="-1"></a>groups_r <span class="op">=</span> [resid[grade <span class="op">==</span> g] <span class="cf">for</span> g <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5</span>)]</span>
+<span id="cb6-188"><a href="#cb6-188" aria-hidden="true" tabindex="-1"></a>box <span class="op">=</span> <span class="bu">dict</span>(widths<span class="op">=</span><span class="fl">0.55</span>, showfliers<span class="op">=</span><span class="va">False</span>, patch_artist<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb6-189"><a href="#cb6-189" aria-hidden="true" tabindex="-1"></a>           boxprops<span class="op">=</span><span class="bu">dict</span>(facecolor<span class="op">=</span><span class="st">"#e4e3d8"</span>, edgecolor<span class="op">=</span><span class="st">"#161613"</span>),</span>
+<span id="cb6-190"><a href="#cb6-190" aria-hidden="true" tabindex="-1"></a>           medianprops<span class="op">=</span><span class="bu">dict</span>(color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">1.6</span>),</span>
+<span id="cb6-191"><a href="#cb6-191" aria-hidden="true" tabindex="-1"></a>           whiskerprops<span class="op">=</span><span class="bu">dict</span>(color<span class="op">=</span><span class="st">"#5e5e54"</span>), capprops<span class="op">=</span><span class="bu">dict</span>(color<span class="op">=</span><span class="st">"#5e5e54"</span>))</span>
+<span id="cb6-192"><a href="#cb6-192" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-193"><a href="#cb6-193" aria-hidden="true" tabindex="-1"></a>fig, (axL, axR) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">9.6</span>, <span class="fl">4.2</span>))</span>
+<span id="cb6-194"><a href="#cb6-194" aria-hidden="true" tabindex="-1"></a>axL.boxplot(groups_p, tick_labels<span class="op">=</span>labels, <span class="op">**</span>box)</span>
+<span id="cb6-195"><a href="#cb6-195" aria-hidden="true" tabindex="-1"></a>axL.set_yscale(<span class="st">"log"</span>, base<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb6-196"><a href="#cb6-196" aria-hidden="true" tabindex="-1"></a>axL.set_xlabel(<span class="st">"quality grade"</span>)</span>
+<span id="cb6-197"><a href="#cb6-197" aria-hidden="true" tabindex="-1"></a>axL.set_ylabel(<span class="st">"price (log scale)"</span>)</span>
+<span id="cb6-198"><a href="#cb6-198" aria-hidden="true" tabindex="-1"></a>axL.set_title(<span class="st">"Raw: better stones look cheaper"</span>)</span>
+<span id="cb6-199"><a href="#cb6-199" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-200"><a href="#cb6-200" aria-hidden="true" tabindex="-1"></a>axR.boxplot(groups_r, tick_labels<span class="op">=</span>labels, <span class="op">**</span>box)</span>
+<span id="cb6-201"><a href="#cb6-201" aria-hidden="true" tabindex="-1"></a>med <span class="op">=</span> [np.median(r) <span class="cf">for</span> r <span class="kw">in</span> groups_r]</span>
+<span id="cb6-202"><a href="#cb6-202" aria-hidden="true" tabindex="-1"></a>axR.plot(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">6</span>), med, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">2.2</span>, marker<span class="op">=</span><span class="st">"o"</span>, zorder<span class="op">=</span><span class="dv">5</span>)</span>
+<span id="cb6-203"><a href="#cb6-203" aria-hidden="true" tabindex="-1"></a>axR.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">1.0</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb6-204"><a href="#cb6-204" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k, m <span class="kw">in</span> <span class="bu">enumerate</span>(med):</span>
+<span id="cb6-205"><a href="#cb6-205" aria-hidden="true" tabindex="-1"></a>    axR.annotate(<span class="ss">f"×</span><span class="sc">{</span><span class="dv">2</span> <span class="op">**</span> m<span class="sc">:.2f}</span><span class="ss">"</span>, (k <span class="op">+</span> <span class="dv">1</span>, m), textcoords<span class="op">=</span><span class="st">"offset points"</span>, xytext<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">9</span>),</span>
+<span id="cb6-206"><a href="#cb6-206" aria-hidden="true" tabindex="-1"></a>                 ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>)</span>
+<span id="cb6-207"><a href="#cb6-207" aria-hidden="true" tabindex="-1"></a>axR.set_xlabel(<span class="st">"quality grade"</span>)</span>
+<span id="cb6-208"><a href="#cb6-208" aria-hidden="true" tabindex="-1"></a>axR.set_ylabel(<span class="st">"residual from log₂ price ~ log₂ carat"</span>)</span>
+<span id="cb6-209"><a href="#cb6-209" aria-hidden="true" tabindex="-1"></a>axR.set_title(<span class="st">"Residuals: better stones cost more"</span>)</span>
+<span id="cb6-210"><a href="#cb6-210" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb6-211"><a href="#cb6-211" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb6-212"><a href="#cb6-212" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-213"><a href="#cb6-213" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-214"><a href="#cb6-214" aria-hidden="true" tabindex="-1"></a><span class="fu">## Model building, case 2: what affects the number of daily flights?</span></span>
+<span id="cb6-215"><a href="#cb6-215" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-216"><a href="#cb6-216" aria-hidden="true" tabindex="-1"></a>The second case shows that even a two-column table can hide several layers. Count the flights leaving New York</span>
+<span id="cb6-217"><a href="#cb6-217" aria-hidden="true" tabindex="-1"></a>each day in 2013 and you get **365 rows**. The book peels them back one at a time</span>
+<span id="cb6-218"><a href="#cb6-218" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>:</span>
+<span id="cb6-219"><a href="#cb6-219" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-220"><a href="#cb6-220" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**The loud pattern is day of the week.** There are far fewer flights at weekends, because most air travel is</span>
+<span id="cb6-221"><a href="#cb6-221" aria-hidden="true" tabindex="-1"></a>   for business, and Saturday is the lowest of all: you might fly on Sunday for a Monday meeting, but rarely on a</span>
+<span id="cb6-222"><a href="#cb6-222" aria-hidden="true" tabindex="-1"></a>   Saturday. Fit <span class="in">`lm(n ~ wday)`</span> and plot the residuals over the year.</span>
+<span id="cb6-223"><a href="#cb6-223" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**The residuals show three quieter patterns.** First, the model **fails on Saturdays from June onward**:</span>
+<span id="cb6-224"><a href="#cb6-224" aria-hidden="true" tabindex="-1"></a>   there are more Saturday flights than expected in summer and fewer in autumn. Second, there is a cluster of days</span>
+<span id="cb6-225"><a href="#cb6-225" aria-hidden="true" tabindex="-1"></a>   with **far fewer flights than expected** (residual below −100). They include New Year's Day, 4 July,</span>
+<span id="cb6-226"><a href="#cb6-226" aria-hidden="true" tabindex="-1"></a>   Thanksgiving and Christmas, plus some others that do not match a public holiday. Third, there is a **smooth</span>
+<span id="cb6-227"><a href="#cb6-227" aria-hidden="true" tabindex="-1"></a>   seasonal swell**: fewer flights in January and December, more from May to September.</span>
+<span id="cb6-228"><a href="#cb6-228" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Turn the Saturday pattern into a variable.** Raw Saturday counts line up with New York's **school terms**</span>
+<span id="cb6-229"><a href="#cb6-229" aria-hidden="true" tabindex="-1"></a>   (summer break in 2013 ran from 26 June to 9 September). Spring Saturdays are busier than autumn ones, which the</span>
+<span id="cb6-230"><a href="#cb6-230" aria-hidden="true" tabindex="-1"></a>   author's American friends put down to families saving holidays for Thanksgiving and Christmas. The book offers</span>
+<span id="cb6-231"><a href="#cb6-231" aria-hidden="true" tabindex="-1"></a>   that as *"a plausible working hypothesis"*, not a finding. A <span class="in">`term()`</span> function cuts the year into spring,</span>
+<span id="cb6-232"><a href="#cb6-232" aria-hidden="true" tabindex="-1"></a>   summer and autumn.</span>
+<span id="cb6-233"><a href="#cb6-233" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Fit day-of-week × term, then make it robust.** <span class="in">`lm(n ~ wday * term)`</span> helps less than hoped, because outlier</span>
+<span id="cb6-234"><a href="#cb6-234" aria-hidden="true" tabindex="-1"></a>   days (the holidays) pull each group *mean* away from its typical value. Refitting with a robust regression,</span>
+<span id="cb6-235"><a href="#cb6-235" aria-hidden="true" tabindex="-1"></a>   <span class="in">`MASS::rlm()`</span>, which down-weights points far from the line, removes the day-of-week pattern cleanly and leaves</span>
+<span id="cb6-236"><a href="#cb6-236" aria-hidden="true" tabindex="-1"></a>   the long-term trend and the genuine outliers in view.</span>
+<span id="cb6-237"><a href="#cb6-237" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Cross-check with a different approach.** Instead of building in what you know about school terms, give the</span>
+<span id="cb6-238"><a href="#cb6-238" aria-hidden="true" tabindex="-1"></a>   data room to speak with a natural spline over the year: <span class="in">`rlm(n ~ wday * ns(date, 5))`</span>. It finds the same</span>
+<span id="cb6-239"><a href="#cb6-239" aria-hidden="true" tabindex="-1"></a>   strong Saturday pattern. *Getting the same signal from different approaches is a good sign.*</span>
+<span id="cb6-240"><a href="#cb6-240" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-241"><a href="#cb6-241" aria-hidden="true" tabindex="-1"></a>One small piece of craft from this case: when you are trying many models, wrap variable creation in a function</span>
+<span id="cb6-242"><a href="#cb6-242" aria-hidden="true" tabindex="-1"></a>(<span class="in">`compute_vars()`</span>) or put the transformation in the formula itself. That way the same transformation is applied</span>
+<span id="cb6-243"><a href="#cb6-243" aria-hidden="true" tabindex="-1"></a>in every model and every plot, and cannot drift between them. This is <span class="co">[</span><span class="ot">writing functions</span><span class="co">](writing-functions.qmd)</span></span>
+<span id="cb6-244"><a href="#cb6-244" aria-hidden="true" tabindex="-1"></a>applied to modelling.</span>
+<span id="cb6-245"><a href="#cb6-245" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-246"><a href="#cb6-246" aria-hidden="true" tabindex="-1"></a>**Knowing when to stop.** There is no test that says a model is finished. The book borrows a seamstress analogy</span>
+<span id="cb6-247"><a href="#cb6-247" aria-hidden="true" tabindex="-1"></a>from a Reddit user: a poor seamstress makes many mistakes, a good one works hard to fix them, and a great one is</span>
+<span id="cb6-248"><a href="#cb6-248" aria-hidden="true" tabindex="-1"></a>not afraid to throw the garment away and start again <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. The model only has to reveal a</span>
+<span id="cb6-249"><a href="#cb6-249" aria-hidden="true" tabindex="-1"></a>little more about the data than you knew before.</span>
+<span id="cb6-250"><a href="#cb6-250" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-251"><a href="#cb6-251" aria-hidden="true" tabindex="-1"></a>The book also places this approach honestly against the alternative. A machine-learning workflow that only</span>
+<span id="cb6-252"><a href="#cb6-252" aria-hidden="true" tabindex="-1"></a>optimises predictive accuracy is "totally reasonable", but it tends to produce a black box. That makes it hard to</span>
+<span id="cb6-253"><a href="#cb6-253" aria-hidden="true" tabindex="-1"></a>use what you know about the world, and hard to judge whether the model will keep working "as fundamentals</span>
+<span id="cb6-254"><a href="#cb6-254" aria-hidden="true" tabindex="-1"></a>change". For most real models the book expects a mix of both approaches <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. This is</span>
+<span id="cb6-255"><a href="#cb6-255" aria-hidden="true" tabindex="-1"></a>the <span class="co">[</span><span class="ot">interpretability debate</span><span class="co">](../04-predictive/interpretability-and-ml.qmd)</span> in miniature.</span>
+<span id="cb6-256"><a href="#cb6-256" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-257"><a href="#cb6-257" aria-hidden="true" tabindex="-1"></a><span class="fu">## Many models: one per country {#sec-many-models}</span></span>
+<span id="cb6-258"><a href="#cb6-258" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-259"><a href="#cb6-259" aria-hidden="true" tabindex="-1"></a>The last idea scales the residual move from one model to **a model per group**. The <span class="in">`gapminder`</span> data (popularised</span>
+<span id="cb6-260"><a href="#cb6-260" aria-hidden="true" tabindex="-1"></a>by Hans Rosling) records life expectancy for **142 countries**, every five years from 1952, **1,704 rows** in all.</span>
+<span id="cb6-261"><a href="#cb6-261" aria-hidden="true" tabindex="-1"></a>Plot every country's line together and the overall rise in life expectancy hides everything else</span>
+<span id="cb6-262"><a href="#cb6-262" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>.</span>
+<span id="cb6-263"><a href="#cb6-263" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-264"><a href="#cb6-264" aria-hidden="true" tabindex="-1"></a>The fix is to fit the strong signal, a **linear trend**, separately for each country and study what each one</span>
+<span id="cb6-265"><a href="#cb6-265" aria-hidden="true" tabindex="-1"></a>misses. For New Zealand alone this is easy: one <span class="in">`lm(lifeExp ~ year)`</span> gives $R^2 = 0.954$. Doing it for all 142</span>
+<span id="cb6-266"><a href="#cb6-266" aria-hidden="true" tabindex="-1"></a>countries needs three ideas the book puts together <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>:</span>
+<span id="cb6-267"><a href="#cb6-267" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-268"><a href="#cb6-268" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Nesting.** `group_by(country, continent) |&gt; nest()` turns the table into **one row per country**, with a</span>
+<span id="cb6-269"><a href="#cb6-269" aria-hidden="true" tabindex="-1"></a>  column <span class="in">`data`</span> whose every cell is that country's own 12-row data frame. In an ordinary grouped data frame each</span>
+<span id="cb6-270"><a href="#cb6-270" aria-hidden="true" tabindex="-1"></a>  row is an observation. In a nested one, each row is a **meta-observation**: a country's whole time course.</span>
+<span id="cb6-271"><a href="#cb6-271" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**List-columns.** A data frame is a named list of equal-length vectors, and a list is a vector, so a column can</span>
+<span id="cb6-272"><a href="#cb6-272" aria-hidden="true" tabindex="-1"></a>  hold anything: data frames, or fitted models. <span class="in">`mutate(model = map(data, country_model))`</span> stores 142 models</span>
+<span id="cb6-273"><a href="#cb6-273" aria-hidden="true" tabindex="-1"></a>  *next to the data that produced them*. The payoff is bookkeeping. When you filter or sort, the models move</span>
+<span id="cb6-274"><a href="#cb6-274" aria-hidden="true" tabindex="-1"></a>  with their countries. With separate lists you would have to keep them in step by hand, and if you forgot, the</span>
+<span id="cb6-275"><a href="#cb6-275" aria-hidden="true" tabindex="-1"></a>  code would still run and give the wrong answer.</span>
+<span id="cb6-276"><a href="#cb6-276" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Unnest and tidy.** <span class="in">`map2(data, model, add_residuals)`</span> then <span class="in">`unnest()`</span> turns everything back into one ordinary</span>
+<span id="cb6-277"><a href="#cb6-277" aria-hidden="true" tabindex="-1"></a>  table of residuals you can plot and facet. **broom** turns models into data: <span class="in">`glance()`</span> gives one row of fit</span>
+<span id="cb6-278"><a href="#cb6-278" aria-hidden="true" tabindex="-1"></a>  statistics per model, <span class="in">`tidy()`</span> one row per coefficient, <span class="in">`augment()`</span> one row per observation (see</span>
+<span id="cb6-279"><a href="#cb6-279" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">reading regressions in R</span><span class="co">](../../appendices/computing/regressions-in-r.qmd#sec-summary)</span>).</span>
+<span id="cb6-280"><a href="#cb6-280" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-281"><a href="#cb6-281" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb6-282"><a href="#cb6-282" aria-hidden="true" tabindex="-1"></a>by_country <span class="ot">&lt;-</span> gapminder <span class="sc">|&gt;</span></span>
+<span id="cb6-283"><a href="#cb6-283" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(country, continent) <span class="sc">|&gt;</span></span>
+<span id="cb6-284"><a href="#cb6-284" aria-hidden="true" tabindex="-1"></a>  <span class="fu">nest</span>() <span class="sc">|&gt;</span>                                                   <span class="co"># one row per country</span></span>
+<span id="cb6-285"><a href="#cb6-285" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">model =</span> <span class="fu">map</span>(data, \(df) <span class="fu">lm</span>(lifeExp <span class="sc">~</span> year, <span class="at">data =</span> df)))</span>
+<span id="cb6-286"><a href="#cb6-286" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-287"><a href="#cb6-287" aria-hidden="true" tabindex="-1"></a>glance <span class="ot">&lt;-</span> by_country <span class="sc">|&gt;</span></span>
+<span id="cb6-288"><a href="#cb6-288" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">glance =</span> <span class="fu">map</span>(model, broom<span class="sc">::</span>glance)) <span class="sc">|&gt;</span></span>
+<span id="cb6-289"><a href="#cb6-289" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest</span>(glance)                                              <span class="co"># one row of fit stats per country</span></span>
+<span id="cb6-290"><a href="#cb6-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-291"><a href="#cb6-291" aria-hidden="true" tabindex="-1"></a>glance <span class="sc">|&gt;</span> <span class="fu">arrange</span>(r.squared)                                  <span class="co"># the countries a trend can't describe</span></span>
+<span id="cb6-292"><a href="#cb6-292" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-293"><a href="#cb6-293" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-294"><a href="#cb6-294" aria-hidden="true" tabindex="-1"></a>Sort the 142 models by $R^2$ and the worst fits are **all in Africa**: Rwanda **0.017**, Botswana **0.034**,</span>
+<span id="cb6-295"><a href="#cb6-295" aria-hidden="true" tabindex="-1"></a>Zimbabwe **0.056**, Zambia **0.060**, Swaziland **0.068**, Lesotho **0.085** <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. Plot</span>
+<span id="cb6-296"><a href="#cb6-296" aria-hidden="true" tabindex="-1"></a>those countries' raw data and two tragedies stand out: the **HIV/AIDS epidemic** and the **Rwandan genocide**.</span>
+<span id="cb6-297"><a href="#cb6-297" aria-hidden="true" tabindex="-1"></a>Here a model statistic is used as a *search tool*. A low $R^2$ is not evidence of a weak effect. It flags a</span>
+<span id="cb6-298"><a href="#cb6-298" aria-hidden="true" tabindex="-1"></a>country whose story a straight line cannot tell, which tells you exactly where to look.</span>
+<span id="cb6-299"><a href="#cb6-299" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-300"><a href="#cb6-300" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb6-301"><a href="#cb6-301" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-302"><a href="#cb6-302" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb6-303"><a href="#cb6-303" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Selling exploration as confirmation.** A pattern found by fitting, peeling and refitting has been</span>
+<span id="cb6-304"><a href="#cb6-304" aria-hidden="true" tabindex="-1"></a>  tuned to the very data it came from. Report it as a hypothesis, or confirm it on data you held back and use only</span>
+<span id="cb6-305"><a href="#cb6-305" aria-hidden="true" tabindex="-1"></a>  once. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-306"><a href="#cb6-306" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Taking residual plots as effect sizes.** Residualise on carat, then plot by quality, and the carat-only</span>
+<span id="cb6-307"><a href="#cb6-307" aria-hidden="true" tabindex="-1"></a>  slope has already absorbed part of quality's effect. The direction shows, but the size is understated (in the figure,</span>
+<span id="cb6-308"><a href="#cb6-308" aria-hidden="true" tabindex="-1"></a>  ×0.88 to ×1.13 across grades, against a true premium of about ×1.40 from worst to best). To estimate an effect,</span>
+<span id="cb6-309"><a href="#cb6-309" aria-hidden="true" tabindex="-1"></a>  put both variables in <span class="co">[</span><span class="ot">one model</span><span class="co">](../03-regression/multiple-regression.qmd)</span>; exploration's job was to tell you to.</span>
+<span id="cb6-310"><a href="#cb6-310" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading the fitted model as the true one.** It is the closest member of the family you chose; a different</span>
+<span id="cb6-311"><a href="#cb6-311" aria-hidden="true" tabindex="-1"></a>  family could be closer, and none is "true". <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-312"><a href="#cb6-312" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Writing `y ~ x^2 + x` and getting a straight line.** Use <span class="in">`I(x^2)`</span> or <span class="in">`poly()`</span>, and check with</span>
+<span id="cb6-313"><a href="#cb6-313" aria-hidden="true" tabindex="-1"></a>  <span class="in">`model_matrix()`</span>. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-314"><a href="#cb6-314" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Extrapolating a flexible curve.** Polynomials and splines are only trustworthy inside the data's range;</span>
+<span id="cb6-315"><a href="#cb6-315" aria-hidden="true" tabindex="-1"></a>  beyond it, you need theory. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-316"><a href="#cb6-316" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Letting outliers set the means.** Holiday flights dragged the day-of-week means away from typical days;</span>
+<span id="cb6-317"><a href="#cb6-317" aria-hidden="true" tabindex="-1"></a>  a robust fit (<span class="in">`MASS::rlm()`</span>) fixed it. Look at a model's predictions over the raw data before trusting it.</span>
+<span id="cb6-318"><a href="#cb6-318" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-319"><a href="#cb6-319" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Keeping models and data in separate lists.** Re-sort one and not the other, and the code runs but gives the</span>
+<span id="cb6-320"><a href="#cb6-320" aria-hidden="true" tabindex="-1"></a>  wrong answer. Keep them together in a list-column. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-321"><a href="#cb6-321" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading a low R² as "no effect".** In the many-models workflow, a bad fit is a flag that something</span>
+<span id="cb6-322"><a href="#cb6-322" aria-hidden="true" tabindex="-1"></a>  happened there, such as an epidemic or a genocide. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-323"><a href="#cb6-323" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb6-324"><a href="#cb6-324" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-325"><a href="#cb6-325" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb6-326"><a href="#cb6-326" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-327"><a href="#cb6-327" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb6-328"><a href="#cb6-328" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham &amp; Grolemund, *R for Data Science* (1st ed., 2017), Part IV "Model", Ch. 18–20.** This is the whole</span>
+<span id="cb6-329"><a href="#cb6-329" aria-hidden="true" tabindex="-1"></a>  entry. Part IV introduction: hypothesis generation vs confirmation, and the 60/20/20 training/query/test split.</span>
+<span id="cb6-330"><a href="#cb6-330" aria-hidden="true" tabindex="-1"></a>  Ch. 18: model family vs fitted model, Box's "all models are wrong", root-mean-squared distance on <span class="in">`sim1`</span>, 250</span>
+<span id="cb6-331"><a href="#cb6-331" aria-hidden="true" tabindex="-1"></a>  random lines, grid search, <span class="in">`optim()`</span> and <span class="in">`lm()`</span> both giving 4.22 / 2.05, <span class="in">`data_grid`</span> / <span class="in">`add_predictions`</span> /</span>
+<span id="cb6-332"><a href="#cb6-332" aria-hidden="true" tabindex="-1"></a>  <span class="in">`add_residuals`</span>, <span class="in">`model_matrix`</span>, categorical predictors as group means, <span class="in">`+`</span> vs <span class="in">`*`</span>, the <span class="in">`I()`</span> trap, <span class="in">`poly()`</span> vs</span>
+<span id="cb6-333"><a href="#cb6-333" aria-hidden="true" tabindex="-1"></a>  <span class="in">`ns()`</span> extrapolation, <span class="in">`na.warn`</span> and <span class="in">`nobs()`</span>, and other model families (GLM, GAM, penalised, robust, trees).</span>
+<span id="cb6-334"><a href="#cb6-334" aria-hidden="true" tabindex="-1"></a>  Ch. 19: the diamonds paradox (≤2.5 carats = 99.7%; log₂ transform; residual ±1 = ×2 / ×½; the \$19,000 ceiling;</span>
+<span id="cb6-335"><a href="#cb6-335" aria-hidden="true" tabindex="-1"></a>  <span class="in">`.model`</span> typical values; 16 diamonds with |residual| &gt; 1), and the daily-flights case (365 days; Saturday;</span>
+<span id="cb6-336"><a href="#cb6-336" aria-hidden="true" tabindex="-1"></a>  holidays; school-term variable with 2013 summer break 26 June to 9 Sept; <span class="in">`rlm()`</span>; natural-spline cross-check;</span>
+<span id="cb6-337"><a href="#cb6-337" aria-hidden="true" tabindex="-1"></a>  <span class="in">`compute_vars()`</span>; the seamstress quote; the black-box contrast). Ch. 20: gapminder (142 countries, 1,704 rows),</span>
+<span id="cb6-338"><a href="#cb6-338" aria-hidden="true" tabindex="-1"></a>  nested data frames as meta-observations, list-columns, <span class="in">`map2`</span> / <span class="in">`unnest`</span>, broom's <span class="in">`glance`</span>/<span class="in">`tidy`</span>/<span class="in">`augment`</span>, New</span>
+<span id="cb6-339"><a href="#cb6-339" aria-hidden="true" tabindex="-1"></a>  Zealand $R^2$ = 0.954, and the lowest-$R^2$ six (Rwanda 0.0172 … Lesotho 0.0849) with the HIV/AIDS and genocide</span>
+<span id="cb6-340"><a href="#cb6-340" aria-hidden="true" tabindex="-1"></a>  reading. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb6-341"><a href="#cb6-341" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Edition note (mine, not from the source library).** The rest of this track cites the 2nd edition (2023)</span>
+<span id="cb6-342"><a href="#cb6-342" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@wickham_r4ds</span><span class="co">]</span>, which is not in the source library; it was reorganised and has no "Model" part. The copy in the source library is the 1st edition, and these three chapters are cited</span>
+<span id="cb6-343"><a href="#cb6-343" aria-hidden="true" tabindex="-1"></a>  to it. Some function details have moved on since: <span class="in">`unnest(.drop = TRUE)`</span> is deprecated, and the native pipe</span>
+<span id="cb6-344"><a href="#cb6-344" aria-hidden="true" tabindex="-1"></a>  <span class="in">`|&gt;`</span> is used here in place of the book's <span class="in">`%&gt;%`</span>.</span>
+<span id="cb6-345"><a href="#cb6-345" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**A small correction.** The book describes <span class="in">`optim()`</span> as running a Newton–Raphson search. <span class="in">`optim()`</span>'s default</span>
+<span id="cb6-346"><a href="#cb6-346" aria-hidden="true" tabindex="-1"></a>  method is actually Nelder–Mead, a derivative-free simplex search. The intuition the book gives (pick a starting point, "ski down that slope a little way", and repeat</span>
+<span id="cb6-347"><a href="#cb6-347" aria-hidden="true" tabindex="-1"></a>  "until you can't go any lower") still holds; the algorithm's name does not.</span>
+<span id="cb6-348"><a href="#cb6-348" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**This encyclopedia's own figure.** The simulated stand-in (five grades, true log₂ carat slope 1.70, true</span>
+<span id="cb6-349"><a href="#cb6-349" aria-hidden="true" tabindex="-1"></a>  quality premium 0.12 log₂ units per grade) and the observation that the carat-only slope (≈1.56) absorbs part of</span>
+<span id="cb6-350"><a href="#cb6-350" aria-hidden="true" tabindex="-1"></a>  the quality effect are mine. They illustrate the book's method; they are not its data.</span>
+<span id="cb6-351"><a href="#cb6-351" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb6-352"><a href="#cb6-352" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-353"><a href="#cb6-353" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb6-354"><a href="#cb6-354" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-355"><a href="#cb6-355" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb6-356"><a href="#cb6-356" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-357"><a href="#cb6-357" aria-hidden="true" tabindex="-1"></a>**The distance being minimised.** For a family $f(x;\mathbf a)$ and data $(x_i,y_i)$, $i=1,\dots,n$, the</span>
+<span id="cb6-358"><a href="#cb6-358" aria-hidden="true" tabindex="-1"></a>root-mean-squared distance is</span>
+<span id="cb6-359"><a href="#cb6-359" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-360"><a href="#cb6-360" aria-hidden="true" tabindex="-1"></a>d(\mathbf a)=\sqrt{\frac1n\sum_{i=1}^n\big(y_i-f(x_i;\mathbf a)\big)^2}.</span>
+<span id="cb6-361"><a href="#cb6-361" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-362"><a href="#cb6-362" aria-hidden="true" tabindex="-1"></a>Minimising $d$ is the same as minimising the sum of squared residuals, because the square root and the $1/n$ are</span>
+<span id="cb6-363"><a href="#cb6-363" aria-hidden="true" tabindex="-1"></a>increasing transformations. For a linear family $f=\mathbf x_i'\mathbf a$ the minimiser has the closed form</span>
+<span id="cb6-364"><a href="#cb6-364" aria-hidden="true" tabindex="-1"></a>$\hat{\mathbf a}=(X'X)^{-1}X'\mathbf y$ (see the <span class="co">[</span><span class="ot">matrix-form appendix</span><span class="co">](../../appendices/math/ols-in-matrix-form.qmd)</span>).</span>
+<span id="cb6-365"><a href="#cb6-365" aria-hidden="true" tabindex="-1"></a>That is why <span class="in">`lm()`</span> needs no search while <span class="in">`optim()`</span> does.</span>
+<span id="cb6-366"><a href="#cb6-366" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-367"><a href="#cb6-367" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** "closest line" and "least squares" are the same thing; </span><span class="in">`lm()`</span><span class="at"> just knows the answer's formula.</span></span>
+<span id="cb6-368"><a href="#cb6-368" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-369"><a href="#cb6-369" aria-hidden="true" tabindex="-1"></a>**Residuals average to zero.** With an intercept, the first-order condition for $a_1$ is</span>
+<span id="cb6-370"><a href="#cb6-370" aria-hidden="true" tabindex="-1"></a>$\sum_i (y_i-\hat y_i)=0$, so $\bar e=0$. A categorical predictor's fitted value is its group mean, because the</span>
+<span id="cb6-371"><a href="#cb6-371" aria-hidden="true" tabindex="-1"></a>mean is the constant that minimises squared distance within each group.</span>
+<span id="cb6-372"><a href="#cb6-372" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-373"><a href="#cb6-373" aria-hidden="true" tabindex="-1"></a>**Reading log₂ residuals.** If $e_i=\log_2 y_i-\log_2\hat y_i$, then $y_i/\hat y_i=2^{e_i}$. A residual of $-1$ is</span>
+<span id="cb6-374"><a href="#cb6-374" aria-hidden="true" tabindex="-1"></a>half the predicted price and $+1$ is double. In a log–log model $\log_2 p=a_0+a_1\log_2 c$, the slope $a_1$ is an</span>
+<span id="cb6-375"><a href="#cb6-375" aria-hidden="true" tabindex="-1"></a>**elasticity**: a 1% heavier stone is about $a_1$% dearer.</span>
+<span id="cb6-376"><a href="#cb6-376" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-377"><a href="#cb6-377" aria-hidden="true" tabindex="-1"></a>**Why residualising on one variable understates the other.** Suppose the truth is</span>
+<span id="cb6-378"><a href="#cb6-378" aria-hidden="true" tabindex="-1"></a>$y=\beta_0+\beta_1x_1+\beta_2x_2+u$, but you fit $y$ on $x_1$ alone and then plot the residuals against $x_2$.</span>
+<span id="cb6-379"><a href="#cb6-379" aria-hidden="true" tabindex="-1"></a>The short-regression slope is $\tilde\beta_1=\beta_1+\beta_2\delta$, where $\delta$ is the slope from</span>
+<span id="cb6-380"><a href="#cb6-380" aria-hidden="true" tabindex="-1"></a>regressing $x_2$ on $x_1$ (the <span class="co">[</span><span class="ot">omitted-variable-bias</span><span class="co">](../03-regression/multiple-regression.qmd)</span> formula).</span>
+<span id="cb6-381"><a href="#cb6-381" aria-hidden="true" tabindex="-1"></a>The residual therefore carries $x_2$'s effect only through $r_2$, the part of $x_2$ that $x_1$ does not predict.</span>
+<span id="cb6-382"><a href="#cb6-382" aria-hidden="true" tabindex="-1"></a>Regressing the residual on $x_2$ gives the slope</span>
+<span id="cb6-383"><a href="#cb6-383" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-384"><a href="#cb6-384" aria-hidden="true" tabindex="-1"></a>\beta_2\,\frac{\operatorname{Var}(r_2)}{\operatorname{Var}(x_2)}=\beta_2\big(1-R^2_{x_2\mid x_1}\big),</span>
+<span id="cb6-385"><a href="#cb6-385" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-386"><a href="#cb6-386" aria-hidden="true" tabindex="-1"></a>which is smaller than $\beta_2$ whenever the two predictors are correlated. (In the figure's simulation,</span>
+<span id="cb6-387"><a href="#cb6-387" aria-hidden="true" tabindex="-1"></a>$R^2_{x_2\mid x_1}\approx0.28$, so the visible gradient is about 0.086 log₂ units per grade against a true 0.12;</span>
+<span id="cb6-388"><a href="#cb6-388" aria-hidden="true" tabindex="-1"></a>the sample slope is 0.087.) To recover $\beta_2$ itself, also residualise $x_2$ on $x_1$ and regress residual on</span>
+<span id="cb6-389"><a href="#cb6-389" aria-hidden="true" tabindex="-1"></a>residual (Frisch–Waugh), or simply fit both together.</span>
+<span id="cb6-390"><a href="#cb6-390" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-391"><a href="#cb6-391" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** the first model takes credit for whatever the two variables share, so the leftover pattern</span></span>
+<span id="cb6-392"><a href="#cb6-392" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; shows only the second variable's unshared part.</span></span>
+<span id="cb6-393"><a href="#cb6-393" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-394"><a href="#cb6-394" aria-hidden="true" tabindex="-1"></a>**$R^2$ as a search statistic.** For each country's trend, $R^2=1-\sum_t e_t^2/\sum_t(y_t-\bar y)^2$, the share of</span>
+<span id="cb6-395"><a href="#cb6-395" aria-hidden="true" tabindex="-1"></a>that country's variation the straight line explains. Ranking 142 values of $R^2$ is a sort, not a test. No</span>
+<span id="cb6-396"><a href="#cb6-396" aria-hidden="true" tabindex="-1"></a>multiple-comparison correction applies because nothing is being confirmed.</span>
+<span id="cb6-397"><a href="#cb6-397" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-398"><a href="#cb6-398" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb6-399"><a href="#cb6-399" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-400"><a href="#cb6-400" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb6-401"><a href="#cb6-401" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-402"><a href="#cb6-402" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">exploratory visualisation</span><span class="co">](exploratory-visualization.qmd)</span> (the first two exploratory tools),</span>
+<span id="cb6-403"><a href="#cb6-403" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">iteration &amp; functional programming</span><span class="co">](iteration-and-functional-programming.qmd)</span> (<span class="in">`map()`</span> and <span class="in">`map2()`</span> drive the</span>
+<span id="cb6-404"><a href="#cb6-404" aria-hidden="true" tabindex="-1"></a>  many-models workflow), and <span class="co">[</span><span class="ot">tidy data</span><span class="co">](tidy-data.qmd)</span> (nest/unnest are reshaping verbs).</span>
+<span id="cb6-405"><a href="#cb6-405" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The formal version:** <span class="co">[</span><span class="ot">multiple regression</span><span class="co">](../03-regression/multiple-regression.qmd)</span> (partialling out is the</span>
+<span id="cb6-406"><a href="#cb6-406" aria-hidden="true" tabindex="-1"></a>  residual move made exact), <span class="co">[</span><span class="ot">regression diagnostics</span><span class="co">](../03-regression/regression-diagnostics.qmd)</span> (residual plots</span>
+<span id="cb6-407"><a href="#cb6-407" aria-hidden="true" tabindex="-1"></a>  for checking a model rather than exploring data), and <span class="co">[</span><span class="ot">the craft of model building</span><span class="co">](../03-regression/the-craft-of-model-building.qmd)</span>.</span>
+<span id="cb6-408"><a href="#cb6-408" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">cross-validation</span><span class="co">](../04-predictive/cross-validation.qmd)</span> (the held-out test set made routine),</span>
+<span id="cb6-409"><a href="#cb6-409" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">splines &amp; GAMs</span><span class="co">](../ml-track/beyond-linearity-splines-and-gams.qmd)</span>, and, via broom, [reading regressions in</span>
+<span id="cb6-410"><a href="#cb6-410" aria-hidden="true" tabindex="-1"></a>  R](../../appendices/computing/regressions-in-r.qmd).</span>
+<span id="cb6-411"><a href="#cb6-411" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Communicate:** <span class="co">[</span><span class="ot">reproducible reports with Quarto</span><span class="co">](reproducible-reports-with-quarto.qmd)</span>, where the finished</span>
+<span id="cb6-412"><a href="#cb6-412" aria-hidden="true" tabindex="-1"></a>  exploration is written up.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
