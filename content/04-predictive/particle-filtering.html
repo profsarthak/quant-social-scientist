@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="When the hidden quantity moves in curves, or the readings have wild outliers, there is no tidy formula for your belief. Send out a cloud of guesses instead, weight each one by how well it explains the data, and keep the ones that survive.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/04-predictive/particle-filtering_files/figure-html/fig-particle-filter-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Top, simulated polls (grey dots) scattered around a hidden support line near 42 to 47 over 100 polls, with one poll off the scale at 65.2. A dashed Kalman filter line (RMSE 0.88) jumps toward outliers near the end, while the orange particle-filter line with its shaded band (RMSE 0.75) stays close to the hidden support. Bottom, on a log scale, the effective sample size of 1,000 particles collapses from about 500 to single digits without resampling, but stays between about 400 and 1,000 when resampling 17 times.">
 <meta property="og:image:height" content="1211">
 <meta property="og:image:width" content="1669">
 </head>
@@ -1503,10 +1504,10 @@ window.Quarto = {
 <span id="cb1-119"><a href="#cb1-119" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Log-likelihood estimate over 20 reruns with </span><span class="sc">{</span>n_p<span class="sc">}</span><span class="ss"> particles: mean </span><span class="sc">{</span>m_ll<span class="sc">:.2f}</span><span class="ss">, sd </span><span class="sc">{</span>sd_ll<span class="sc">:.2f}</span><span class="ss">."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-particle-filter" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-particle-filter" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Top, simulated polls (grey dots) scattered around a hidden support line near 42 to 47 over 100 polls, with one poll off the scale at 65.2. A dashed Kalman filter line (RMSE 0.88) jumps toward outliers near the end, while the orange particle-filter line with its shaded band (RMSE 0.75) stays close to the hidden support. Bottom, on a log scale, the effective sample size of 1,000 particles collapses from about 500 to single digits without resampling, but stays between about 400 and 1,000 when resampling 17 times.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-particle-filter-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="particle-filtering_files/figure-html/fig-particle-filter-output-1.png" width="835" height="606" class="figure-img">
+<img src="particle-filtering_files/figure-html/fig-particle-filter-output-1.png" alt="Top, simulated polls (grey dots) scattered around a hidden support line near 42 to 47 over 100 polls, with one poll off the scale at 65.2. A dashed Kalman filter line (RMSE 0.88) jumps toward outliers near the end, while the orange particle-filter line with its shaded band (RMSE 0.75) stays close to the hidden support. Bottom, on a log scale, the effective sample size of 1,000 particles collapses from about 500 to single digits without resampling, but stays between about 400 and 1,000 when resampling 17 times." width="835" height="606" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-particle-filter-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: A bootstrap particle filter on simulated polls (my simulation; the party, support levels and poll errors are invented). (a) Hidden support (ink) drifts as a random walk; polls (grey dots) have heavy-tailed Student-t errors, so a few are far off. The particle filter (orange, with its 90% band) uses the heavy-tailed likelihood; the Kalman filter (grey dashed) assumes Gaussian errors of the same variance and is pulled further by the outlying polls. (b) Effective sample size of the 1,000 particles, on a log scale. Without resampling (olive) it collapses towards a handful of particles within a few dozen polls; with resampling whenever it falls below 500 (ink) it recovers each time. The printed numbers below the figure come from this run.
@@ -2471,347 +2472,348 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-particle-filter</span></span>
 <span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "A bootstrap particle filter on simulated polls (my simulation; the party, support levels and poll errors are invented). (a) Hidden support (ink) drifts as a random walk; polls (grey dots) have heavy-tailed Student-t errors, so a few are far off. The particle filter (orange, with its 90% band) uses the heavy-tailed likelihood; the Kalman filter (grey dashed) assumes Gaussian errors of the same variance and is pulled further by the outlying polls. (b) Effective sample size of the 1,000 particles, on a log scale. Without resampling (olive) it collapses towards a handful of particles within a few dozen polls; with resampling whenever it falls below 500 (ink) it recovers each time. The printed numbers below the figure come from this run."</span></span>
-<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (a particle filter by hand with numpy)"</span></span>
-<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
-<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">11</span>)</span>
-<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>T, q, s, nu <span class="op">=</span> <span class="dv">100</span>, <span class="fl">0.4</span> <span class="op">**</span> <span class="dv">2</span>, <span class="fl">1.5</span>, <span class="dv">3</span>        <span class="co"># periods; state noise variance; poll-error scale and t d.o.f.</span></span>
-<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a>S <span class="op">=</span> <span class="dv">1000</span>                                    <span class="co"># particles</span></span>
-<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> <span class="dv">45</span> <span class="op">+</span> np.cumsum(rng.normal(<span class="dv">0</span>, math.sqrt(q), T))   <span class="co"># hidden support: a random walk</span></span>
-<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> z <span class="op">+</span> s <span class="op">*</span> rng.standard_t(nu, T)                     <span class="co"># polls with heavy-tailed errors</span></span>
-<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> t_logpdf(x, scale, nu):</span>
-<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Log density of a scaled Student-t, written out so no scipy is needed."""</span></span>
-<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> (math.lgamma((nu <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> <span class="dv">2</span>) <span class="op">-</span> math.lgamma(nu <span class="op">/</span> <span class="dv">2</span>)</span>
-<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a>         <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> math.log(nu <span class="op">*</span> math.pi) <span class="op">-</span> math.log(scale))</span>
-<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> c <span class="op">-</span> (nu <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> np.log1p((x <span class="op">/</span> scale) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> nu)</span>
-<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> systematic(W, rng):</span>
-<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Systematic resampling: one uniform draw, S evenly spaced pointers into the cumulative weights."""</span></span>
-<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">len</span>(W)</span>
-<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a>    u <span class="op">=</span> (rng.random() <span class="op">+</span> np.arange(n)) <span class="op">/</span> n</span>
-<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.minimum(np.searchsorted(np.cumsum(W), u), n <span class="op">-</span> <span class="dv">1</span>)</span>
-<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> particle_filter(y, S, rng, resample<span class="op">=</span><span class="va">True</span>):</span>
-<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Bootstrap filter: propose from the dynamics, weight by the likelihood, resample when ESS &lt; S/2."""</span></span>
-<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>    zp <span class="op">=</span> rng.normal(y[<span class="dv">0</span>], <span class="fl">5.0</span>, S)            <span class="co"># vague starting cloud around the first poll</span></span>
-<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>    logw <span class="op">=</span> np.full(S, <span class="op">-</span>math.log(S))</span>
-<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>    mean, lo, hi, ess <span class="op">=</span> (np.zeros(<span class="bu">len</span>(y)) <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">4</span>))</span>
-<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>    loglik, n_resample <span class="op">=</span> <span class="fl">0.0</span>, <span class="dv">0</span></span>
-<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(y)):</span>
-<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> t <span class="op">&gt;</span> <span class="dv">0</span>:</span>
-<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a>            zp <span class="op">=</span> zp <span class="op">+</span> rng.normal(<span class="dv">0</span>, math.sqrt(q), S)          <span class="co"># move: the dynamics are the proposal</span></span>
-<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>        inc <span class="op">=</span> t_logpdf(y[t] <span class="op">-</span> zp, s, nu)                       <span class="co"># weight: likelihood of the new poll</span></span>
-<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>        a <span class="op">=</span> logw <span class="op">+</span> inc</span>
-<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> a.<span class="bu">max</span>()</span>
-<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>        loglik <span class="op">+=</span> m <span class="op">+</span> math.log(np.exp(a <span class="op">-</span> m).<span class="bu">sum</span>())            <span class="co"># running estimate of log p(y_1:t)</span></span>
-<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>        W <span class="op">=</span> np.exp(a <span class="op">-</span> m)</span>
-<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>        W <span class="op">/=</span> W.<span class="bu">sum</span>()                                           <span class="co"># normalise</span></span>
-<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>        ess[t] <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> np.<span class="bu">sum</span>(W <span class="op">**</span> <span class="dv">2</span>)</span>
-<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>        mean[t] <span class="op">=</span> np.<span class="bu">sum</span>(W <span class="op">*</span> zp)                               <span class="co"># estimate BEFORE resampling</span></span>
-<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>        order <span class="op">=</span> np.argsort(zp)</span>
-<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>        cw <span class="op">=</span> np.cumsum(W[order])</span>
-<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>        lo[t], hi[t] <span class="op">=</span> zp[order][np.minimum(np.searchsorted(cw, [<span class="fl">0.05</span>, <span class="fl">0.95</span>]), S <span class="op">-</span> <span class="dv">1</span>)]</span>
-<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> resample <span class="kw">and</span> ess[t] <span class="op">&lt;</span> S <span class="op">/</span> <span class="dv">2</span>:</span>
-<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>            zp <span class="op">=</span> zp[systematic(W, rng)]</span>
-<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>            logw <span class="op">=</span> np.full(S, <span class="op">-</span>math.log(S))</span>
-<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>            n_resample <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
-<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>            logw <span class="op">=</span> np.log(W)</span>
-<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> mean, lo, hi, ess, loglik, n_resample</span>
-<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>pf_mean, pf_lo, pf_hi, ess_rs, ll, n_rs <span class="op">=</span> particle_filter(y, S, rng, resample<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>_, _, _, ess_sis, _, _ <span class="op">=</span> particle_filter(y, S, rng, resample<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a><span class="co"># Kalman filter with Gaussian errors of the same variance as the t errors</span></span>
-<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>R <span class="op">=</span> s <span class="op">**</span> <span class="dv">2</span> <span class="op">*</span> nu <span class="op">/</span> (nu <span class="op">-</span> <span class="dv">2</span>)</span>
-<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>mu, P, kf <span class="op">=</span> y[<span class="dv">0</span>], <span class="fl">25.0</span>, np.zeros(T)</span>
-<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(T):</span>
-<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> t <span class="op">&gt;</span> <span class="dv">0</span>:</span>
-<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>        P <span class="op">+=</span> q</span>
-<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> P <span class="op">/</span> (P <span class="op">+</span> R)</span>
-<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>    mu <span class="op">+=</span> k <span class="op">*</span> (y[t] <span class="op">-</span> mu)</span>
-<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>    P <span class="op">*=</span> <span class="dv">1</span> <span class="op">-</span> k</span>
-<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>    kf[t] <span class="op">=</span> mu</span>
-<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>rmse <span class="op">=</span> <span class="kw">lambda</span> e: math.sqrt(np.mean(e <span class="op">**</span> <span class="dv">2</span>))</span>
-<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>worst <span class="op">=</span> <span class="bu">int</span>(np.argmax(np.<span class="bu">abs</span>(y <span class="op">-</span> z)))       <span class="co"># the most outlying poll</span></span>
-<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>jump_kf <span class="op">=</span> kf[worst] <span class="op">-</span> kf[worst <span class="op">-</span> <span class="dv">1</span>]</span>
-<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>jump_pf <span class="op">=</span> pf_mean[worst] <span class="op">-</span> pf_mean[worst <span class="op">-</span> <span class="dv">1</span>]</span>
-<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a><span class="co"># Monte Carlo noise in the likelihood estimate: rerun the filter 20 times at two particle counts</span></span>
-<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>ll_sd <span class="op">=</span> {}</span>
-<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n_p <span class="kw">in</span> (<span class="dv">100</span>, <span class="dv">1000</span>):</span>
-<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a>    lls <span class="op">=</span> [particle_filter(y, n_p, rng)[<span class="dv">4</span>] <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">20</span>)]</span>
-<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>    ll_sd[n_p] <span class="op">=</span> (np.mean(lls), np.std(lls, ddof<span class="op">=</span><span class="dv">1</span>))</span>
-<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a>t_ax <span class="op">=</span> np.arange(T)</span>
-<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="fl">8.8</span>, <span class="fl">6.4</span>), sharex<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>                         gridspec_kw<span class="op">=</span>{<span class="st">"height_ratios"</span>: [<span class="dv">3</span>, <span class="fl">1.6</span>]})</span>
-<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
-<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>ax.plot(t_ax, y, <span class="st">"o"</span>, ms<span class="op">=</span><span class="fl">3.5</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, label<span class="op">=</span><span class="st">"polls $y_t$ (Student-$t$ errors)"</span>)</span>
-<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>ax.plot(t_ax, z, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">1.4</span>, label<span class="op">=</span><span class="st">"hidden support $z_t$"</span>)</span>
-<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>ax.plot(t_ax, kf, <span class="st">"--"</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="fl">1.4</span>,</span>
-<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"Kalman filter (RMSE </span><span class="sc">{</span>rmse(kf <span class="op">-</span> z)<span class="sc">:.2f}</span><span class="ss">)"</span>)</span>
-<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>ax.fill_between(t_ax, pf_lo, pf_hi, color<span class="op">=</span><span class="st">"#e8531d"</span>, alpha<span class="op">=</span><span class="fl">0.15</span>, lw<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a>ax.plot(t_ax, pf_mean, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="dv">2</span>,</span>
-<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"particle filter, S = </span><span class="sc">{</span>S<span class="sc">}</span><span class="ss"> (RMSE </span><span class="sc">{</span>rmse(pf_mean <span class="op">-</span> z)<span class="sc">:.2f}</span><span class="ss">)"</span>)</span>
-<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a>top <span class="op">=</span> z.<span class="bu">max</span>() <span class="op">+</span> <span class="dv">8</span></span>
-<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(z.<span class="bu">min</span>() <span class="op">-</span> <span class="dv">8</span>, top)</span>
-<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> np.where(y <span class="op">&gt;</span> top)[<span class="dv">0</span>]:                         <span class="co"># mark polls beyond the axis instead of hiding them</span></span>
-<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>    ax.plot(i, top <span class="op">-</span> <span class="fl">0.4</span>, <span class="st">"^"</span>, ms<span class="op">=</span><span class="dv">6</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, clip_on<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>    ax.annotate(<span class="ss">f"poll at </span><span class="sc">{</span>y[i]<span class="sc">:.1f}</span><span class="ss">, off scale"</span>, (i, top <span class="op">-</span> <span class="fl">0.4</span>), xytext<span class="op">=</span>(<span class="op">-</span><span class="dv">8</span>, <span class="op">-</span><span class="dv">2</span>),</span>
-<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>                textcoords<span class="op">=</span><span class="st">"offset points"</span>, ha<span class="op">=</span><span class="st">"right"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">8</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>)</span>
-<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"support (%)"</span>)</span>
-<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) tracking hidden support through outlier-prone polls"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower left"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
-<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>ax.semilogy(t_ax, ess_sis, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="st">"no resampling"</span>)</span>
-<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>ax.semilogy(t_ax, ess_rs, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">1.4</span>,</span>
-<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a>            label<span class="op">=</span><span class="ss">f"resample when ESS &lt; </span><span class="sc">{</span>S <span class="op">//</span> <span class="dv">2</span><span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>n_rs<span class="sc">}</span><span class="ss"> times)"</span>)</span>
-<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>ax.axhline(S <span class="op">/</span> <span class="dv">2</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
-<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">1</span>, S <span class="op">*</span> <span class="fl">1.3</span>)</span>
-<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"effective sample size"</span>)</span>
-<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"poll number"</span>)</span>
-<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) degeneracy: effective sample size of 1,000 particles"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower left"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Root mean squared error against the hidden support: particle filter </span><span class="sc">{</span>rmse(pf_mean <span class="op">-</span> z)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
-<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"Kalman filter </span><span class="sc">{</span>rmse(kf <span class="op">-</span> z)<span class="sc">:.2f}</span><span class="ss">, raw polls </span><span class="sc">{</span>rmse(y <span class="op">-</span> z)<span class="sc">:.2f}</span><span class="ss"> points."</span>)</span>
-<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Coverage of the particle filter's 90% band: </span><span class="sc">{</span>np<span class="sc">.</span>mean((z <span class="op">&gt;=</span> pf_lo) <span class="op">&amp;</span> (z <span class="op">&lt;=</span> pf_hi))<span class="sc">:.0%}</span><span class="ss"> of periods."</span>)</span>
-<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Most outlying poll (period </span><span class="sc">{</span>worst<span class="sc">}</span><span class="ss">) misses by </span><span class="sc">{</span>y[worst] <span class="op">-</span> z[worst]<span class="sc">:+.1f}</span><span class="ss"> points; "</span></span>
-<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"it moves the Kalman estimate by </span><span class="sc">{</span>jump_kf<span class="sc">:+.2f}</span><span class="ss"> and the particle-filter estimate by </span><span class="sc">{</span>jump_pf<span class="sc">:+.2f}</span><span class="ss">."</span>)</span>
-<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Effective sample size without resampling at polls 5, 10, 20, 50: "</span></span>
-<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a>      <span class="op">+</span> <span class="st">", "</span>.join(<span class="ss">f"</span><span class="sc">{</span>ess_sis[i]<span class="sc">:.0f}</span><span class="ss">"</span> <span class="cf">for</span> i <span class="kw">in</span> (<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">50</span>))</span>
-<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>      <span class="op">+</span> <span class="ss">f" (of </span><span class="sc">{</span>S<span class="sc">}</span><span class="ss">); with resampling its minimum is </span><span class="sc">{</span>ess_rs<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:.0f}</span><span class="ss">, after </span><span class="sc">{</span>n_rs<span class="sc">}</span><span class="ss"> resampling steps."</span>)</span>
-<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n_p, (m_ll, sd_ll) <span class="kw">in</span> ll_sd.items():</span>
-<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Log-likelihood estimate over 20 reruns with </span><span class="sc">{</span>n_p<span class="sc">}</span><span class="ss"> particles: mean </span><span class="sc">{</span>m_ll<span class="sc">:.2f}</span><span class="ss">, sd </span><span class="sc">{</span>sd_ll<span class="sc">:.2f}</span><span class="ss">."</span>)</span>
-<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a>Three things to read off it.</span>
-<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>**The heavy-tailed model shrugs off bad polls.** In panel (a) the Kalman filter is pulled towards each outlying</span>
-<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>poll, because under its Gaussian model a large miss must mean the support has moved. The particle filter, using</span>
-<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a>a likelihood that expects the occasional wild poll, moves much less. The printed lines give the size of both</span>
-<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a>moves at the most outlying poll and the overall error of each filter. The advantage comes from the model, not</span>
-<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a>the algorithm (my reading): a particle filter given the Gaussian likelihood would chase the same outliers. What</span>
-<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a>the particle filter buys is the freedom to use the better model at all.</span>
-<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a>**Without resampling, the crowd dies.** Panel (b) is Murphy's degeneracy problem made visible. With no</span>
-<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>resampling, the effective sample size of 1,000 particles falls steadily; the printed values show how few</span>
-<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a>particles are effectively left after a few dozen polls. With resampling, the effective size drops after each</span>
-<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a>surprising poll and is restored each time it crosses the threshold.</span>
-<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>**The answer is itself random.** A particle filter also estimates the likelihood of the data, the quantity you</span>
-<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>would maximise to estimate $q$ or the poll-error scale (a standard use, not from Murphy's section). Rerunning</span>
-<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a>the filter on the same polls gives a different estimate each time. The last printed lines show the spread across</span>
-<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a>20 reruns: more particles shrink it, but it never disappears.</span>
-<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a><span class="fu">## Rao-Blackwellised particle filtering: sample only what you must {#sec-rbpf}</span></span>
-<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a>Sampling is expensive in high dimensions, so it pays to sample as little as possible. In some models the hidden</span>
-<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a>variables split into two kinds: some, $q_t$, that must be sampled, and others, $z_t$, that can be integrated out</span>
-<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a>exactly once $q_{1:t}$ is known. Then each particle carries a sampled value of $q_{1:t}$ and an exact</span>
-<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a>distribution for $z_t$ given it. Murphy notes these hybrids are sometimes called "distributional particles or</span>
-<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>collapsed particles". The advantage is that sampling happens in a lower-dimensional space, which reduces the</span>
-<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>variance of the estimate; the method is named **Rao-Blackwellised particle filtering** (RBPF) after the</span>
-<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a>Rao–Blackwell theorem. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> That theorem, as Murphy states it in the MCMC chapter, guarantees that</span>
-<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a>integrating a variable out analytically never raises the variance of a Monte Carlo estimate. He adds a practical</span>
-<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a>caveat: it is worth doing only if the integration is quick, or you will produce fewer samples per second than</span>
-<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a>the naive method. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a>The canonical case is the **switching linear dynamical system**, the regime-switching state-space model in the</span>
-<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Kalman filter entry</span><span class="co">](state-space-and-kalman-filter.qmd#building-a-forecast-from-parts-structural-time-series)</span>.</span>
-<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a>There, exact inference fails because the number of Gaussian components doubles each period. RBPF samples only</span>
-<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a>the discrete regime $q_t$ and runs a **Kalman filter inside each particle** for the continuous state; each</span>
-<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a>particle's weight is updated by the Kalman filter's predictive density for the new observation. Murphy notes</span>
-<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a>this is known as a "mixture of Kalman filters". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> When the number of regimes is small, the optimal</span>
-<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a>proposal can be computed by passing each particle through every regime's Kalman update; because the resulting</span>
-<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a>weights do not depend on which regime is then drawn, the particles can be resampled using the newest</span>
-<span id="cb3-329"><a href="#cb3-329" aria-hidden="true" tabindex="-1"></a>observation before they are extended. This is **look-ahead RBPF** (de Freitas et al. 2004). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-330"><a href="#cb3-330" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-331"><a href="#cb3-331" aria-hidden="true" tabindex="-1"></a>Murphy's worked comparison is a manoeuvring target: an object moving in two dimensions with a three-state hidden</span>
-<span id="cb3-332"><a href="#cb3-332" aria-hidden="true" tabindex="-1"></a>regime that makes it turn one way or the other, tracked with 500 particles. Plain particle filtering, sampling</span>
-<span id="cb3-333"><a href="#cb3-333" aria-hidden="true" tabindex="-1"></a>from the prior, misclassifies the regime at a rate of 0.440 with a mean squared error of 21.051 and takes 6.086</span>
-<span id="cb3-334"><a href="#cb3-334" aria-hidden="true" tabindex="-1"></a>seconds; RBPF with the optimal proposal gives 0.340, 18.168 and 10.986 seconds (his Table 23.1). His summary is</span>
-<span id="cb3-335"><a href="#cb3-335" aria-hidden="true" tabindex="-1"></a>measured: RBPF has "slightly better performance, although it is also slightly slower". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The same</span>
-<span id="cb3-336"><a href="#cb3-336" aria-hidden="true" tabindex="-1"></a>idea scales up in robotics as **FastSLAM**: given the robot's path, the landmark locations are independent, so</span>
-<span id="cb3-337"><a href="#cb3-337" aria-hidden="true" tabindex="-1"></a>each particle samples a path and runs one small Kalman filter per landmark. Murphy first suggested the idea</span>
-<span id="cb3-338"><a href="#cb3-338" aria-hidden="true" tabindex="-1"></a>(Murphy 2000), and Thrun et al. (2004) made it practical and named it. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-339"><a href="#cb3-339" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-340"><a href="#cb3-340" aria-hidden="true" tabindex="-1"></a>In social-science terms (my example), Murphy's own econometric illustration of the switching model, a trend that</span>
-<span id="cb3-341"><a href="#cb3-341" aria-hidden="true" tabindex="-1"></a>is either growing or shrinking, is exactly the shape RBPF suits. Sample the hidden regime (expansion or</span>
-<span id="cb3-342"><a href="#cb3-342" aria-hidden="true" tabindex="-1"></a>contraction); let a Kalman filter handle the level and slope within each sampled history.</span>
-<span id="cb3-343"><a href="#cb3-343" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-344"><a href="#cb3-344" aria-hidden="true" tabindex="-1"></a><span class="fu">## Where Murphy shows it working, and failing {#sec-applications}</span></span>
-<span id="cb3-345"><a href="#cb3-345" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-346"><a href="#cb3-346" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Robot localisation.** A robot with a map but no idea where it is starts from a uniform belief and refines it</span>
-<span id="cb3-347"><a href="#cb3-347" aria-hidden="true" tabindex="-1"></a>  as its sonar reads walls. A particle filter here is a sparse approximation to an exact discrete filter whose</span>
-<span id="cb3-348"><a href="#cb3-348" aria-hidden="true" tabindex="-1"></a>  cost would be prohibitive, known as **Monte Carlo localisation**. Midway, the belief has two clusters, because</span>
-<span id="cb3-349"><a href="#cb3-349" aria-hidden="true" tabindex="-1"></a>  two places in the building look alike; Murphy calls this "perceptual aliasing". More movement resolves it.</span>
-<span id="cb3-350"><a href="#cb3-350" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-351"><a href="#cb3-351" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Visual tracking.** A particle filter with 250 particles tracks a remote-controlled helicopter by colour,</span>
-<span id="cb3-352"><a href="#cb3-352" aria-hidden="true" tabindex="-1"></a>  resampling to keep the effective sample size above 150. It copes with clutter of other colours, then becomes</span>
-<span id="cb3-353"><a href="#cb3-353" aria-hidden="true" tabindex="-1"></a>  confused by a grey building: the posterior turns bimodal, its mean sits between the two modes, and eventually</span>
-<span id="cb3-354"><a href="#cb3-354" aria-hidden="true" tabindex="-1"></a>  the mass shifts to the wrong one and the track is lost. Because the algorithm is random, rerunning it might</span>
-<span id="cb3-355"><a href="#cb3-355" aria-hidden="true" tabindex="-1"></a>  succeed, Murphy notes, "But in the real world, this is not an option." More particles, or periodic detection,</span>
-<span id="cb3-356"><a href="#cb3-356" aria-hidden="true" tabindex="-1"></a>  are his suggested repairs. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-357"><a href="#cb3-357" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Time-series forecasting.** Nonlinear or non-Gaussian state-space models, such as stochastic volatility.</span>
-<span id="cb3-358"><a href="#cb3-358" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-359"><a href="#cb3-359" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-360"><a href="#cb3-360" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
-<span id="cb3-361"><a href="#cb3-361" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-362"><a href="#cb3-362" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb3-363"><a href="#cb3-363" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-364"><a href="#cb3-364" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Running without resampling.** Plain sequential importance sampling degenerates within a few steps.</span>
-<span id="cb3-365"><a href="#cb3-365" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> @fig-particle-filter (b) shows the collapse (my simulation). Always monitor the effective sample</span>
-<span id="cb3-366"><a href="#cb3-366" aria-hidden="true" tabindex="-1"></a>  size.</span>
-<span id="cb3-367"><a href="#cb3-367" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-368"><a href="#cb3-368" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Resampling as a cure-all.** Resampling trades degeneracy for impoverishment: copies of the same few</span>
-<span id="cb3-369"><a href="#cb3-369" aria-hidden="true" tabindex="-1"></a>  particles. With a fixed parameter in the state and no process noise, the particles collapse to one point.</span>
-<span id="cb3-370"><a href="#cb3-370" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> A filter whose cloud has collapsed reports a narrow band that is false confidence (my caution).</span>
-<span id="cb3-371"><a href="#cb3-371" aria-hidden="true" tabindex="-1"></a>  Use one of Murphy's remedies, or a method designed for parameter estimation.</span>
-<span id="cb3-372"><a href="#cb3-372" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-373"><a href="#cb3-373" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Proposing blind when the data are sharp.** Sampling from the dynamics wastes particles when the observation</span>
-<span id="cb3-374"><a href="#cb3-374" aria-hidden="true" tabindex="-1"></a>  is more informative than the motion model. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> A precise poll after a long gap is the polling version</span>
-<span id="cb3-375"><a href="#cb3-375" aria-hidden="true" tabindex="-1"></a>  (my example). Use a proposal that looks at the data where one is available.</span>
-<span id="cb3-376"><a href="#cb3-376" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-377"><a href="#cb3-377" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting it to scale with dimension.** Murphy opens the MCMC chapter by noting that rejection and importance</span>
-<span id="cb3-378"><a href="#cb3-378" aria-hidden="true" tabindex="-1"></a>  sampling "do not work well in high dimensional spaces". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The particle filter inherits this: the</span>
-<span id="cb3-379"><a href="#cb3-379" aria-hidden="true" tabindex="-1"></a>  number of particles needed to cover a state grows steeply with the state's dimension (standard result, my</span>
-<span id="cb3-380"><a href="#cb3-380" aria-hidden="true" tabindex="-1"></a>  statement). Integrate out what you can (RBPF) and keep the sampled part small.</span>
-<span id="cb3-381"><a href="#cb3-381" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-382"><a href="#cb3-382" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating the likelihood estimate as exact.** A particle filter's estimate of the likelihood is itself random</span>
-<span id="cb3-383"><a href="#cb3-383" aria-hidden="true" tabindex="-1"></a>  (standard fact; my figure prints its spread across reruns). Comparing two models, or maximising over a</span>
-<span id="cb3-384"><a href="#cb3-384" aria-hidden="true" tabindex="-1"></a>  parameter, with noisy likelihoods can make the noise look like a difference. Use enough particles, common</span>
-<span id="cb3-385"><a href="#cb3-385" aria-hidden="true" tabindex="-1"></a>  random numbers, or methods built for the purpose (my caution).</span>
-<span id="cb3-386"><a href="#cb3-386" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-387"><a href="#cb3-387" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting the past trajectories.** The particles are whole trajectories, and resampling copies them, so after</span>
-<span id="cb3-388"><a href="#cb3-388" aria-hidden="true" tabindex="-1"></a>  many resampling steps almost all particles share the same early history (standard result; Murphy notes only</span>
-<span id="cb3-389"><a href="#cb3-389" aria-hidden="true" tabindex="-1"></a>  that sampling "in the space of entire trajectories has various implications"). The filtered belief about</span>
-<span id="cb3-390"><a href="#cb3-390" aria-hidden="true" tabindex="-1"></a>  today is fine; the implied picture of the distant past, the smoothing problem, rests on very few distinct</span>
-<span id="cb3-391"><a href="#cb3-391" aria-hidden="true" tabindex="-1"></a>  paths. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-392"><a href="#cb3-392" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-393"><a href="#cb3-393" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Summarising a bimodal belief by its mean.** In Murphy's helicopter example the posterior mean sat between</span>
-<span id="cb3-394"><a href="#cb3-394" aria-hidden="true" tabindex="-1"></a>  two modes, where the object was not. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Plot the particles, or report modes, when the belief may be</span>
-<span id="cb3-395"><a href="#cb3-395" aria-hidden="true" tabindex="-1"></a>  split (my advice).</span>
-<span id="cb3-396"><a href="#cb3-396" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-397"><a href="#cb3-397" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-398"><a href="#cb3-398" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-399"><a href="#cb3-399" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb3-400"><a href="#cb3-400" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-401"><a href="#cb3-401" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb3-402"><a href="#cb3-402" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*, §23.4 "Importance sampling":** the basic idea and</span>
-<span id="cb3-403"><a href="#cb3-403" aria-hidden="true" tabindex="-1"></a>  the importance weights (23.19–23.20), using all the samples unlike rejection sampling, the rare-event</span>
-<span id="cb3-404"><a href="#cb3-404" aria-hidden="true" tabindex="-1"></a>  motivation, the minimum-variance proposal (23.21–23.23) and adaptive importance sampling (Oh and Berger 1992);</span>
-<span id="cb3-405"><a href="#cb3-405" aria-hidden="true" tabindex="-1"></a>  unnormalised targets and the self-normalised, biased but consistent estimator (23.24–23.27); likelihood</span>
-<span id="cb3-406"><a href="#cb3-406" aria-hidden="true" tabindex="-1"></a>  weighting for directed graphical models (23.28–23.29); sampling importance resampling (Rubin 1998), Bayesian</span>
-<span id="cb3-407"><a href="#cb3-407" aria-hidden="true" tabindex="-1"></a>  inference with the prior as proposal (Smith and Gelfand 1992), and the large weight variance when prior and</span>
-<span id="cb3-408"><a href="#cb3-408" aria-hidden="true" tabindex="-1"></a>  posterior differ (23.30–23.35).</span>
-<span id="cb3-409"><a href="#cb3-409" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §23.5 "Particle filtering":** PF as Monte Carlo recursive Bayesian inference and its uses;</span>
-<span id="cb3-410"><a href="#cb3-410" aria-hidden="true" tabindex="-1"></a>  **§23.5.1** sequential importance sampling over trajectories, the weight recursion (23.36–23.46), convergence</span>
-<span id="cb3-411"><a href="#cb3-411" aria-hidden="true" tabindex="-1"></a>  (Crisan et al. 1999); **§23.5.2** the degeneracy problem and the effective sample size (23.47–23.48);</span>
-<span id="cb3-412"><a href="#cb3-412" aria-hidden="true" tabindex="-1"></a>  **§23.5.3** resampling at a threshold, "survival of the fittest" (Kanazawa et al. 1995), multinomial,</span>
-<span id="cb3-413"><a href="#cb3-413" aria-hidden="true" tabindex="-1"></a>  systematic, residual and stratified resampling, estimating before resampling, Algorithm 23.1, sample</span>
-<span id="cb3-414"><a href="#cb3-414" aria-hidden="true" tabindex="-1"></a>  impoverishment and the four remedies (Gordon 1993; Gilks and Berzuini 2001; Musso et al. 2001; Andrieu et al.</span>
-<span id="cb3-415"><a href="#cb3-415" aria-hidden="true" tabindex="-1"></a>  2005); **§23.5.4** the prior as proposal, "generate and test", condensation (Isard and Blake 1998), the optimal</span>
-<span id="cb3-416"><a href="#cb3-416" aria-hidden="true" tabindex="-1"></a>  proposal (23.54–23.55) and its two tractable cases, the unscented particle filter (van der Merwe et al. 2000),</span>
-<span id="cb3-417"><a href="#cb3-417" aria-hidden="true" tabindex="-1"></a>  no reversibility requirement; **§23.5.5–23.5.7** Monte Carlo localisation and perceptual aliasing, the</span>
-<span id="cb3-418"><a href="#cb3-418" aria-hidden="true" tabindex="-1"></a>  helicopter tracker (250 particles, threshold 150) and its failure, and forecasting with non-linear or</span>
-<span id="cb3-419"><a href="#cb3-419" aria-hidden="true" tabindex="-1"></a>  non-Gaussian models such as stochastic volatility.</span>
-<span id="cb3-420"><a href="#cb3-420" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §23.6 "Rao-Blackwellised particle filtering":** distributional or collapsed particles; RBPF for</span>
-<span id="cb3-421"><a href="#cb3-421" aria-hidden="true" tabindex="-1"></a>  switching LG-SSMs as a mixture of Kalman filters (23.56–23.57, Algorithm 23.2); the optimal proposal and</span>
-<span id="cb3-422"><a href="#cb3-422" aria-hidden="true" tabindex="-1"></a>  look-ahead RBPF (23.58–23.62; de Freitas et al. 2004); the manoeuvring-target comparison (Table 23.1);</span>
-<span id="cb3-423"><a href="#cb3-423" aria-hidden="true" tabindex="-1"></a>  FastSLAM (Murphy 2000; Thrun et al. 2004).</span>
-<span id="cb3-424"><a href="#cb3-424" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §24.1 and §24.2.4:** importance and rejection sampling do not work well in high dimensions; the</span>
-<span id="cb3-425"><a href="#cb3-425" aria-hidden="true" tabindex="-1"></a>  Rao–Blackwell theorem (24.20) and the caveat that integrating out must be fast to be worth it.</span>
-<span id="cb3-426"><a href="#cb3-426" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, Ch. 18** (via the <span class="co">[</span><span class="ot">Kalman filter entry</span><span class="co">](state-space-and-kalman-filter.qmd)</span>): the switching</span>
-<span id="cb3-427"><a href="#cb3-427" aria-hidden="true" tabindex="-1"></a>  growing-vs-shrinking economy example.</span>
-<span id="cb3-428"><a href="#cb3-428" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*My own additions, not Murphy's:* the polling and economy framings; the whole of @fig-particle-filter</span>
-<span id="cb3-429"><a href="#cb3-429" aria-hidden="true" tabindex="-1"></a>  (invented data, hand-coded bootstrap filter with systematic resampling, the Kalman comparison, the rerun</span>
-<span id="cb3-430"><a href="#cb3-430" aria-hidden="true" tabindex="-1"></a>  likelihood spread); the observation that the outlier resistance comes from the model rather than the</span>
-<span id="cb3-431"><a href="#cb3-431" aria-hidden="true" tabindex="-1"></a>  algorithm; the regime-switching economy as an RBPF use; and, as standard results Murphy does not state in</span>
-<span id="cb3-432"><a href="#cb3-432" aria-hidden="true" tabindex="-1"></a>  these sections, the curse of dimensionality for particle filters, Monte Carlo noise in likelihood estimates and</span>
-<span id="cb3-433"><a href="#cb3-433" aria-hidden="true" tabindex="-1"></a>  path degeneracy for smoothing.</span>
-<span id="cb3-434"><a href="#cb3-434" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-435"><a href="#cb3-435" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-436"><a href="#cb3-436" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
-<span id="cb3-437"><a href="#cb3-437" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-438"><a href="#cb3-438" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb3-439"><a href="#cb3-439" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-440"><a href="#cb3-440" aria-hidden="true" tabindex="-1"></a>**Importance sampling** (Murphy §23.4). To estimate $I = \mathbb{E}_p<span class="co">[</span><span class="ot">f</span><span class="co">]</span> = \int f(x)\,p(x)\,dx$, draw</span>
-<span id="cb3-441"><a href="#cb3-441" aria-hidden="true" tabindex="-1"></a>$x^s \sim q$ and set</span>
-<span id="cb3-442"><a href="#cb3-442" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-443"><a href="#cb3-443" aria-hidden="true" tabindex="-1"></a>\hat I = \frac1S \sum_{s=1}^S w^s f(x^s), \qquad w^s = \frac{p(x^s)}{q(x^s)} .</span>
-<span id="cb3-444"><a href="#cb3-444" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-445"><a href="#cb3-445" aria-hidden="true" tabindex="-1"></a>The variance is minimised by $q^\ast(x) \propto |f(x)|\,p(x)$. With unnormalised $\tilde p$ and $\tilde q$, set</span>
-<span id="cb3-446"><a href="#cb3-446" aria-hidden="true" tabindex="-1"></a>$\tilde w^s = \tilde p(x^s)/\tilde q(x^s)$ and</span>
-<span id="cb3-447"><a href="#cb3-447" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-448"><a href="#cb3-448" aria-hidden="true" tabindex="-1"></a>\hat I = \sum_{s=1}^S w^s f(x^s), \qquad w^s = \frac{\tilde w^s}{\sum_{s'} \tilde w^{s'}},</span>
-<span id="cb3-449"><a href="#cb3-449" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-450"><a href="#cb3-450" aria-hidden="true" tabindex="-1"></a>a ratio of two estimates: biased, but $\hat I \to I$ as $S \to \infty$. With the prior as proposal for a</span>
-<span id="cb3-451"><a href="#cb3-451" aria-hidden="true" tabindex="-1"></a>posterior, $w^s \propto p(\mathcal D \mid \theta^s)$.</span>
-<span id="cb3-452"><a href="#cb3-452" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-453"><a href="#cb3-453" aria-hidden="true" tabindex="-1"></a>**Sequential importance sampling.** With the Markov assumptions,</span>
-<span id="cb3-454"><a href="#cb3-454" aria-hidden="true" tabindex="-1"></a>$p(z_{1:t} \mid y_{1:t}) \propto p(y_t \mid z_t)\,p(z_t \mid z_{t-1})\,p(z_{1:t-1} \mid y_{1:t-1})$. A proposal</span>
-<span id="cb3-455"><a href="#cb3-455" aria-hidden="true" tabindex="-1"></a>that extends each trajectory, $q(z_t \mid z_{t-1}, y_t)$, gives the weight recursion</span>
-<span id="cb3-456"><a href="#cb3-456" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-457"><a href="#cb3-457" aria-hidden="true" tabindex="-1"></a>w_t^s \propto w_{t-1}^s\,\frac{p(y_t \mid z_t^s)\,p(z_t^s \mid z_{t-1}^s)}{q(z_t^s \mid z_{t-1}^s, y_t)},</span>
-<span id="cb3-458"><a href="#cb3-458" aria-hidden="true" tabindex="-1"></a>\qquad p(z_t \mid y_{1:t}) \approx \sum_{s=1}^S \hat w_t^s\,\delta_{z_t^s}(z_t).</span>
-<span id="cb3-459"><a href="#cb3-459" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-460"><a href="#cb3-460" aria-hidden="true" tabindex="-1"></a>**Bootstrap proposal** $q = p(z_t \mid z_{t-1})$: $w_t^s \propto w_{t-1}^s\,p(y_t \mid z_t^s)$. **Optimal</span>
-<span id="cb3-461"><a href="#cb3-461" aria-hidden="true" tabindex="-1"></a>proposal** $q = p(z_t \mid z_{t-1}^s, y_t)$: $w_t^s \propto w_{t-1}^s\,p(y_t \mid z_{t-1}^s)</span>
-<span id="cb3-462"><a href="#cb3-462" aria-hidden="true" tabindex="-1"></a>= w_{t-1}^s \int p(y_t \mid z_t')\,p(z_t' \mid z_{t-1}^s)\,dz_t'$, which does not depend on the draw.</span>
-<span id="cb3-463"><a href="#cb3-463" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-464"><a href="#cb3-464" aria-hidden="true" tabindex="-1"></a>**Effective sample size.** Estimated by</span>
-<span id="cb3-465"><a href="#cb3-465" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-466"><a href="#cb3-466" aria-hidden="true" tabindex="-1"></a>\hat S_{\text{eff}} = \frac{1}{\sum_{s=1}^S (w_t^s)^2}</span>
-<span id="cb3-467"><a href="#cb3-467" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-468"><a href="#cb3-468" aria-hidden="true" tabindex="-1"></a>with normalised weights: $S$ when all are $1/S$, and $1$ when one weight is $1$.</span>
-<span id="cb3-469"><a href="#cb3-469" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-470"><a href="#cb3-470" aria-hidden="true" tabindex="-1"></a>**Rao–Blackwell** (Murphy's Theorem 24.2.1, eq. 24.20). For dependent $z$ and $\theta$ and scalar $f$,</span>
-<span id="cb3-471"><a href="#cb3-471" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-472"><a href="#cb3-472" aria-hidden="true" tabindex="-1"></a>\operatorname{var}_{z,\theta}[f(z,\theta)] \;\ge\; \operatorname{var}_z\big[\mathbb{E}_\theta<span class="co">[</span><span class="ot">f(z,\theta) \mid z</span><span class="co">]</span>\big].</span>
-<span id="cb3-473"><a href="#cb3-473" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-474"><a href="#cb3-474" aria-hidden="true" tabindex="-1"></a>In RBPF for a switching LG-SSM, particle $s$ samples the regime $q_t = k$ and its weight is</span>
-<span id="cb3-475"><a href="#cb3-475" aria-hidden="true" tabindex="-1"></a>$w_t^s \propto w_{t-1}^s L_{tk}^s$, where $L_{tk}^s$ is the Kalman filter's predictive density of $y_t$ under</span>
-<span id="cb3-476"><a href="#cb3-476" aria-hidden="true" tabindex="-1"></a>regime $k$ and the particle's history.</span>
-<span id="cb3-477"><a href="#cb3-477" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-478"><a href="#cb3-478" aria-hidden="true" tabindex="-1"></a>**The likelihood estimate** (standard result, my statement; not in Murphy's section). With the bootstrap</span>
-<span id="cb3-479"><a href="#cb3-479" aria-hidden="true" tabindex="-1"></a>proposal and weights $\hat w_{t-1}^s$ normalised before step $t$,</span>
-<span id="cb3-480"><a href="#cb3-480" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-481"><a href="#cb3-481" aria-hidden="true" tabindex="-1"></a>\hat p(y_t \mid y_{1:t-1}) = \sum_{s=1}^S \hat w_{t-1}^s\,p(y_t \mid z_t^s), \qquad</span>
-<span id="cb3-482"><a href="#cb3-482" aria-hidden="true" tabindex="-1"></a>\hat p(y_{1:T}) = \prod_{t=1}^T \hat p(y_t \mid y_{1:t-1}),</span>
-<span id="cb3-483"><a href="#cb3-483" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-484"><a href="#cb3-484" aria-hidden="true" tabindex="-1"></a>which is an unbiased estimate of $p(y_{1:T})$; its logarithm is what the figure code accumulates in <span class="in">`loglik`</span>.</span>
-<span id="cb3-485"><a href="#cb3-485" aria-hidden="true" tabindex="-1"></a>The figure's Kalman filter uses $R = s^2 \nu/(\nu-2)$, the variance of a scaled Student-$t$ with $\nu &gt; 2$.</span>
-<span id="cb3-486"><a href="#cb3-486" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-487"><a href="#cb3-487" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-488"><a href="#cb3-488" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-489"><a href="#cb3-489" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb3-490"><a href="#cb3-490" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-491"><a href="#cb3-491" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">state-space models &amp; the Kalman filter</span><span class="co">](state-space-and-kalman-filter.qmd)</span> (the</span>
-<span id="cb3-492"><a href="#cb3-492" aria-hidden="true" tabindex="-1"></a>  predict–update cycle, the belief state, and the switching model RBPF is built for);</span>
-<span id="cb3-493"><a href="#cb3-493" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">simulation &amp; Monte Carlo</span><span class="co">](../01-foundations/simulation-and-monte-carlo.qmd)</span> (averaging random draws to</span>
-<span id="cb3-494"><a href="#cb3-494" aria-hidden="true" tabindex="-1"></a>  compute what no formula reaches); and <span class="co">[</span><span class="ot">Bayesian updating</span><span class="co">](../02-inference/bayesian-machinery.qmd)</span> (each</span>
-<span id="cb3-495"><a href="#cb3-495" aria-hidden="true" tabindex="-1"></a>  weighting step is Bayes' rule on a sample).</span>
-<span id="cb3-496"><a href="#cb3-496" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Discrete twin:** <span class="co">[</span><span class="ot">hidden Markov models</span><span class="co">](../ml-track/hidden-markov-models.qmd)</span>, whose exact forward</span>
-<span id="cb3-497"><a href="#cb3-497" aria-hidden="true" tabindex="-1"></a>  filter is what Monte Carlo localisation approximates when the grid of states is too large.</span>
-<span id="cb3-498"><a href="#cb3-498" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The other Monte Carlo route:** <span class="co">[</span><span class="ot">MCMC in depth</span><span class="co">](../02-inference/mcmc-in-depth.qmd)</span> (built for high</span>
-<span id="cb3-499"><a href="#cb3-499" aria-hidden="true" tabindex="-1"></a>  dimensions, and the source of the resample-move step); importance weights reappear in the leave-one-out</span>
-<span id="cb3-500"><a href="#cb3-500" aria-hidden="true" tabindex="-1"></a>  approximations of <span class="co">[</span><span class="ot">Bayesian model comparison</span><span class="co">](../02-inference/bayesian-model-comparison.qmd)</span>.</span>
-<span id="cb3-501"><a href="#cb3-501" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Applied in:** <span class="co">[</span><span class="ot">volatility models</span><span class="co">](volatility-arch-garch.qmd)</span> (stochastic volatility is Murphy's finance</span>
-<span id="cb3-502"><a href="#cb3-502" aria-hidden="true" tabindex="-1"></a>  example) and <span class="co">[</span><span class="ot">nonlinear time series</span><span class="co">](nonlinear-time-series.qmd)</span> (regime switching and nonlinear dynamics,</span>
-<span id="cb3-503"><a href="#cb3-503" aria-hidden="true" tabindex="-1"></a>  where a filter for the hidden regime is needed).</span>
-<span id="cb3-504"><a href="#cb3-504" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deterministic alternatives:** the extended and unscented Kalman filters in the</span>
-<span id="cb3-505"><a href="#cb3-505" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">Kalman entry</span><span class="co">](state-space-and-kalman-filter.qmd#common-pitfalls)</span> and assumed density filtering in</span>
-<span id="cb3-506"><a href="#cb3-506" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">belief propagation &amp; expectation propagation</span><span class="co">](../ml-track/belief-propagation-and-ep.qmd)</span>.</span>
+<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Top, simulated polls (grey dots) scattered around a hidden support line near 42 to 47 over 100 polls, with one poll off the scale at 65.2. A dashed Kalman filter line (RMSE 0.88) jumps toward outliers near the end, while the orange particle-filter line with its shaded band (RMSE 0.75) stays close to the hidden support. Bottom, on a log scale, the effective sample size of 1,000 particles collapses from about 500 to single digits without resampling, but stays between about 400 and 1,000 when resampling 17 times."</span></span>
+<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (a particle filter by hand with numpy)"</span></span>
+<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">11</span>)</span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a>T, q, s, nu <span class="op">=</span> <span class="dv">100</span>, <span class="fl">0.4</span> <span class="op">**</span> <span class="dv">2</span>, <span class="fl">1.5</span>, <span class="dv">3</span>        <span class="co"># periods; state noise variance; poll-error scale and t d.o.f.</span></span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>S <span class="op">=</span> <span class="dv">1000</span>                                    <span class="co"># particles</span></span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> <span class="dv">45</span> <span class="op">+</span> np.cumsum(rng.normal(<span class="dv">0</span>, math.sqrt(q), T))   <span class="co"># hidden support: a random walk</span></span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> z <span class="op">+</span> s <span class="op">*</span> rng.standard_t(nu, T)                     <span class="co"># polls with heavy-tailed errors</span></span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> t_logpdf(x, scale, nu):</span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Log density of a scaled Student-t, written out so no scipy is needed."""</span></span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> (math.lgamma((nu <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> <span class="dv">2</span>) <span class="op">-</span> math.lgamma(nu <span class="op">/</span> <span class="dv">2</span>)</span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>         <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> math.log(nu <span class="op">*</span> math.pi) <span class="op">-</span> math.log(scale))</span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> c <span class="op">-</span> (nu <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> np.log1p((x <span class="op">/</span> scale) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> nu)</span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> systematic(W, rng):</span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Systematic resampling: one uniform draw, S evenly spaced pointers into the cumulative weights."""</span></span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">len</span>(W)</span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a>    u <span class="op">=</span> (rng.random() <span class="op">+</span> np.arange(n)) <span class="op">/</span> n</span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.minimum(np.searchsorted(np.cumsum(W), u), n <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> particle_filter(y, S, rng, resample<span class="op">=</span><span class="va">True</span>):</span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Bootstrap filter: propose from the dynamics, weight by the likelihood, resample when ESS &lt; S/2."""</span></span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>    zp <span class="op">=</span> rng.normal(y[<span class="dv">0</span>], <span class="fl">5.0</span>, S)            <span class="co"># vague starting cloud around the first poll</span></span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>    logw <span class="op">=</span> np.full(S, <span class="op">-</span>math.log(S))</span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>    mean, lo, hi, ess <span class="op">=</span> (np.zeros(<span class="bu">len</span>(y)) <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">4</span>))</span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>    loglik, n_resample <span class="op">=</span> <span class="fl">0.0</span>, <span class="dv">0</span></span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(y)):</span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> t <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>            zp <span class="op">=</span> zp <span class="op">+</span> rng.normal(<span class="dv">0</span>, math.sqrt(q), S)          <span class="co"># move: the dynamics are the proposal</span></span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>        inc <span class="op">=</span> t_logpdf(y[t] <span class="op">-</span> zp, s, nu)                       <span class="co"># weight: likelihood of the new poll</span></span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>        a <span class="op">=</span> logw <span class="op">+</span> inc</span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> a.<span class="bu">max</span>()</span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>        loglik <span class="op">+=</span> m <span class="op">+</span> math.log(np.exp(a <span class="op">-</span> m).<span class="bu">sum</span>())            <span class="co"># running estimate of log p(y_1:t)</span></span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>        W <span class="op">=</span> np.exp(a <span class="op">-</span> m)</span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>        W <span class="op">/=</span> W.<span class="bu">sum</span>()                                           <span class="co"># normalise</span></span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>        ess[t] <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> np.<span class="bu">sum</span>(W <span class="op">**</span> <span class="dv">2</span>)</span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>        mean[t] <span class="op">=</span> np.<span class="bu">sum</span>(W <span class="op">*</span> zp)                               <span class="co"># estimate BEFORE resampling</span></span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>        order <span class="op">=</span> np.argsort(zp)</span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>        cw <span class="op">=</span> np.cumsum(W[order])</span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>        lo[t], hi[t] <span class="op">=</span> zp[order][np.minimum(np.searchsorted(cw, [<span class="fl">0.05</span>, <span class="fl">0.95</span>]), S <span class="op">-</span> <span class="dv">1</span>)]</span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> resample <span class="kw">and</span> ess[t] <span class="op">&lt;</span> S <span class="op">/</span> <span class="dv">2</span>:</span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>            zp <span class="op">=</span> zp[systematic(W, rng)]</span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>            logw <span class="op">=</span> np.full(S, <span class="op">-</span>math.log(S))</span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>            n_resample <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>            logw <span class="op">=</span> np.log(W)</span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> mean, lo, hi, ess, loglik, n_resample</span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>pf_mean, pf_lo, pf_hi, ess_rs, ll, n_rs <span class="op">=</span> particle_filter(y, S, rng, resample<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a>_, _, _, ess_sis, _, _ <span class="op">=</span> particle_filter(y, S, rng, resample<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a><span class="co"># Kalman filter with Gaussian errors of the same variance as the t errors</span></span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>R <span class="op">=</span> s <span class="op">**</span> <span class="dv">2</span> <span class="op">*</span> nu <span class="op">/</span> (nu <span class="op">-</span> <span class="dv">2</span>)</span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>mu, P, kf <span class="op">=</span> y[<span class="dv">0</span>], <span class="fl">25.0</span>, np.zeros(T)</span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(T):</span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> t <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>        P <span class="op">+=</span> q</span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> P <span class="op">/</span> (P <span class="op">+</span> R)</span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>    mu <span class="op">+=</span> k <span class="op">*</span> (y[t] <span class="op">-</span> mu)</span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>    P <span class="op">*=</span> <span class="dv">1</span> <span class="op">-</span> k</span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a>    kf[t] <span class="op">=</span> mu</span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>rmse <span class="op">=</span> <span class="kw">lambda</span> e: math.sqrt(np.mean(e <span class="op">**</span> <span class="dv">2</span>))</span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>worst <span class="op">=</span> <span class="bu">int</span>(np.argmax(np.<span class="bu">abs</span>(y <span class="op">-</span> z)))       <span class="co"># the most outlying poll</span></span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>jump_kf <span class="op">=</span> kf[worst] <span class="op">-</span> kf[worst <span class="op">-</span> <span class="dv">1</span>]</span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>jump_pf <span class="op">=</span> pf_mean[worst] <span class="op">-</span> pf_mean[worst <span class="op">-</span> <span class="dv">1</span>]</span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a><span class="co"># Monte Carlo noise in the likelihood estimate: rerun the filter 20 times at two particle counts</span></span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>ll_sd <span class="op">=</span> {}</span>
+<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n_p <span class="kw">in</span> (<span class="dv">100</span>, <span class="dv">1000</span>):</span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>    lls <span class="op">=</span> [particle_filter(y, n_p, rng)[<span class="dv">4</span>] <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">20</span>)]</span>
+<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a>    ll_sd[n_p] <span class="op">=</span> (np.mean(lls), np.std(lls, ddof<span class="op">=</span><span class="dv">1</span>))</span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a>t_ax <span class="op">=</span> np.arange(T)</span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="fl">8.8</span>, <span class="fl">6.4</span>), sharex<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>                         gridspec_kw<span class="op">=</span>{<span class="st">"height_ratios"</span>: [<span class="dv">3</span>, <span class="fl">1.6</span>]})</span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>ax.plot(t_ax, y, <span class="st">"o"</span>, ms<span class="op">=</span><span class="fl">3.5</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, label<span class="op">=</span><span class="st">"polls $y_t$ (Student-$t$ errors)"</span>)</span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>ax.plot(t_ax, z, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">1.4</span>, label<span class="op">=</span><span class="st">"hidden support $z_t$"</span>)</span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>ax.plot(t_ax, kf, <span class="st">"--"</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="fl">1.4</span>,</span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"Kalman filter (RMSE </span><span class="sc">{</span>rmse(kf <span class="op">-</span> z)<span class="sc">:.2f}</span><span class="ss">)"</span>)</span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a>ax.fill_between(t_ax, pf_lo, pf_hi, color<span class="op">=</span><span class="st">"#e8531d"</span>, alpha<span class="op">=</span><span class="fl">0.15</span>, lw<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>ax.plot(t_ax, pf_mean, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="dv">2</span>,</span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"particle filter, S = </span><span class="sc">{</span>S<span class="sc">}</span><span class="ss"> (RMSE </span><span class="sc">{</span>rmse(pf_mean <span class="op">-</span> z)<span class="sc">:.2f}</span><span class="ss">)"</span>)</span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a>top <span class="op">=</span> z.<span class="bu">max</span>() <span class="op">+</span> <span class="dv">8</span></span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(z.<span class="bu">min</span>() <span class="op">-</span> <span class="dv">8</span>, top)</span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> np.where(y <span class="op">&gt;</span> top)[<span class="dv">0</span>]:                         <span class="co"># mark polls beyond the axis instead of hiding them</span></span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>    ax.plot(i, top <span class="op">-</span> <span class="fl">0.4</span>, <span class="st">"^"</span>, ms<span class="op">=</span><span class="dv">6</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, clip_on<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>    ax.annotate(<span class="ss">f"poll at </span><span class="sc">{</span>y[i]<span class="sc">:.1f}</span><span class="ss">, off scale"</span>, (i, top <span class="op">-</span> <span class="fl">0.4</span>), xytext<span class="op">=</span>(<span class="op">-</span><span class="dv">8</span>, <span class="op">-</span><span class="dv">2</span>),</span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a>                textcoords<span class="op">=</span><span class="st">"offset points"</span>, ha<span class="op">=</span><span class="st">"right"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">8</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>)</span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"support (%)"</span>)</span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) tracking hidden support through outlier-prone polls"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower left"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
+<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>ax.semilogy(t_ax, ess_sis, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">1.6</span>, label<span class="op">=</span><span class="st">"no resampling"</span>)</span>
+<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a>ax.semilogy(t_ax, ess_rs, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">1.4</span>,</span>
+<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>            label<span class="op">=</span><span class="ss">f"resample when ESS &lt; </span><span class="sc">{</span>S <span class="op">//</span> <span class="dv">2</span><span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>n_rs<span class="sc">}</span><span class="ss"> times)"</span>)</span>
+<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>ax.axhline(S <span class="op">/</span> <span class="dv">2</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">1</span>, S <span class="op">*</span> <span class="fl">1.3</span>)</span>
+<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"effective sample size"</span>)</span>
+<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"poll number"</span>)</span>
+<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) degeneracy: effective sample size of 1,000 particles"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower left"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Root mean squared error against the hidden support: particle filter </span><span class="sc">{</span>rmse(pf_mean <span class="op">-</span> z)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
+<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"Kalman filter </span><span class="sc">{</span>rmse(kf <span class="op">-</span> z)<span class="sc">:.2f}</span><span class="ss">, raw polls </span><span class="sc">{</span>rmse(y <span class="op">-</span> z)<span class="sc">:.2f}</span><span class="ss"> points."</span>)</span>
+<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Coverage of the particle filter's 90% band: </span><span class="sc">{</span>np<span class="sc">.</span>mean((z <span class="op">&gt;=</span> pf_lo) <span class="op">&amp;</span> (z <span class="op">&lt;=</span> pf_hi))<span class="sc">:.0%}</span><span class="ss"> of periods."</span>)</span>
+<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Most outlying poll (period </span><span class="sc">{</span>worst<span class="sc">}</span><span class="ss">) misses by </span><span class="sc">{</span>y[worst] <span class="op">-</span> z[worst]<span class="sc">:+.1f}</span><span class="ss"> points; "</span></span>
+<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"it moves the Kalman estimate by </span><span class="sc">{</span>jump_kf<span class="sc">:+.2f}</span><span class="ss"> and the particle-filter estimate by </span><span class="sc">{</span>jump_pf<span class="sc">:+.2f}</span><span class="ss">."</span>)</span>
+<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Effective sample size without resampling at polls 5, 10, 20, 50: "</span></span>
+<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>      <span class="op">+</span> <span class="st">", "</span>.join(<span class="ss">f"</span><span class="sc">{</span>ess_sis[i]<span class="sc">:.0f}</span><span class="ss">"</span> <span class="cf">for</span> i <span class="kw">in</span> (<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">50</span>))</span>
+<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>      <span class="op">+</span> <span class="ss">f" (of </span><span class="sc">{</span>S<span class="sc">}</span><span class="ss">); with resampling its minimum is </span><span class="sc">{</span>ess_rs<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:.0f}</span><span class="ss">, after </span><span class="sc">{</span>n_rs<span class="sc">}</span><span class="ss"> resampling steps."</span>)</span>
+<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n_p, (m_ll, sd_ll) <span class="kw">in</span> ll_sd.items():</span>
+<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Log-likelihood estimate over 20 reruns with </span><span class="sc">{</span>n_p<span class="sc">}</span><span class="ss"> particles: mean </span><span class="sc">{</span>m_ll<span class="sc">:.2f}</span><span class="ss">, sd </span><span class="sc">{</span>sd_ll<span class="sc">:.2f}</span><span class="ss">."</span>)</span>
+<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a>Three things to read off it.</span>
+<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>**The heavy-tailed model shrugs off bad polls.** In panel (a) the Kalman filter is pulled towards each outlying</span>
+<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a>poll, because under its Gaussian model a large miss must mean the support has moved. The particle filter, using</span>
+<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a>a likelihood that expects the occasional wild poll, moves much less. The printed lines give the size of both</span>
+<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a>moves at the most outlying poll and the overall error of each filter. The advantage comes from the model, not</span>
+<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a>the algorithm (my reading): a particle filter given the Gaussian likelihood would chase the same outliers. What</span>
+<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a>the particle filter buys is the freedom to use the better model at all.</span>
+<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>**Without resampling, the crowd dies.** Panel (b) is Murphy's degeneracy problem made visible. With no</span>
+<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a>resampling, the effective sample size of 1,000 particles falls steadily; the printed values show how few</span>
+<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a>particles are effectively left after a few dozen polls. With resampling, the effective size drops after each</span>
+<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>surprising poll and is restored each time it crosses the threshold.</span>
+<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>**The answer is itself random.** A particle filter also estimates the likelihood of the data, the quantity you</span>
+<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a>would maximise to estimate $q$ or the poll-error scale (a standard use, not from Murphy's section). Rerunning</span>
+<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a>the filter on the same polls gives a different estimate each time. The last printed lines show the spread across</span>
+<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a>20 reruns: more particles shrink it, but it never disappears.</span>
+<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a><span class="fu">## Rao-Blackwellised particle filtering: sample only what you must {#sec-rbpf}</span></span>
+<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a>Sampling is expensive in high dimensions, so it pays to sample as little as possible. In some models the hidden</span>
+<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a>variables split into two kinds: some, $q_t$, that must be sampled, and others, $z_t$, that can be integrated out</span>
+<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a>exactly once $q_{1:t}$ is known. Then each particle carries a sampled value of $q_{1:t}$ and an exact</span>
+<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>distribution for $z_t$ given it. Murphy notes these hybrids are sometimes called "distributional particles or</span>
+<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>collapsed particles". The advantage is that sampling happens in a lower-dimensional space, which reduces the</span>
+<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a>variance of the estimate; the method is named **Rao-Blackwellised particle filtering** (RBPF) after the</span>
+<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a>Rao–Blackwell theorem. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> That theorem, as Murphy states it in the MCMC chapter, guarantees that</span>
+<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a>integrating a variable out analytically never raises the variance of a Monte Carlo estimate. He adds a practical</span>
+<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a>caveat: it is worth doing only if the integration is quick, or you will produce fewer samples per second than</span>
+<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a>the naive method. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a>The canonical case is the **switching linear dynamical system**, the regime-switching state-space model in the</span>
+<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Kalman filter entry</span><span class="co">](state-space-and-kalman-filter.qmd#building-a-forecast-from-parts-structural-time-series)</span>.</span>
+<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a>There, exact inference fails because the number of Gaussian components doubles each period. RBPF samples only</span>
+<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a>the discrete regime $q_t$ and runs a **Kalman filter inside each particle** for the continuous state; each</span>
+<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a>particle's weight is updated by the Kalman filter's predictive density for the new observation. Murphy notes</span>
+<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a>this is known as a "mixture of Kalman filters". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> When the number of regimes is small, the optimal</span>
+<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a>proposal can be computed by passing each particle through every regime's Kalman update; because the resulting</span>
+<span id="cb3-329"><a href="#cb3-329" aria-hidden="true" tabindex="-1"></a>weights do not depend on which regime is then drawn, the particles can be resampled using the newest</span>
+<span id="cb3-330"><a href="#cb3-330" aria-hidden="true" tabindex="-1"></a>observation before they are extended. This is **look-ahead RBPF** (de Freitas et al. 2004). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-331"><a href="#cb3-331" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-332"><a href="#cb3-332" aria-hidden="true" tabindex="-1"></a>Murphy's worked comparison is a manoeuvring target: an object moving in two dimensions with a three-state hidden</span>
+<span id="cb3-333"><a href="#cb3-333" aria-hidden="true" tabindex="-1"></a>regime that makes it turn one way or the other, tracked with 500 particles. Plain particle filtering, sampling</span>
+<span id="cb3-334"><a href="#cb3-334" aria-hidden="true" tabindex="-1"></a>from the prior, misclassifies the regime at a rate of 0.440 with a mean squared error of 21.051 and takes 6.086</span>
+<span id="cb3-335"><a href="#cb3-335" aria-hidden="true" tabindex="-1"></a>seconds; RBPF with the optimal proposal gives 0.340, 18.168 and 10.986 seconds (his Table 23.1). His summary is</span>
+<span id="cb3-336"><a href="#cb3-336" aria-hidden="true" tabindex="-1"></a>measured: RBPF has "slightly better performance, although it is also slightly slower". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The same</span>
+<span id="cb3-337"><a href="#cb3-337" aria-hidden="true" tabindex="-1"></a>idea scales up in robotics as **FastSLAM**: given the robot's path, the landmark locations are independent, so</span>
+<span id="cb3-338"><a href="#cb3-338" aria-hidden="true" tabindex="-1"></a>each particle samples a path and runs one small Kalman filter per landmark. Murphy first suggested the idea</span>
+<span id="cb3-339"><a href="#cb3-339" aria-hidden="true" tabindex="-1"></a>(Murphy 2000), and Thrun et al. (2004) made it practical and named it. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-340"><a href="#cb3-340" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-341"><a href="#cb3-341" aria-hidden="true" tabindex="-1"></a>In social-science terms (my example), Murphy's own econometric illustration of the switching model, a trend that</span>
+<span id="cb3-342"><a href="#cb3-342" aria-hidden="true" tabindex="-1"></a>is either growing or shrinking, is exactly the shape RBPF suits. Sample the hidden regime (expansion or</span>
+<span id="cb3-343"><a href="#cb3-343" aria-hidden="true" tabindex="-1"></a>contraction); let a Kalman filter handle the level and slope within each sampled history.</span>
+<span id="cb3-344"><a href="#cb3-344" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-345"><a href="#cb3-345" aria-hidden="true" tabindex="-1"></a><span class="fu">## Where Murphy shows it working, and failing {#sec-applications}</span></span>
+<span id="cb3-346"><a href="#cb3-346" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-347"><a href="#cb3-347" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Robot localisation.** A robot with a map but no idea where it is starts from a uniform belief and refines it</span>
+<span id="cb3-348"><a href="#cb3-348" aria-hidden="true" tabindex="-1"></a>  as its sonar reads walls. A particle filter here is a sparse approximation to an exact discrete filter whose</span>
+<span id="cb3-349"><a href="#cb3-349" aria-hidden="true" tabindex="-1"></a>  cost would be prohibitive, known as **Monte Carlo localisation**. Midway, the belief has two clusters, because</span>
+<span id="cb3-350"><a href="#cb3-350" aria-hidden="true" tabindex="-1"></a>  two places in the building look alike; Murphy calls this "perceptual aliasing". More movement resolves it.</span>
+<span id="cb3-351"><a href="#cb3-351" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-352"><a href="#cb3-352" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Visual tracking.** A particle filter with 250 particles tracks a remote-controlled helicopter by colour,</span>
+<span id="cb3-353"><a href="#cb3-353" aria-hidden="true" tabindex="-1"></a>  resampling to keep the effective sample size above 150. It copes with clutter of other colours, then becomes</span>
+<span id="cb3-354"><a href="#cb3-354" aria-hidden="true" tabindex="-1"></a>  confused by a grey building: the posterior turns bimodal, its mean sits between the two modes, and eventually</span>
+<span id="cb3-355"><a href="#cb3-355" aria-hidden="true" tabindex="-1"></a>  the mass shifts to the wrong one and the track is lost. Because the algorithm is random, rerunning it might</span>
+<span id="cb3-356"><a href="#cb3-356" aria-hidden="true" tabindex="-1"></a>  succeed, Murphy notes, "But in the real world, this is not an option." More particles, or periodic detection,</span>
+<span id="cb3-357"><a href="#cb3-357" aria-hidden="true" tabindex="-1"></a>  are his suggested repairs. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-358"><a href="#cb3-358" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Time-series forecasting.** Nonlinear or non-Gaussian state-space models, such as stochastic volatility.</span>
+<span id="cb3-359"><a href="#cb3-359" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-360"><a href="#cb3-360" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-361"><a href="#cb3-361" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
+<span id="cb3-362"><a href="#cb3-362" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-363"><a href="#cb3-363" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb3-364"><a href="#cb3-364" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-365"><a href="#cb3-365" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Running without resampling.** Plain sequential importance sampling degenerates within a few steps.</span>
+<span id="cb3-366"><a href="#cb3-366" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> @fig-particle-filter (b) shows the collapse (my simulation). Always monitor the effective sample</span>
+<span id="cb3-367"><a href="#cb3-367" aria-hidden="true" tabindex="-1"></a>  size.</span>
+<span id="cb3-368"><a href="#cb3-368" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-369"><a href="#cb3-369" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Resampling as a cure-all.** Resampling trades degeneracy for impoverishment: copies of the same few</span>
+<span id="cb3-370"><a href="#cb3-370" aria-hidden="true" tabindex="-1"></a>  particles. With a fixed parameter in the state and no process noise, the particles collapse to one point.</span>
+<span id="cb3-371"><a href="#cb3-371" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> A filter whose cloud has collapsed reports a narrow band that is false confidence (my caution).</span>
+<span id="cb3-372"><a href="#cb3-372" aria-hidden="true" tabindex="-1"></a>  Use one of Murphy's remedies, or a method designed for parameter estimation.</span>
+<span id="cb3-373"><a href="#cb3-373" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-374"><a href="#cb3-374" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Proposing blind when the data are sharp.** Sampling from the dynamics wastes particles when the observation</span>
+<span id="cb3-375"><a href="#cb3-375" aria-hidden="true" tabindex="-1"></a>  is more informative than the motion model. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> A precise poll after a long gap is the polling version</span>
+<span id="cb3-376"><a href="#cb3-376" aria-hidden="true" tabindex="-1"></a>  (my example). Use a proposal that looks at the data where one is available.</span>
+<span id="cb3-377"><a href="#cb3-377" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-378"><a href="#cb3-378" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting it to scale with dimension.** Murphy opens the MCMC chapter by noting that rejection and importance</span>
+<span id="cb3-379"><a href="#cb3-379" aria-hidden="true" tabindex="-1"></a>  sampling "do not work well in high dimensional spaces". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The particle filter inherits this: the</span>
+<span id="cb3-380"><a href="#cb3-380" aria-hidden="true" tabindex="-1"></a>  number of particles needed to cover a state grows steeply with the state's dimension (standard result, my</span>
+<span id="cb3-381"><a href="#cb3-381" aria-hidden="true" tabindex="-1"></a>  statement). Integrate out what you can (RBPF) and keep the sampled part small.</span>
+<span id="cb3-382"><a href="#cb3-382" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-383"><a href="#cb3-383" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating the likelihood estimate as exact.** A particle filter's estimate of the likelihood is itself random</span>
+<span id="cb3-384"><a href="#cb3-384" aria-hidden="true" tabindex="-1"></a>  (standard fact; my figure prints its spread across reruns). Comparing two models, or maximising over a</span>
+<span id="cb3-385"><a href="#cb3-385" aria-hidden="true" tabindex="-1"></a>  parameter, with noisy likelihoods can make the noise look like a difference. Use enough particles, common</span>
+<span id="cb3-386"><a href="#cb3-386" aria-hidden="true" tabindex="-1"></a>  random numbers, or methods built for the purpose (my caution).</span>
+<span id="cb3-387"><a href="#cb3-387" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-388"><a href="#cb3-388" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting the past trajectories.** The particles are whole trajectories, and resampling copies them, so after</span>
+<span id="cb3-389"><a href="#cb3-389" aria-hidden="true" tabindex="-1"></a>  many resampling steps almost all particles share the same early history (standard result; Murphy notes only</span>
+<span id="cb3-390"><a href="#cb3-390" aria-hidden="true" tabindex="-1"></a>  that sampling "in the space of entire trajectories has various implications"). The filtered belief about</span>
+<span id="cb3-391"><a href="#cb3-391" aria-hidden="true" tabindex="-1"></a>  today is fine; the implied picture of the distant past, the smoothing problem, rests on very few distinct</span>
+<span id="cb3-392"><a href="#cb3-392" aria-hidden="true" tabindex="-1"></a>  paths. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-393"><a href="#cb3-393" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-394"><a href="#cb3-394" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Summarising a bimodal belief by its mean.** In Murphy's helicopter example the posterior mean sat between</span>
+<span id="cb3-395"><a href="#cb3-395" aria-hidden="true" tabindex="-1"></a>  two modes, where the object was not. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Plot the particles, or report modes, when the belief may be</span>
+<span id="cb3-396"><a href="#cb3-396" aria-hidden="true" tabindex="-1"></a>  split (my advice).</span>
+<span id="cb3-397"><a href="#cb3-397" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-398"><a href="#cb3-398" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-399"><a href="#cb3-399" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-400"><a href="#cb3-400" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb3-401"><a href="#cb3-401" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-402"><a href="#cb3-402" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb3-403"><a href="#cb3-403" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*, §23.4 "Importance sampling":** the basic idea and</span>
+<span id="cb3-404"><a href="#cb3-404" aria-hidden="true" tabindex="-1"></a>  the importance weights (23.19–23.20), using all the samples unlike rejection sampling, the rare-event</span>
+<span id="cb3-405"><a href="#cb3-405" aria-hidden="true" tabindex="-1"></a>  motivation, the minimum-variance proposal (23.21–23.23) and adaptive importance sampling (Oh and Berger 1992);</span>
+<span id="cb3-406"><a href="#cb3-406" aria-hidden="true" tabindex="-1"></a>  unnormalised targets and the self-normalised, biased but consistent estimator (23.24–23.27); likelihood</span>
+<span id="cb3-407"><a href="#cb3-407" aria-hidden="true" tabindex="-1"></a>  weighting for directed graphical models (23.28–23.29); sampling importance resampling (Rubin 1998), Bayesian</span>
+<span id="cb3-408"><a href="#cb3-408" aria-hidden="true" tabindex="-1"></a>  inference with the prior as proposal (Smith and Gelfand 1992), and the large weight variance when prior and</span>
+<span id="cb3-409"><a href="#cb3-409" aria-hidden="true" tabindex="-1"></a>  posterior differ (23.30–23.35).</span>
+<span id="cb3-410"><a href="#cb3-410" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §23.5 "Particle filtering":** PF as Monte Carlo recursive Bayesian inference and its uses;</span>
+<span id="cb3-411"><a href="#cb3-411" aria-hidden="true" tabindex="-1"></a>  **§23.5.1** sequential importance sampling over trajectories, the weight recursion (23.36–23.46), convergence</span>
+<span id="cb3-412"><a href="#cb3-412" aria-hidden="true" tabindex="-1"></a>  (Crisan et al. 1999); **§23.5.2** the degeneracy problem and the effective sample size (23.47–23.48);</span>
+<span id="cb3-413"><a href="#cb3-413" aria-hidden="true" tabindex="-1"></a>  **§23.5.3** resampling at a threshold, "survival of the fittest" (Kanazawa et al. 1995), multinomial,</span>
+<span id="cb3-414"><a href="#cb3-414" aria-hidden="true" tabindex="-1"></a>  systematic, residual and stratified resampling, estimating before resampling, Algorithm 23.1, sample</span>
+<span id="cb3-415"><a href="#cb3-415" aria-hidden="true" tabindex="-1"></a>  impoverishment and the four remedies (Gordon 1993; Gilks and Berzuini 2001; Musso et al. 2001; Andrieu et al.</span>
+<span id="cb3-416"><a href="#cb3-416" aria-hidden="true" tabindex="-1"></a>  2005); **§23.5.4** the prior as proposal, "generate and test", condensation (Isard and Blake 1998), the optimal</span>
+<span id="cb3-417"><a href="#cb3-417" aria-hidden="true" tabindex="-1"></a>  proposal (23.54–23.55) and its two tractable cases, the unscented particle filter (van der Merwe et al. 2000),</span>
+<span id="cb3-418"><a href="#cb3-418" aria-hidden="true" tabindex="-1"></a>  no reversibility requirement; **§23.5.5–23.5.7** Monte Carlo localisation and perceptual aliasing, the</span>
+<span id="cb3-419"><a href="#cb3-419" aria-hidden="true" tabindex="-1"></a>  helicopter tracker (250 particles, threshold 150) and its failure, and forecasting with non-linear or</span>
+<span id="cb3-420"><a href="#cb3-420" aria-hidden="true" tabindex="-1"></a>  non-Gaussian models such as stochastic volatility.</span>
+<span id="cb3-421"><a href="#cb3-421" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §23.6 "Rao-Blackwellised particle filtering":** distributional or collapsed particles; RBPF for</span>
+<span id="cb3-422"><a href="#cb3-422" aria-hidden="true" tabindex="-1"></a>  switching LG-SSMs as a mixture of Kalman filters (23.56–23.57, Algorithm 23.2); the optimal proposal and</span>
+<span id="cb3-423"><a href="#cb3-423" aria-hidden="true" tabindex="-1"></a>  look-ahead RBPF (23.58–23.62; de Freitas et al. 2004); the manoeuvring-target comparison (Table 23.1);</span>
+<span id="cb3-424"><a href="#cb3-424" aria-hidden="true" tabindex="-1"></a>  FastSLAM (Murphy 2000; Thrun et al. 2004).</span>
+<span id="cb3-425"><a href="#cb3-425" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §24.1 and §24.2.4:** importance and rejection sampling do not work well in high dimensions; the</span>
+<span id="cb3-426"><a href="#cb3-426" aria-hidden="true" tabindex="-1"></a>  Rao–Blackwell theorem (24.20) and the caveat that integrating out must be fast to be worth it.</span>
+<span id="cb3-427"><a href="#cb3-427" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, Ch. 18** (via the <span class="co">[</span><span class="ot">Kalman filter entry</span><span class="co">](state-space-and-kalman-filter.qmd)</span>): the switching</span>
+<span id="cb3-428"><a href="#cb3-428" aria-hidden="true" tabindex="-1"></a>  growing-vs-shrinking economy example.</span>
+<span id="cb3-429"><a href="#cb3-429" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*My own additions, not Murphy's:* the polling and economy framings; the whole of @fig-particle-filter</span>
+<span id="cb3-430"><a href="#cb3-430" aria-hidden="true" tabindex="-1"></a>  (invented data, hand-coded bootstrap filter with systematic resampling, the Kalman comparison, the rerun</span>
+<span id="cb3-431"><a href="#cb3-431" aria-hidden="true" tabindex="-1"></a>  likelihood spread); the observation that the outlier resistance comes from the model rather than the</span>
+<span id="cb3-432"><a href="#cb3-432" aria-hidden="true" tabindex="-1"></a>  algorithm; the regime-switching economy as an RBPF use; and, as standard results Murphy does not state in</span>
+<span id="cb3-433"><a href="#cb3-433" aria-hidden="true" tabindex="-1"></a>  these sections, the curse of dimensionality for particle filters, Monte Carlo noise in likelihood estimates and</span>
+<span id="cb3-434"><a href="#cb3-434" aria-hidden="true" tabindex="-1"></a>  path degeneracy for smoothing.</span>
+<span id="cb3-435"><a href="#cb3-435" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-436"><a href="#cb3-436" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-437"><a href="#cb3-437" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
+<span id="cb3-438"><a href="#cb3-438" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-439"><a href="#cb3-439" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb3-440"><a href="#cb3-440" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-441"><a href="#cb3-441" aria-hidden="true" tabindex="-1"></a>**Importance sampling** (Murphy §23.4). To estimate $I = \mathbb{E}_p<span class="co">[</span><span class="ot">f</span><span class="co">]</span> = \int f(x)\,p(x)\,dx$, draw</span>
+<span id="cb3-442"><a href="#cb3-442" aria-hidden="true" tabindex="-1"></a>$x^s \sim q$ and set</span>
+<span id="cb3-443"><a href="#cb3-443" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-444"><a href="#cb3-444" aria-hidden="true" tabindex="-1"></a>\hat I = \frac1S \sum_{s=1}^S w^s f(x^s), \qquad w^s = \frac{p(x^s)}{q(x^s)} .</span>
+<span id="cb3-445"><a href="#cb3-445" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-446"><a href="#cb3-446" aria-hidden="true" tabindex="-1"></a>The variance is minimised by $q^\ast(x) \propto |f(x)|\,p(x)$. With unnormalised $\tilde p$ and $\tilde q$, set</span>
+<span id="cb3-447"><a href="#cb3-447" aria-hidden="true" tabindex="-1"></a>$\tilde w^s = \tilde p(x^s)/\tilde q(x^s)$ and</span>
+<span id="cb3-448"><a href="#cb3-448" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-449"><a href="#cb3-449" aria-hidden="true" tabindex="-1"></a>\hat I = \sum_{s=1}^S w^s f(x^s), \qquad w^s = \frac{\tilde w^s}{\sum_{s'} \tilde w^{s'}},</span>
+<span id="cb3-450"><a href="#cb3-450" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-451"><a href="#cb3-451" aria-hidden="true" tabindex="-1"></a>a ratio of two estimates: biased, but $\hat I \to I$ as $S \to \infty$. With the prior as proposal for a</span>
+<span id="cb3-452"><a href="#cb3-452" aria-hidden="true" tabindex="-1"></a>posterior, $w^s \propto p(\mathcal D \mid \theta^s)$.</span>
+<span id="cb3-453"><a href="#cb3-453" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-454"><a href="#cb3-454" aria-hidden="true" tabindex="-1"></a>**Sequential importance sampling.** With the Markov assumptions,</span>
+<span id="cb3-455"><a href="#cb3-455" aria-hidden="true" tabindex="-1"></a>$p(z_{1:t} \mid y_{1:t}) \propto p(y_t \mid z_t)\,p(z_t \mid z_{t-1})\,p(z_{1:t-1} \mid y_{1:t-1})$. A proposal</span>
+<span id="cb3-456"><a href="#cb3-456" aria-hidden="true" tabindex="-1"></a>that extends each trajectory, $q(z_t \mid z_{t-1}, y_t)$, gives the weight recursion</span>
+<span id="cb3-457"><a href="#cb3-457" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-458"><a href="#cb3-458" aria-hidden="true" tabindex="-1"></a>w_t^s \propto w_{t-1}^s\,\frac{p(y_t \mid z_t^s)\,p(z_t^s \mid z_{t-1}^s)}{q(z_t^s \mid z_{t-1}^s, y_t)},</span>
+<span id="cb3-459"><a href="#cb3-459" aria-hidden="true" tabindex="-1"></a>\qquad p(z_t \mid y_{1:t}) \approx \sum_{s=1}^S \hat w_t^s\,\delta_{z_t^s}(z_t).</span>
+<span id="cb3-460"><a href="#cb3-460" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-461"><a href="#cb3-461" aria-hidden="true" tabindex="-1"></a>**Bootstrap proposal** $q = p(z_t \mid z_{t-1})$: $w_t^s \propto w_{t-1}^s\,p(y_t \mid z_t^s)$. **Optimal</span>
+<span id="cb3-462"><a href="#cb3-462" aria-hidden="true" tabindex="-1"></a>proposal** $q = p(z_t \mid z_{t-1}^s, y_t)$: $w_t^s \propto w_{t-1}^s\,p(y_t \mid z_{t-1}^s)</span>
+<span id="cb3-463"><a href="#cb3-463" aria-hidden="true" tabindex="-1"></a>= w_{t-1}^s \int p(y_t \mid z_t')\,p(z_t' \mid z_{t-1}^s)\,dz_t'$, which does not depend on the draw.</span>
+<span id="cb3-464"><a href="#cb3-464" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-465"><a href="#cb3-465" aria-hidden="true" tabindex="-1"></a>**Effective sample size.** Estimated by</span>
+<span id="cb3-466"><a href="#cb3-466" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-467"><a href="#cb3-467" aria-hidden="true" tabindex="-1"></a>\hat S_{\text{eff}} = \frac{1}{\sum_{s=1}^S (w_t^s)^2}</span>
+<span id="cb3-468"><a href="#cb3-468" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-469"><a href="#cb3-469" aria-hidden="true" tabindex="-1"></a>with normalised weights: $S$ when all are $1/S$, and $1$ when one weight is $1$.</span>
+<span id="cb3-470"><a href="#cb3-470" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-471"><a href="#cb3-471" aria-hidden="true" tabindex="-1"></a>**Rao–Blackwell** (Murphy's Theorem 24.2.1, eq. 24.20). For dependent $z$ and $\theta$ and scalar $f$,</span>
+<span id="cb3-472"><a href="#cb3-472" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-473"><a href="#cb3-473" aria-hidden="true" tabindex="-1"></a>\operatorname{var}_{z,\theta}[f(z,\theta)] \;\ge\; \operatorname{var}_z\big[\mathbb{E}_\theta<span class="co">[</span><span class="ot">f(z,\theta) \mid z</span><span class="co">]</span>\big].</span>
+<span id="cb3-474"><a href="#cb3-474" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-475"><a href="#cb3-475" aria-hidden="true" tabindex="-1"></a>In RBPF for a switching LG-SSM, particle $s$ samples the regime $q_t = k$ and its weight is</span>
+<span id="cb3-476"><a href="#cb3-476" aria-hidden="true" tabindex="-1"></a>$w_t^s \propto w_{t-1}^s L_{tk}^s$, where $L_{tk}^s$ is the Kalman filter's predictive density of $y_t$ under</span>
+<span id="cb3-477"><a href="#cb3-477" aria-hidden="true" tabindex="-1"></a>regime $k$ and the particle's history.</span>
+<span id="cb3-478"><a href="#cb3-478" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-479"><a href="#cb3-479" aria-hidden="true" tabindex="-1"></a>**The likelihood estimate** (standard result, my statement; not in Murphy's section). With the bootstrap</span>
+<span id="cb3-480"><a href="#cb3-480" aria-hidden="true" tabindex="-1"></a>proposal and weights $\hat w_{t-1}^s$ normalised before step $t$,</span>
+<span id="cb3-481"><a href="#cb3-481" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-482"><a href="#cb3-482" aria-hidden="true" tabindex="-1"></a>\hat p(y_t \mid y_{1:t-1}) = \sum_{s=1}^S \hat w_{t-1}^s\,p(y_t \mid z_t^s), \qquad</span>
+<span id="cb3-483"><a href="#cb3-483" aria-hidden="true" tabindex="-1"></a>\hat p(y_{1:T}) = \prod_{t=1}^T \hat p(y_t \mid y_{1:t-1}),</span>
+<span id="cb3-484"><a href="#cb3-484" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-485"><a href="#cb3-485" aria-hidden="true" tabindex="-1"></a>which is an unbiased estimate of $p(y_{1:T})$; its logarithm is what the figure code accumulates in <span class="in">`loglik`</span>.</span>
+<span id="cb3-486"><a href="#cb3-486" aria-hidden="true" tabindex="-1"></a>The figure's Kalman filter uses $R = s^2 \nu/(\nu-2)$, the variance of a scaled Student-$t$ with $\nu &gt; 2$.</span>
+<span id="cb3-487"><a href="#cb3-487" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-488"><a href="#cb3-488" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-489"><a href="#cb3-489" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-490"><a href="#cb3-490" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb3-491"><a href="#cb3-491" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-492"><a href="#cb3-492" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">state-space models &amp; the Kalman filter</span><span class="co">](state-space-and-kalman-filter.qmd)</span> (the</span>
+<span id="cb3-493"><a href="#cb3-493" aria-hidden="true" tabindex="-1"></a>  predict–update cycle, the belief state, and the switching model RBPF is built for);</span>
+<span id="cb3-494"><a href="#cb3-494" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">simulation &amp; Monte Carlo</span><span class="co">](../01-foundations/simulation-and-monte-carlo.qmd)</span> (averaging random draws to</span>
+<span id="cb3-495"><a href="#cb3-495" aria-hidden="true" tabindex="-1"></a>  compute what no formula reaches); and <span class="co">[</span><span class="ot">Bayesian updating</span><span class="co">](../02-inference/bayesian-machinery.qmd)</span> (each</span>
+<span id="cb3-496"><a href="#cb3-496" aria-hidden="true" tabindex="-1"></a>  weighting step is Bayes' rule on a sample).</span>
+<span id="cb3-497"><a href="#cb3-497" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Discrete twin:** <span class="co">[</span><span class="ot">hidden Markov models</span><span class="co">](../ml-track/hidden-markov-models.qmd)</span>, whose exact forward</span>
+<span id="cb3-498"><a href="#cb3-498" aria-hidden="true" tabindex="-1"></a>  filter is what Monte Carlo localisation approximates when the grid of states is too large.</span>
+<span id="cb3-499"><a href="#cb3-499" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The other Monte Carlo route:** <span class="co">[</span><span class="ot">MCMC in depth</span><span class="co">](../02-inference/mcmc-in-depth.qmd)</span> (built for high</span>
+<span id="cb3-500"><a href="#cb3-500" aria-hidden="true" tabindex="-1"></a>  dimensions, and the source of the resample-move step); importance weights reappear in the leave-one-out</span>
+<span id="cb3-501"><a href="#cb3-501" aria-hidden="true" tabindex="-1"></a>  approximations of <span class="co">[</span><span class="ot">Bayesian model comparison</span><span class="co">](../02-inference/bayesian-model-comparison.qmd)</span>.</span>
+<span id="cb3-502"><a href="#cb3-502" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Applied in:** <span class="co">[</span><span class="ot">volatility models</span><span class="co">](volatility-arch-garch.qmd)</span> (stochastic volatility is Murphy's finance</span>
+<span id="cb3-503"><a href="#cb3-503" aria-hidden="true" tabindex="-1"></a>  example) and <span class="co">[</span><span class="ot">nonlinear time series</span><span class="co">](nonlinear-time-series.qmd)</span> (regime switching and nonlinear dynamics,</span>
+<span id="cb3-504"><a href="#cb3-504" aria-hidden="true" tabindex="-1"></a>  where a filter for the hidden regime is needed).</span>
+<span id="cb3-505"><a href="#cb3-505" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deterministic alternatives:** the extended and unscented Kalman filters in the</span>
+<span id="cb3-506"><a href="#cb3-506" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">Kalman entry</span><span class="co">](state-space-and-kalman-filter.qmd#common-pitfalls)</span> and assumed density filtering in</span>
+<span id="cb3-507"><a href="#cb3-507" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">belief propagation &amp; expectation propagation</span><span class="co">](../ml-track/belief-propagation-and-ep.qmd)</span>.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
