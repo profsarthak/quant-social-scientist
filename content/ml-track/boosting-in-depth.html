@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="Bagging averages many independent trees to kill variance. Boosting does the opposite: it grows them one at a time, each fixing what the ensemble still gets wrong, and boosted trees are among the strongest off-the-shelf predictors.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/ml-track/boosting-in-depth_files/figure-html/fig-boosting-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Two panels. Left: noisy points around a wavy dashed true curve, with the step-shaped boosted fit after 1, 10, 50 and 200 stumps, shaded light grey to black, each closer to the curve than the last. Right: training error (dashed) and test error (solid) against the number of trees up to 300, for learning rates 0.1 (black) and 0.5 (orange); the 0.5 test error falls fastest, bottoms out early and then drifts up to end just above the 0.1 curve, while both training errors keep falling. Boosting learns slowly from residuals, and a high learning rate overfits as trees pile up.">
 <meta property="og:image:height" content="750">
 <meta property="og:image:width" content="1745">
 </head>
@@ -588,10 +589,10 @@ window.Quarto = {
 <span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-boosting" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-boosting" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two panels. Left: noisy points around a wavy dashed true curve, with the step-shaped boosted fit after 1, 10, 50 and 200 stumps, shaded light grey to black, each closer to the curve than the last. Right: training error (dashed) and test error (solid) against the number of trees up to 300, for learning rates 0.1 (black) and 0.5 (orange); the 0.5 test error falls fastest, bottoms out early and then drifts up to end just above the 0.1 curve, while both training errors keep falling. Boosting learns slowly from residuals, and a high learning rate overfits as trees pile up.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-boosting-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="boosting-in-depth_files/figure-html/fig-boosting-output-1.png" width="873" height="375" class="figure-img">
+<img src="boosting-in-depth_files/figure-html/fig-boosting-output-1.png" alt="Two panels. Left: noisy points around a wavy dashed true curve, with the step-shaped boosted fit after 1, 10, 50 and 200 stumps, shaded light grey to black, each closer to the curve than the last. Right: training error (dashed) and test error (solid) against the number of trees up to 300, for learning rates 0.1 (black) and 0.5 (orange); the 0.5 test error falls fastest, bottoms out early and then drifts up to end just above the 0.1 curve, while both training errors keep falling. Boosting learns slowly from residuals, and a high learning rate overfits as trees pile up." width="873" height="375" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-boosting-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: My simulation: gradient boosting built by hand from decision stumps (depth-1 trees) on 200 noisy points from sin(2x) + 0.5x, with a fresh test set of 200. Left: the staged ensemble fit at λ = 0.1 after 1, 10, 50 and 200 stumps (light grey to black); each stump fits the current residuals, so the piecewise-constant ensemble ‘learns slowly,’ creeping toward the true curve (dashed). Right: test error (solid) and training error (dashed) against the number of trees B for two learning rates. With λ = 0.1 (black) test MSE keeps falling and flattens near 0.28; with the aggressive λ = 0.5 (orange) it bottoms out at about B = 41 (0.278) and then creeps up to 0.293 by B = 300. Boosting, unlike bagging, can overfit if B is too large. Small learning rate, many trees and cross-validated stopping is the recipe.
@@ -1446,184 +1447,185 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-boosting</span></span>
 <span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "My simulation: gradient boosting built by hand from decision stumps (depth-1 trees) on 200 noisy points from sin(2x) + 0.5x, with a fresh test set of 200. Left: the staged ensemble fit at λ = 0.1 after 1, 10, 50 and 200 stumps (light grey to black); each stump fits the current residuals, so the piecewise-constant ensemble 'learns slowly,' creeping toward the true curve (dashed). Right: test error (solid) and training error (dashed) against the number of trees B for two learning rates. With λ = 0.1 (black) test MSE keeps falling and flattens near 0.28; with the aggressive λ = 0.5 (orange) it bottoms out at about B = 41 (0.278) and then creeps up to 0.293 by B = 300. Boosting, unlike bagging, can overfit if B is too large. Small learning rate, many trees and cross-validated stopping is the recipe."</span></span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the code (gradient boosting with stumps, by hand)"</span></span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>f_true <span class="op">=</span> <span class="kw">lambda</span> x: np.sin(<span class="dv">2</span><span class="op">*</span>x) <span class="op">+</span> <span class="fl">0.5</span><span class="op">*</span>x</span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="dv">200</span></span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> rng.uniform(<span class="dv">0</span>, <span class="dv">6</span>, n)<span class="op">;</span> y <span class="op">=</span> f_true(x) <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.5</span>, n)</span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>xt <span class="op">=</span> rng.uniform(<span class="dv">0</span>, <span class="dv">6</span>, n)<span class="op">;</span> yt <span class="op">=</span> f_true(xt) <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.5</span>, n)</span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">6</span>, <span class="dv">300</span>)</span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit_stump(x, r):</span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>    o <span class="op">=</span> np.argsort(x)<span class="op">;</span> xs, rs <span class="op">=</span> x[o], r[o]</span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>    csum <span class="op">=</span> np.cumsum(rs)<span class="op">;</span> tot <span class="op">=</span> csum[<span class="op">-</span><span class="dv">1</span>]<span class="op">;</span> m <span class="op">=</span> <span class="bu">len</span>(rs)</span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> np.arange(<span class="dv">1</span>, m)</span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>    lsum, rsum <span class="op">=</span> csum[:<span class="op">-</span><span class="dv">1</span>], tot <span class="op">-</span> csum[:<span class="op">-</span><span class="dv">1</span>]</span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>    gain <span class="op">=</span> lsum<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> k <span class="op">+</span> rsum<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> (m <span class="op">-</span> k)         <span class="co"># RSS reduction</span></span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>    b <span class="op">=</span> np.argmax(gain)</span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (xs[b] <span class="op">+</span> xs[b<span class="op">+</span><span class="dv">1</span>]) <span class="op">/</span> <span class="dv">2</span>, lsum[b]<span class="op">/</span>k[b], rsum[b]<span class="op">/</span>(m<span class="op">-</span>k[b])</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pred(stump, x):</span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>    thr, cL, cR <span class="op">=</span> stump</span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.where(x <span class="op">&lt;=</span> thr, cL, cR)</span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a><span class="co"># Left panel: staged fits at lambda = 0.1</span></span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>lam <span class="op">=</span> <span class="fl">0.1</span><span class="op">;</span> B <span class="op">=</span> <span class="dv">200</span><span class="op">;</span> f <span class="op">=</span> np.zeros(n)<span class="op">;</span> snaps <span class="op">=</span> {<span class="dv">1</span>, <span class="dv">10</span>, <span class="dv">50</span>, <span class="dv">200</span>}<span class="op">;</span> curves <span class="op">=</span> {}</span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>fg <span class="op">=</span> np.zeros(<span class="bu">len</span>(grid))</span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, B<span class="op">+</span><span class="dv">1</span>):</span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> fit_stump(x, y <span class="op">-</span> f)<span class="op">;</span> f <span class="op">+=</span> lam <span class="op">*</span> pred(s, x)<span class="op">;</span> fg <span class="op">+=</span> lam <span class="op">*</span> pred(s, grid)</span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> b <span class="kw">in</span> snaps: curves[b] <span class="op">=</span> fg.copy()</span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>fig, (axL, axR) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">9.2</span>, <span class="fl">4.0</span>))</span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>axL.scatter(x, y, s<span class="op">=</span><span class="dv">8</span>, color<span class="op">=</span><span class="st">"#dcdccf"</span>)</span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>axL.plot(grid, f_true(grid), color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="fl">2.4</span>, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"true f(x)"</span>)</span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>stage_cols <span class="op">=</span> {<span class="dv">1</span>: <span class="st">"#b7b6a8"</span>, <span class="dv">10</span>: <span class="st">"#8a8a7e"</span>, <span class="dv">50</span>: <span class="st">"#5e5e54"</span>, <span class="dv">200</span>: <span class="st">"#161613"</span>}</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> b, c <span class="kw">in</span> <span class="bu">sorted</span>(curves.items()):</span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>    axL.plot(grid, c, lw<span class="op">=</span><span class="fl">1.4</span>, alpha<span class="op">=</span><span class="fl">0.9</span>, color<span class="op">=</span>stage_cols[b], label<span class="op">=</span><span class="ss">f"B = </span><span class="sc">{</span>b<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>axL.set_title(<span class="st">"Staged fit: learning slowly from residuals"</span>)<span class="op">;</span> axL.set_xlabel(<span class="st">"x"</span>)<span class="op">;</span> axL.set_ylabel(<span class="st">"y"</span>)</span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>axL.legend(fontsize<span class="op">=</span><span class="fl">7.5</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a><span class="co"># Right panel: train/test error vs B for two learning rates</span></span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> lam, col <span class="kw">in</span> [(<span class="fl">0.1</span>, <span class="st">"#161613"</span>), (<span class="fl">0.5</span>, <span class="st">"#e8531d"</span>)]:</span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>    f <span class="op">=</span> np.zeros(n)<span class="op">;</span> fte <span class="op">=</span> np.zeros(n)<span class="op">;</span> tr, te <span class="op">=</span> [], []</span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">300</span>):</span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>        s <span class="op">=</span> fit_stump(x, y <span class="op">-</span> f)<span class="op">;</span> f <span class="op">+=</span> lam<span class="op">*</span>pred(s, x)<span class="op">;</span> fte <span class="op">+=</span> lam<span class="op">*</span>pred(s, xt)</span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>        tr.append(np.mean((y<span class="op">-</span>f)<span class="op">**</span><span class="dv">2</span>))<span class="op">;</span> te.append(np.mean((yt<span class="op">-</span>fte)<span class="op">**</span><span class="dv">2</span>))</span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a>    axR.plot(tr, color<span class="op">=</span>col, lw<span class="op">=</span><span class="fl">1.5</span>, ls<span class="op">=</span><span class="st">"--"</span>, alpha<span class="op">=</span><span class="fl">0.7</span>)</span>
-<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>    axR.plot(te, color<span class="op">=</span>col, lw<span class="op">=</span><span class="fl">2.0</span>, label<span class="op">=</span><span class="ss">f"test, λ=</span><span class="sc">{</span>lam<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>axR.set_title(<span class="st">"Boosting can overfit (test error, solid)"</span>)<span class="op">;</span> axR.set_xlabel(<span class="st">"number of trees B"</span>)</span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>axR.set_ylabel(<span class="st">"MSE"</span>)<span class="op">;</span> axR.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)<span class="op">;</span> axR.set_ylim(<span class="dv">0</span>, <span class="fl">1.2</span>)</span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a><span class="fu">## The three knobs</span></span>
-<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>Gradient boosting is tuned by three hyperparameters <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>:</span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Number of trees $B$.** *Unlike bagging, boosting can **overfit** if $B$ is too large* (though this tends</span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>  to happen slowly, if at all), so $B$ must be chosen, typically by cross-validation <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>.</span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Learning rate / shrinkage $\lambda$.** A small positive number: ISL gives typical values of 0.01 or</span>
-<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>  0.001, and Jacobucci et al. a range of 0.001–0.1 <span class="co">[</span><span class="ot">@islr; @jacobucci_ml</span><span class="co">]</span>. Smaller $\lambda$ needs a</span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>  **larger $B$** <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>, and shrinkage tends to give better test-set performance <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
-<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Interaction depth $d$.** The number of splits per tree; **$d=1$ (stumps)** gives an **additive model**</span>
-<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>  (each term one variable), and larger $d$ allows higher-order **interactions**, since $d$ splits can involve</span>
-<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>  at most $d$ variables <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>.</span>
-<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>The recurring recipe: **small $\lambda$, many trees, modest depth, CV-chosen $B$.**</span>
-<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a><span class="fu">## XGBoost: the widely used implementation</span></span>
-<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>**XGBoost** (Extreme Gradient Boosting), by Chen and Guestrin, is in Bruce &amp; Bruce's words the most widely</span>
-<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>used public domain software for boosting, a computationally efficient implementation of stochastic gradient</span>
-<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>boosting <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span>; Jacobucci et al. note it has shown superior performance to gradient boosting in</span>
-<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>several applications (Chen &amp; Guestrin, 2016) <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>:</span>
-<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Regularisation.** Its objective adds a penalty on tree complexity (parameters <span class="in">`alpha`</span> and <span class="in">`lambda`</span>,</span>
-<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>  lasso- and ridge-style), curbing overfitting <span class="co">[</span><span class="ot">@bruce_practical; @jacobucci_ml</span><span class="co">]</span>.</span>
-<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Approximations to the loss.** It approximates the loss function and the optimal tree structure to cut</span>
-<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>  computation <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>; the second-order (gradient and Hessian) form of that approximation is</span>
-<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>  sketched, as my gloss, in the appendix.</span>
-<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Stochastic features.** **Row and column subsampling** (<span class="in">`subsample`</span>, <span class="in">`colsample_bytree`</span>, without</span>
-<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>  replacement) makes boosting act like a random forest and helps avoid overfitting <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span>.</span>
-<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Early stopping.** Halt once performance on a separate **validation** set starts to decrease</span>
-<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
-<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>Untuned, it overfits: on Bruce &amp; Bruce's loan data, default <span class="in">`xgboost`</span> reaches a 14.6% training error but a</span>
-<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>36.2% test error, while the penalised version does not show that gap <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span>.</span>
-<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reading a boosted model</span></span>
-<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>Because the ensemble is hundreds of trees, you can't draw it, so you interpret it indirectly [@islr;</span>
-<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>@jacobucci_ml]:</span>
-<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Variable importance.** The total reduction in **RSS (or Gini)** from splits on each predictor, averaged</span>
-<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>  over all $B$ trees <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>; Jacobucci et al. advise checking which procedure your boosting software uses</span>
-<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>.</span>
-<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Partial-dependence plots.** The marginal effect of one or two predictors after integrating out the rest</span>
-<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@islr; @jacobucci_ml</span><span class="co">]</span> (see <span class="co">[</span><span class="ot">interpretability &amp; ML</span><span class="co">](../04-predictive/interpretability-and-ml.qmd)</span>).</span>
-<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Letting $B$ run unbounded.** Boosting can overfit with too many trees; cross-validate $B$ or use early</span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>  stopping (bagging and random forests do not have this problem). <span class="co">[</span><span class="ot">@islr; @murphy_ml</span><span class="co">]</span></span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Too large a learning rate.** A smaller <span class="in">`eta`</span> makes the algorithm less likely to overfit; prefer small</span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a>  $\lambda$ with more trees. <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span></span>
-<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deep trees by default.** In boosting, smaller trees are typically sufficient, and shallow trees avoid</span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a>  spurious complex interactions that can arise from noisy data; start with stumps or shallow trees.</span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@islr; @bruce_practical</span><span class="co">]</span></span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**AdaBoost on noisy data.** Exponential loss chases outliers and mislabelled cases; boosting with</span>
-<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>  log-loss or a robust loss such as Huber is safer. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting a single importance number.** The marginal approach to variable importance has been found to</span>
-<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>  favour correlated predictors (Strobl et al., 2008); corroborate with partial-dependence plots.</span>
-<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
-<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**James, Witten, Hastie &amp; Tibshirani, *ISL*** (1st printing, §8.2.1 and §8.2.3, lab §8.3.4): boosting as</span>
-<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>  **sequential** slow learning on residuals vs bagging's independent bootstrap trees; Algorithm 8.2; the</span>
-<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>  three knobs ($B$, $\lambda$ typically 0.01 or 0.001, $d$/stumps and additive models) and that **boosting</span>
-<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>  can overfit** in $B$; **variable importance** (RSS/Gini averaged over $B$ trees) and partial-dependence</span>
-<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>  plots.</span>
-<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*** (§16.4): Breiman's "best off-the-shelf</span>
-<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>  classifier" and the Caruana and Niculescu-Mizil comparison; AdaBoost's origin, **exponential loss**,</span>
-<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>  outlier sensitivity and the log-loss/Huber alternatives; **gradient boosting** as functional gradient</span>
-<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>  descent, residuals as the squared-loss gradient; shrinkage and **early stopping**; shallow high-bias trees.</span>
-<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bruce &amp; Bruce, *Practical Statistics for Data Scientists*** (Ch 6, "Boosting"): tree ensembles as top</span>
-<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>  off-the-shelf predictors; AdaBoost reweighting and model weights; **XGBoost** (Chen and Guestrin),</span>
-<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>  <span class="in">`alpha`</span>/<span class="in">`lambda`</span> regularisation, <span class="in">`subsample`</span>/<span class="in">`colsample_bytree`</span>, <span class="in">`eta`</span>, shallow trees, and the loan-data</span>
-<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>  overfitting example.</span>
-<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Jacobucci, Grimm &amp; Zhang** (Ch 6, §6.4–6.5): the boosting algorithm (Alg. 2) corroborating ISL, the</span>
-<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>  0.001–0.1 shrinkage range, XGBoost's regularised objective and loss approximations, importance caveats</span>
-<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>  and partial-dependence plots.</span>
-<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the figure (simulated data, my stump code); the summary recipe line; the XGBoost</span>
-<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>  second-order objective in the appendix, which the cached sources state only in general form.</span>
-<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>**Functional gradient descent.** To minimise $\sum_i L(y_i, F(x_i))$ over functions $F$, take a step in the</span>
-<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>steepest-descent direction in *function space*: the negative gradient at observation $i$ is</span>
-<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>$g_i = -\big<span class="co">[</span><span class="ot">\partial L(y_i,F(x_i))/\partial F(x_i)\big</span><span class="co">]</span>$. Boosting fits a tree $\hat f^b$ to the $g_i$ and</span>
-<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>updates $F \leftarrow F + \lambda \hat f^b$. For squared loss $L=\tfrac12(y-F)^2$, $g_i = y_i - F(x_i)$, the</span>
-<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>**residual**, recovering the residual-fitting algorithm in the figure <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
-<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>**AdaBoost = forward stagewise on exponential loss.** Minimising $\sum_i \exp(-y_i F(x_i))$ ($y_i\in<span class="sc">\{</span>-1,1<span class="sc">\}</span>$)</span>
-<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>one term at a time gives the learner weight $\beta_m = \tfrac12\log\frac{1-\text{err}_m}{\text{err}_m}$ and</span>
-<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>the reweighting $w_i \leftarrow w_i\exp(2\beta_m\mathbf 1<span class="sc">\{</span>y_i\ne G_m(x_i)<span class="sc">\}</span>)$; writing</span>
-<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>$\alpha_m = 2\beta_m = \log\frac{1-\text{err}_m}{\text{err}_m}$ gives AdaBoost.M1 exactly. This is the</span>
-<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>statistical interpretation of boosting that Murphy presents <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
-<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>**XGBoost's second-order objective (my gloss).** Jacobucci et al. give the objective as</span>
-<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>$\sum_i l(y_i, \hat y_i^{(t-1)} + f_t(x_i)) + \Omega(f_t)$ <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. At stage $t$ XGBoost approximates</span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>the loss by a 2nd-order Taylor expansion, $\sum_i <span class="co">[</span><span class="ot">g_i f_t(x_i) + \tfrac12 h_i f_t(x_i)^2</span><span class="co">]</span> + \Omega(f_t)$,</span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>with gradient $g_i$, Hessian $h_i$, and complexity penalty $\Omega(f)=\gamma T + \tfrac12\lambda<span class="sc">\|</span>w<span class="sc">\|</span>^2$</span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>(number of leaves $T$, leaf weights $w$; this $\lambda$ is the ridge penalty, not the shrinkage rate). The</span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>closed-form optimal leaf weight $w_j^* = -\frac{\sum_{i\in j} g_i}{\sum_{i\in j} h_i+\lambda}$ is what makes</span>
-<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>it fast and regularised.</span>
-<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">trees, forests &amp; boosting</span><span class="co">](../04-predictive/trees-and-forests.qmd)</span> (the intro this</span>
-<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>  deepens), <span class="co">[</span><span class="ot">the bias–variance trade-off</span><span class="co">](../04-predictive/bias-variance-tradeoff.qmd)</span> (boosting attacks</span>
-<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>  bias), and <span class="co">[</span><span class="ot">cross-validation</span><span class="co">](../04-predictive/cross-validation.qmd)</span> (tuning $B$, $\lambda$, $d$).</span>
-<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Relates to:** <span class="co">[</span><span class="ot">regularization</span><span class="co">](../04-predictive/regularization.qmd)</span> (shrinkage $\lambda$ and XGBoost's</span>
-<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>  penalty) and <span class="co">[</span><span class="ot">interpretability &amp; ML</span><span class="co">](../04-predictive/interpretability-and-ml.qmd)</span> (importance, PDPs, SHAP).</span>
-<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Contrasts with:** <span class="co">[</span><span class="ot">Gaussian processes</span><span class="co">](gaussian-processes.qmd)</span> and</span>
-<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">neural networks</span><span class="co">](deep-learning-neural-networks.qmd)</span>, the other top predictors, with different inductive</span>
-<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>  biases.</span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Two panels. Left: noisy points around a wavy dashed true curve, with the step-shaped boosted fit after 1, 10, 50 and 200 stumps, shaded light grey to black, each closer to the curve than the last. Right: training error (dashed) and test error (solid) against the number of trees up to 300, for learning rates 0.1 (black) and 0.5 (orange); the 0.5 test error falls fastest, bottoms out early and then drifts up to end just above the 0.1 curve, while both training errors keep falling. Boosting learns slowly from residuals, and a high learning rate overfits as trees pile up."</span></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the code (gradient boosting with stumps, by hand)"</span></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>f_true <span class="op">=</span> <span class="kw">lambda</span> x: np.sin(<span class="dv">2</span><span class="op">*</span>x) <span class="op">+</span> <span class="fl">0.5</span><span class="op">*</span>x</span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="dv">200</span></span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> rng.uniform(<span class="dv">0</span>, <span class="dv">6</span>, n)<span class="op">;</span> y <span class="op">=</span> f_true(x) <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.5</span>, n)</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>xt <span class="op">=</span> rng.uniform(<span class="dv">0</span>, <span class="dv">6</span>, n)<span class="op">;</span> yt <span class="op">=</span> f_true(xt) <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.5</span>, n)</span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">6</span>, <span class="dv">300</span>)</span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit_stump(x, r):</span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>    o <span class="op">=</span> np.argsort(x)<span class="op">;</span> xs, rs <span class="op">=</span> x[o], r[o]</span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>    csum <span class="op">=</span> np.cumsum(rs)<span class="op">;</span> tot <span class="op">=</span> csum[<span class="op">-</span><span class="dv">1</span>]<span class="op">;</span> m <span class="op">=</span> <span class="bu">len</span>(rs)</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> np.arange(<span class="dv">1</span>, m)</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>    lsum, rsum <span class="op">=</span> csum[:<span class="op">-</span><span class="dv">1</span>], tot <span class="op">-</span> csum[:<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>    gain <span class="op">=</span> lsum<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> k <span class="op">+</span> rsum<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> (m <span class="op">-</span> k)         <span class="co"># RSS reduction</span></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>    b <span class="op">=</span> np.argmax(gain)</span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (xs[b] <span class="op">+</span> xs[b<span class="op">+</span><span class="dv">1</span>]) <span class="op">/</span> <span class="dv">2</span>, lsum[b]<span class="op">/</span>k[b], rsum[b]<span class="op">/</span>(m<span class="op">-</span>k[b])</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pred(stump, x):</span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>    thr, cL, cR <span class="op">=</span> stump</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.where(x <span class="op">&lt;=</span> thr, cL, cR)</span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a><span class="co"># Left panel: staged fits at lambda = 0.1</span></span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>lam <span class="op">=</span> <span class="fl">0.1</span><span class="op">;</span> B <span class="op">=</span> <span class="dv">200</span><span class="op">;</span> f <span class="op">=</span> np.zeros(n)<span class="op">;</span> snaps <span class="op">=</span> {<span class="dv">1</span>, <span class="dv">10</span>, <span class="dv">50</span>, <span class="dv">200</span>}<span class="op">;</span> curves <span class="op">=</span> {}</span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>fg <span class="op">=</span> np.zeros(<span class="bu">len</span>(grid))</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, B<span class="op">+</span><span class="dv">1</span>):</span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> fit_stump(x, y <span class="op">-</span> f)<span class="op">;</span> f <span class="op">+=</span> lam <span class="op">*</span> pred(s, x)<span class="op">;</span> fg <span class="op">+=</span> lam <span class="op">*</span> pred(s, grid)</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> b <span class="kw">in</span> snaps: curves[b] <span class="op">=</span> fg.copy()</span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>fig, (axL, axR) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">9.2</span>, <span class="fl">4.0</span>))</span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>axL.scatter(x, y, s<span class="op">=</span><span class="dv">8</span>, color<span class="op">=</span><span class="st">"#dcdccf"</span>)</span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>axL.plot(grid, f_true(grid), color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="fl">2.4</span>, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"true f(x)"</span>)</span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>stage_cols <span class="op">=</span> {<span class="dv">1</span>: <span class="st">"#b7b6a8"</span>, <span class="dv">10</span>: <span class="st">"#8a8a7e"</span>, <span class="dv">50</span>: <span class="st">"#5e5e54"</span>, <span class="dv">200</span>: <span class="st">"#161613"</span>}</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> b, c <span class="kw">in</span> <span class="bu">sorted</span>(curves.items()):</span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>    axL.plot(grid, c, lw<span class="op">=</span><span class="fl">1.4</span>, alpha<span class="op">=</span><span class="fl">0.9</span>, color<span class="op">=</span>stage_cols[b], label<span class="op">=</span><span class="ss">f"B = </span><span class="sc">{</span>b<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>axL.set_title(<span class="st">"Staged fit: learning slowly from residuals"</span>)<span class="op">;</span> axL.set_xlabel(<span class="st">"x"</span>)<span class="op">;</span> axL.set_ylabel(<span class="st">"y"</span>)</span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>axL.legend(fontsize<span class="op">=</span><span class="fl">7.5</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a><span class="co"># Right panel: train/test error vs B for two learning rates</span></span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> lam, col <span class="kw">in</span> [(<span class="fl">0.1</span>, <span class="st">"#161613"</span>), (<span class="fl">0.5</span>, <span class="st">"#e8531d"</span>)]:</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>    f <span class="op">=</span> np.zeros(n)<span class="op">;</span> fte <span class="op">=</span> np.zeros(n)<span class="op">;</span> tr, te <span class="op">=</span> [], []</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">300</span>):</span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>        s <span class="op">=</span> fit_stump(x, y <span class="op">-</span> f)<span class="op">;</span> f <span class="op">+=</span> lam<span class="op">*</span>pred(s, x)<span class="op">;</span> fte <span class="op">+=</span> lam<span class="op">*</span>pred(s, xt)</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a>        tr.append(np.mean((y<span class="op">-</span>f)<span class="op">**</span><span class="dv">2</span>))<span class="op">;</span> te.append(np.mean((yt<span class="op">-</span>fte)<span class="op">**</span><span class="dv">2</span>))</span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>    axR.plot(tr, color<span class="op">=</span>col, lw<span class="op">=</span><span class="fl">1.5</span>, ls<span class="op">=</span><span class="st">"--"</span>, alpha<span class="op">=</span><span class="fl">0.7</span>)</span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>    axR.plot(te, color<span class="op">=</span>col, lw<span class="op">=</span><span class="fl">2.0</span>, label<span class="op">=</span><span class="ss">f"test, λ=</span><span class="sc">{</span>lam<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>axR.set_title(<span class="st">"Boosting can overfit (test error, solid)"</span>)<span class="op">;</span> axR.set_xlabel(<span class="st">"number of trees B"</span>)</span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>axR.set_ylabel(<span class="st">"MSE"</span>)<span class="op">;</span> axR.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)<span class="op">;</span> axR.set_ylim(<span class="dv">0</span>, <span class="fl">1.2</span>)</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="fu">## The three knobs</span></span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>Gradient boosting is tuned by three hyperparameters <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>:</span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Number of trees $B$.** *Unlike bagging, boosting can **overfit** if $B$ is too large* (though this tends</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>  to happen slowly, if at all), so $B$ must be chosen, typically by cross-validation <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>.</span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Learning rate / shrinkage $\lambda$.** A small positive number: ISL gives typical values of 0.01 or</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>  0.001, and Jacobucci et al. a range of 0.001–0.1 <span class="co">[</span><span class="ot">@islr; @jacobucci_ml</span><span class="co">]</span>. Smaller $\lambda$ needs a</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>  **larger $B$** <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>, and shrinkage tends to give better test-set performance <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Interaction depth $d$.** The number of splits per tree; **$d=1$ (stumps)** gives an **additive model**</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>  (each term one variable), and larger $d$ allows higher-order **interactions**, since $d$ splits can involve</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>  at most $d$ variables <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>.</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>The recurring recipe: **small $\lambda$, many trees, modest depth, CV-chosen $B$.**</span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="fu">## XGBoost: the widely used implementation</span></span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>**XGBoost** (Extreme Gradient Boosting), by Chen and Guestrin, is in Bruce &amp; Bruce's words the most widely</span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>used public domain software for boosting, a computationally efficient implementation of stochastic gradient</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>boosting <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span>; Jacobucci et al. note it has shown superior performance to gradient boosting in</span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>several applications (Chen &amp; Guestrin, 2016) <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>:</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Regularisation.** Its objective adds a penalty on tree complexity (parameters <span class="in">`alpha`</span> and <span class="in">`lambda`</span>,</span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>  lasso- and ridge-style), curbing overfitting <span class="co">[</span><span class="ot">@bruce_practical; @jacobucci_ml</span><span class="co">]</span>.</span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Approximations to the loss.** It approximates the loss function and the optimal tree structure to cut</span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>  computation <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>; the second-order (gradient and Hessian) form of that approximation is</span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>  sketched, as my gloss, in the appendix.</span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Stochastic features.** **Row and column subsampling** (<span class="in">`subsample`</span>, <span class="in">`colsample_bytree`</span>, without</span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>  replacement) makes boosting act like a random forest and helps avoid overfitting <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span>.</span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Early stopping.** Halt once performance on a separate **validation** set starts to decrease</span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>Untuned, it overfits: on Bruce &amp; Bruce's loan data, default <span class="in">`xgboost`</span> reaches a 14.6% training error but a</span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>36.2% test error, while the penalised version does not show that gap <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span>.</span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reading a boosted model</span></span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>Because the ensemble is hundreds of trees, you can't draw it, so you interpret it indirectly [@islr;</span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>@jacobucci_ml]:</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Variable importance.** The total reduction in **RSS (or Gini)** from splits on each predictor, averaged</span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>  over all $B$ trees <span class="co">[</span><span class="ot">@islr</span><span class="co">]</span>; Jacobucci et al. advise checking which procedure your boosting software uses</span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>.</span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Partial-dependence plots.** The marginal effect of one or two predictors after integrating out the rest</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@islr; @jacobucci_ml</span><span class="co">]</span> (see <span class="co">[</span><span class="ot">interpretability &amp; ML</span><span class="co">](../04-predictive/interpretability-and-ml.qmd)</span>).</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Letting $B$ run unbounded.** Boosting can overfit with too many trees; cross-validate $B$ or use early</span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>  stopping (bagging and random forests do not have this problem). <span class="co">[</span><span class="ot">@islr; @murphy_ml</span><span class="co">]</span></span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Too large a learning rate.** A smaller <span class="in">`eta`</span> makes the algorithm less likely to overfit; prefer small</span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a>  $\lambda$ with more trees. <span class="co">[</span><span class="ot">@bruce_practical</span><span class="co">]</span></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deep trees by default.** In boosting, smaller trees are typically sufficient, and shallow trees avoid</span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>  spurious complex interactions that can arise from noisy data; start with stumps or shallow trees.</span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@islr; @bruce_practical</span><span class="co">]</span></span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**AdaBoost on noisy data.** Exponential loss chases outliers and mislabelled cases; boosting with</span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>  log-loss or a robust loss such as Huber is safer. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting a single importance number.** The marginal approach to variable importance has been found to</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>  favour correlated predictors (Strobl et al., 2008); corroborate with partial-dependence plots.</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**James, Witten, Hastie &amp; Tibshirani, *ISL*** (1st printing, §8.2.1 and §8.2.3, lab §8.3.4): boosting as</span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>  **sequential** slow learning on residuals vs bagging's independent bootstrap trees; Algorithm 8.2; the</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>  three knobs ($B$, $\lambda$ typically 0.01 or 0.001, $d$/stumps and additive models) and that **boosting</span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>  can overfit** in $B$; **variable importance** (RSS/Gini averaged over $B$ trees) and partial-dependence</span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>  plots.</span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*** (§16.4): Breiman's "best off-the-shelf</span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>  classifier" and the Caruana and Niculescu-Mizil comparison; AdaBoost's origin, **exponential loss**,</span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>  outlier sensitivity and the log-loss/Huber alternatives; **gradient boosting** as functional gradient</span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>  descent, residuals as the squared-loss gradient; shrinkage and **early stopping**; shallow high-bias trees.</span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bruce &amp; Bruce, *Practical Statistics for Data Scientists*** (Ch 6, "Boosting"): tree ensembles as top</span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>  off-the-shelf predictors; AdaBoost reweighting and model weights; **XGBoost** (Chen and Guestrin),</span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>  <span class="in">`alpha`</span>/<span class="in">`lambda`</span> regularisation, <span class="in">`subsample`</span>/<span class="in">`colsample_bytree`</span>, <span class="in">`eta`</span>, shallow trees, and the loan-data</span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>  overfitting example.</span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Jacobucci, Grimm &amp; Zhang** (Ch 6, §6.4–6.5): the boosting algorithm (Alg. 2) corroborating ISL, the</span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>  0.001–0.1 shrinkage range, XGBoost's regularised objective and loss approximations, importance caveats</span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>  and partial-dependence plots.</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the figure (simulated data, my stump code); the summary recipe line; the XGBoost</span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>  second-order objective in the appendix, which the cached sources state only in general form.</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>**Functional gradient descent.** To minimise $\sum_i L(y_i, F(x_i))$ over functions $F$, take a step in the</span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>steepest-descent direction in *function space*: the negative gradient at observation $i$ is</span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>$g_i = -\big<span class="co">[</span><span class="ot">\partial L(y_i,F(x_i))/\partial F(x_i)\big</span><span class="co">]</span>$. Boosting fits a tree $\hat f^b$ to the $g_i$ and</span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>updates $F \leftarrow F + \lambda \hat f^b$. For squared loss $L=\tfrac12(y-F)^2$, $g_i = y_i - F(x_i)$, the</span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>**residual**, recovering the residual-fitting algorithm in the figure <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>**AdaBoost = forward stagewise on exponential loss.** Minimising $\sum_i \exp(-y_i F(x_i))$ ($y_i\in<span class="sc">\{</span>-1,1<span class="sc">\}</span>$)</span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>one term at a time gives the learner weight $\beta_m = \tfrac12\log\frac{1-\text{err}_m}{\text{err}_m}$ and</span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>the reweighting $w_i \leftarrow w_i\exp(2\beta_m\mathbf 1<span class="sc">\{</span>y_i\ne G_m(x_i)<span class="sc">\}</span>)$; writing</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>$\alpha_m = 2\beta_m = \log\frac{1-\text{err}_m}{\text{err}_m}$ gives AdaBoost.M1 exactly. This is the</span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>statistical interpretation of boosting that Murphy presents <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>**XGBoost's second-order objective (my gloss).** Jacobucci et al. give the objective as</span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>$\sum_i l(y_i, \hat y_i^{(t-1)} + f_t(x_i)) + \Omega(f_t)$ <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. At stage $t$ XGBoost approximates</span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>the loss by a 2nd-order Taylor expansion, $\sum_i <span class="co">[</span><span class="ot">g_i f_t(x_i) + \tfrac12 h_i f_t(x_i)^2</span><span class="co">]</span> + \Omega(f_t)$,</span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>with gradient $g_i$, Hessian $h_i$, and complexity penalty $\Omega(f)=\gamma T + \tfrac12\lambda<span class="sc">\|</span>w<span class="sc">\|</span>^2$</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>(number of leaves $T$, leaf weights $w$; this $\lambda$ is the ridge penalty, not the shrinkage rate). The</span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>closed-form optimal leaf weight $w_j^* = -\frac{\sum_{i\in j} g_i}{\sum_{i\in j} h_i+\lambda}$ is what makes</span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a>it fast and regularised.</span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">trees, forests &amp; boosting</span><span class="co">](../04-predictive/trees-and-forests.qmd)</span> (the intro this</span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>  deepens), <span class="co">[</span><span class="ot">the bias–variance trade-off</span><span class="co">](../04-predictive/bias-variance-tradeoff.qmd)</span> (boosting attacks</span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a>  bias), and <span class="co">[</span><span class="ot">cross-validation</span><span class="co">](../04-predictive/cross-validation.qmd)</span> (tuning $B$, $\lambda$, $d$).</span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Relates to:** <span class="co">[</span><span class="ot">regularization</span><span class="co">](../04-predictive/regularization.qmd)</span> (shrinkage $\lambda$ and XGBoost's</span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>  penalty) and <span class="co">[</span><span class="ot">interpretability &amp; ML</span><span class="co">](../04-predictive/interpretability-and-ml.qmd)</span> (importance, PDPs, SHAP).</span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Contrasts with:** <span class="co">[</span><span class="ot">Gaussian processes</span><span class="co">](gaussian-processes.qmd)</span> and</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">neural networks</span><span class="co">](deep-learning-neural-networks.qmd)</span>, the other top predictors, with different inductive</span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>  biases.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

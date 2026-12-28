@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="Every finite mixture makes you say in advance how many groups there are. The Dirichlet process mixture puts a prior on an unlimited number of them and lets the posterior decide how many the data use, at a price you should read before you pay it.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/ml-track/dirichlet-process-mixtures_files/figure-html/fig-dp-k-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Three panels. (a) On log axes, the average number of occupied tables against customers from 1 to 10,000 for α = 0.1 (light grey circles), 1 (orange squares) and 10 (black triangles), each beside its dashed α·log N curve; all keep rising, and α = 10 reaches about 70. (b) Posterior probability of each number of clusters for data with 3 true groups: α = 0.1 peaks at 3 (about 0.6), α = 1 at 5, and α = 10 spreads from about 15 to 30. (c) For α = 1, counting only clusters with at least 5 percent of the data: with three Normal groups the most probable count is 3 (about 0.56); with a skewed third group (hatched bars) the probability moves to 4 and 5. How many clusters a Dirichlet process finds depends on α and on whether the groups have the assumed shape.">
 <meta property="og:image:height" content="686">
 <meta property="og:image:width" content="2089">
 </head>
@@ -637,53 +638,57 @@ window.Quarto = {
 <span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="fl">3.7</span>))</span>
 <span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
-<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> alphas:</span>
-<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>    ax.plot(n, tables[a].mean(<span class="dv">0</span>), color<span class="op">=</span>shade[a], lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">"</span>)</span>
-<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>    ax.plot(n[<span class="dv">1</span>:], a <span class="op">*</span> np.log(n[<span class="dv">1</span>:]), color<span class="op">=</span>shade[a], lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
-<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>ax.set_xscale(<span class="st">"log"</span>)<span class="op">;</span> ax.set_yscale(<span class="st">"log"</span>)</span>
-<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"customers (data points), N"</span>)</span>
-<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"occupied tables (clusters)"</span>)</span>
-<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) The prior: clusters keep coming</span><span class="ch">\n</span><span class="st">(dashed: α·log N)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
-<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>Kmax <span class="op">=</span> <span class="bu">max</span>(<span class="bu">int</span>(post[a][:, <span class="dv">0</span>].<span class="bu">max</span>()) <span class="cf">for</span> a <span class="kw">in</span> alphas)</span>
-<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a, m <span class="kw">in</span> <span class="bu">zip</span>(alphas, [<span class="st">"o"</span>, <span class="st">"s"</span>, <span class="st">"^"</span>]):</span>
-<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>    pk <span class="op">=</span> np.bincount(post[a][:, <span class="dv">0</span>], minlength<span class="op">=</span>Kmax <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> <span class="bu">len</span>(post[a])</span>
-<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a>    ax.plot(np.arange(Kmax <span class="op">+</span> <span class="dv">1</span>)[<span class="dv">2</span>:], pk[<span class="dv">2</span>:], marker<span class="op">=</span>m, ms<span class="op">=</span><span class="dv">4</span>, lw<span class="op">=</span><span class="fl">1.4</span>, color<span class="op">=</span>shade[a], label<span class="op">=</span><span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">"</span>)</span>
-<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">3</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
-<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="fl">1.5</span>, Kmax <span class="op">+</span> <span class="dv">1</span>)<span class="op">;</span> ax.set_xlabel(<span class="st">"number of clusters K (any size)"</span>)</span>
-<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"posterior probability"</span>)</span>
-<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) Same data, three α</span><span class="ch">\n</span><span class="st">(3 true groups, N = 150)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">2</span>]</span>
-<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a>ks <span class="op">=</span> np.arange(<span class="dv">2</span>, <span class="dv">9</span>)</span>
-<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a>pc <span class="op">=</span> np.bincount(post[<span class="fl">1.0</span>][:, <span class="dv">1</span>], minlength<span class="op">=</span><span class="dv">9</span>)[<span class="dv">2</span>:<span class="dv">9</span>] <span class="op">/</span> <span class="bu">len</span>(post[<span class="fl">1.0</span>])</span>
-<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a>ps <span class="op">=</span> np.bincount(post_skew[:, <span class="dv">1</span>], minlength<span class="op">=</span><span class="dv">9</span>)[<span class="dv">2</span>:<span class="dv">9</span>] <span class="op">/</span> <span class="bu">len</span>(post_skew)</span>
-<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a>ax.bar(ks <span class="op">-</span> <span class="fl">0.2</span>, pc, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"three Normal groups"</span>)</span>
-<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a>ax.bar(ks <span class="op">+</span> <span class="fl">0.2</span>, ps, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, label<span class="op">=</span><span class="st">"third group skewed"</span>)</span>
-<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">3</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
-<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"clusters holding ≥ 5</span><span class="sc">% o</span><span class="st">f the data"</span>)</span>
-<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"posterior probability"</span>)</span>
-<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(c) α = 1: only sizeable clusters</span><span class="ch">\n</span><span class="st">clean vs skewed third group"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> alphas:</span>
-<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">: mean tables at N = 10,000 = </span><span class="sc">{</span>tables[a][:, <span class="op">-</span><span class="dv">1</span>]<span class="sc">.</span>mean()<span class="sc">:.1f}</span><span class="ss"> "</span></span>
-<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"(α·log N = </span><span class="sc">{</span>a <span class="op">*</span> np<span class="sc">.</span>log(Nmax)<span class="sc">:.1f}</span><span class="ss">); posterior P(K = 3) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post[a][:, <span class="dv">0</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
-<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"median K = </span><span class="sc">{</span>np<span class="sc">.</span>median(post[a][:, <span class="dv">0</span>])<span class="sc">:.0f}</span><span class="ss">"</span>)</span>
-<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"α = 1, sizeable clusters: P(3 | clean) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post[<span class="fl">1.0</span>][:, <span class="dv">1</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
-<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"P(3 | skewed) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post_skew[:, <span class="dv">1</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
-<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"P(4 or more | skewed) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post_skew[:, <span class="dv">1</span>] <span class="op">&gt;=</span> <span class="dv">4</span>)<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>marks <span class="op">=</span> {<span class="fl">0.1</span>: <span class="st">"o"</span>, <span class="fl">1.0</span>: <span class="st">"s"</span>, <span class="fl">10.0</span>: <span class="st">"^"</span>}</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>mk_at <span class="op">=</span> np.unique(np.logspace(<span class="dv">0</span>, <span class="dv">4</span>, <span class="dv">9</span>).astype(<span class="bu">int</span>)) <span class="op">-</span> <span class="dv">1</span>       <span class="co"># markers at log-spaced N</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> alphas:</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>    ax.plot(n, tables[a].mean(<span class="dv">0</span>), color<span class="op">=</span>shade[a], lw<span class="op">=</span><span class="dv">2</span>, marker<span class="op">=</span>marks[a], ms<span class="op">=</span><span class="dv">4</span>, markevery<span class="op">=</span><span class="bu">list</span>(mk_at),</span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>            label<span class="op">=</span><span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">"</span>)</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>    ax.plot(n[<span class="dv">1</span>:], a <span class="op">*</span> np.log(n[<span class="dv">1</span>:]), color<span class="op">=</span>shade[a], lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>ax.set_xscale(<span class="st">"log"</span>)<span class="op">;</span> ax.set_yscale(<span class="st">"log"</span>)</span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"customers (data points), N"</span>)</span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"occupied tables (clusters)"</span>)</span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) The prior: clusters keep coming</span><span class="ch">\n</span><span class="st">(dashed: α·log N)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a>Kmax <span class="op">=</span> <span class="bu">max</span>(<span class="bu">int</span>(post[a][:, <span class="dv">0</span>].<span class="bu">max</span>()) <span class="cf">for</span> a <span class="kw">in</span> alphas)</span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a, m <span class="kw">in</span> <span class="bu">zip</span>(alphas, [<span class="st">"o"</span>, <span class="st">"s"</span>, <span class="st">"^"</span>]):</span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a>    pk <span class="op">=</span> np.bincount(post[a][:, <span class="dv">0</span>], minlength<span class="op">=</span>Kmax <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> <span class="bu">len</span>(post[a])</span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a>    ax.plot(np.arange(Kmax <span class="op">+</span> <span class="dv">1</span>)[<span class="dv">2</span>:], pk[<span class="dv">2</span>:], marker<span class="op">=</span>m, ms<span class="op">=</span><span class="dv">4</span>, lw<span class="op">=</span><span class="fl">1.4</span>, color<span class="op">=</span>shade[a], label<span class="op">=</span><span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">"</span>)</span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">3</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="fl">1.5</span>, Kmax <span class="op">+</span> <span class="dv">1</span>)<span class="op">;</span> ax.set_xlabel(<span class="st">"number of clusters K (any size)"</span>)</span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"posterior probability"</span>)</span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) Same data, three α</span><span class="ch">\n</span><span class="st">(3 true groups, N = 150)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">2</span>]</span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a>ks <span class="op">=</span> np.arange(<span class="dv">2</span>, <span class="dv">9</span>)</span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a>pc <span class="op">=</span> np.bincount(post[<span class="fl">1.0</span>][:, <span class="dv">1</span>], minlength<span class="op">=</span><span class="dv">9</span>)[<span class="dv">2</span>:<span class="dv">9</span>] <span class="op">/</span> <span class="bu">len</span>(post[<span class="fl">1.0</span>])</span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a>ps <span class="op">=</span> np.bincount(post_skew[:, <span class="dv">1</span>], minlength<span class="op">=</span><span class="dv">9</span>)[<span class="dv">2</span>:<span class="dv">9</span>] <span class="op">/</span> <span class="bu">len</span>(post_skew)</span>
+<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a>ax.bar(ks <span class="op">-</span> <span class="fl">0.2</span>, pc, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"three Normal groups"</span>)</span>
+<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a>ax.bar(ks <span class="op">+</span> <span class="fl">0.2</span>, ps, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, hatch<span class="op">=</span><span class="st">"///"</span>, edgecolor<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="dv">0</span>,</span>
+<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a>       label<span class="op">=</span><span class="st">"third group skewed"</span>)</span>
+<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">3</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"clusters holding ≥ 5</span><span class="sc">% o</span><span class="st">f the data"</span>)</span>
+<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"posterior probability"</span>)</span>
+<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(c) α = 1: only sizeable clusters</span><span class="ch">\n</span><span class="st">clean vs skewed third group"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> alphas:</span>
+<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">: mean tables at N = 10,000 = </span><span class="sc">{</span>tables[a][:, <span class="op">-</span><span class="dv">1</span>]<span class="sc">.</span>mean()<span class="sc">:.1f}</span><span class="ss"> "</span></span>
+<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"(α·log N = </span><span class="sc">{</span>a <span class="op">*</span> np<span class="sc">.</span>log(Nmax)<span class="sc">:.1f}</span><span class="ss">); posterior P(K = 3) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post[a][:, <span class="dv">0</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
+<span id="cb1-91"><a href="#cb1-91" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"median K = </span><span class="sc">{</span>np<span class="sc">.</span>median(post[a][:, <span class="dv">0</span>])<span class="sc">:.0f}</span><span class="ss">"</span>)</span>
+<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"α = 1, sizeable clusters: P(3 | clean) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post[<span class="fl">1.0</span>][:, <span class="dv">1</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
+<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"P(3 | skewed) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post_skew[:, <span class="dv">1</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
+<span id="cb1-94"><a href="#cb1-94" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"P(4 or more | skewed) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post_skew[:, <span class="dv">1</span>] <span class="op">&gt;=</span> <span class="dv">4</span>)<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-dp-k" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-dp-k" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three panels. (a) On log axes, the average number of occupied tables against customers from 1 to 10,000 for α = 0.1 (light grey circles), 1 (orange squares) and 10 (black triangles), each beside its dashed α·log N curve; all keep rising, and α = 10 reaches about 70. (b) Posterior probability of each number of clusters for data with 3 true groups: α = 0.1 peaks at 3 (about 0.6), α = 1 at 5, and α = 10 spreads from about 15 to 30. (c) For α = 1, counting only clusters with at least 5 percent of the data: with three Normal groups the most probable count is 3 (about 0.56); with a skewed third group (hatched bars) the probability moves to 4 and 5. How many clusters a Dirichlet process finds depends on α and on whether the groups have the assumed shape.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-dp-k-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="dirichlet-process-mixtures_files/figure-html/fig-dp-k-output-1.png" width="1045" height="343" class="figure-img">
+<img src="dirichlet-process-mixtures_files/figure-html/fig-dp-k-output-1.png" alt="Three panels. (a) On log axes, the average number of occupied tables against customers from 1 to 10,000 for α = 0.1 (light grey circles), 1 (orange squares) and 10 (black triangles), each beside its dashed α·log N curve; all keep rising, and α = 10 reaches about 70. (b) Posterior probability of each number of clusters for data with 3 true groups: α = 0.1 peaks at 3 (about 0.6), α = 1 at 5, and α = 10 spreads from about 15 to 30. (c) For α = 1, counting only clusters with at least 5 percent of the data: with three Normal groups the most probable count is 3 (about 0.56); with a skewed third group (hatched bars) the probability moves to 4 and 5. How many clusters a Dirichlet process finds depends on α and on whether the groups have the assumed shape." width="1045" height="343" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dp-k-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: How many clusters does a Dirichlet process mixture find? (My simulation, not data from the sources.) (a) The CRP prior alone: average number of occupied tables over 200 runs as customers arrive, for α = 0.1, 1 and 10 (log scales). Dashed lines are Murphy’s large-N limit α·log N. At α = 1 the two nearly agree by N = 10,000; at α = 10 the limit still overstates the count there, and at α = 0.1 it understates it, because the first table is always occupied. (b) Posterior over the total number of clusters, from a collapsed Gibbs sampler on 150 points generated from three Normal groups (dotted line at 3): the answer moves with α. (c) At α = 1, counting only clusters that hold at least 5% of the data. With three Normal groups the posterior favours 3; when the third group is skewed (a shifted gamma), the Normal mixture never settles on 3, because it needs extra components to trace the skewed shape. The printed numbers below the figure come from this run.
@@ -1681,281 +1686,286 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-dp-k</span></span>
 <span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "How many clusters does a Dirichlet process mixture find? (My simulation, not data from the sources.) (a) The CRP prior alone: average number of occupied tables over 200 runs as customers arrive, for α = 0.1, 1 and 10 (log scales). Dashed lines are Murphy's large-N limit α·log N. At α = 1 the two nearly agree by N = 10,000; at α = 10 the limit still overstates the count there, and at α = 0.1 it understates it, because the first table is always occupied. (b) Posterior over the total number of clusters, from a collapsed Gibbs sampler on 150 points generated from three Normal groups (dotted line at 3): the answer moves with α. (c) At α = 1, counting only clusters that hold at least 5% of the data. With three Normal groups the posterior favours 3; when the third group is skewed (a shifted gamma), the Normal mixture never settles on 3, because it needs extra components to trace the skewed shape. The printed numbers below the figure come from this run."</span></span>
-<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
-<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">25</span>)</span>
-<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>alphas <span class="op">=</span> [<span class="fl">0.1</span>, <span class="fl">1.0</span>, <span class="fl">10.0</span>]</span>
-<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>shade <span class="op">=</span> {<span class="fl">0.1</span>: <span class="st">"#b7b6a8"</span>, <span class="fl">1.0</span>: <span class="st">"#e8531d"</span>, <span class="fl">10.0</span>: <span class="st">"#161613"</span>}</span>
-<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a><span class="co"># (a) The Chinese restaurant process: customer n opens a new table with probability alpha / (alpha + n - 1)</span></span>
-<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>Nmax, runs <span class="op">=</span> <span class="dv">10_000</span>, <span class="dv">200</span></span>
-<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> np.arange(<span class="dv">1</span>, Nmax <span class="op">+</span> <span class="dv">1</span>)</span>
-<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>tables <span class="op">=</span> {}</span>
-<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> alphas:</span>
-<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>    new_table <span class="op">=</span> rng.random((runs, Nmax)) <span class="op">&lt;</span> a <span class="op">/</span> (a <span class="op">+</span> n <span class="op">-</span> <span class="dv">1</span>)</span>
-<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>    tables[a] <span class="op">=</span> new_table.cumsum(axis<span class="op">=</span><span class="dv">1</span>)                <span class="co"># occupied tables after each customer</span></span>
-<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a><span class="co"># (b, c) A collapsed Gibbs sampler for a 1-D DP mixture of Normals</span></span>
-<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a><span class="co"># (Neal's "Algorithm 3"; known within-cluster variance, Normal prior on each cluster mean)</span></span>
-<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> dp_gibbs(x, alpha, sweeps, rng, sig2<span class="op">=</span><span class="fl">1.0</span>, m0<span class="op">=</span><span class="fl">0.0</span>, tau2<span class="op">=</span><span class="fl">25.0</span>):</span>
-<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>    N <span class="op">=</span> <span class="bu">len</span>(x)</span>
-<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> np.zeros(N, <span class="bu">int</span>)<span class="op">;</span> size <span class="op">=</span> [N]<span class="op">;</span> total <span class="op">=</span> [x.<span class="bu">sum</span>()]  <span class="co"># start with everyone at one table</span></span>
-<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>    trace <span class="op">=</span> []</span>
-<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(sweeps):</span>
-<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> rng.permutation(N):</span>
-<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>            k <span class="op">=</span> z[i]<span class="op">;</span> size[k] <span class="op">-=</span> <span class="dv">1</span><span class="op">;</span> total[k] <span class="op">-=</span> x[i]    <span class="co"># take customer i out</span></span>
-<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> size[k] <span class="op">==</span> <span class="dv">0</span>:                            <span class="co"># an empty table disappears</span></span>
-<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>                size.pop(k)<span class="op">;</span> total.pop(k)<span class="op">;</span> z[z <span class="op">&gt;</span> k] <span class="op">-=</span> <span class="dv">1</span></span>
-<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>            nk <span class="op">=</span> np.array(size, <span class="bu">float</span>)<span class="op">;</span> sk <span class="op">=</span> np.array(total)</span>
-<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>            prec <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> tau2 <span class="op">+</span> nk <span class="op">/</span> sig2</span>
-<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a>            mean <span class="op">=</span> (m0 <span class="op">/</span> tau2 <span class="op">+</span> sk <span class="op">/</span> sig2) <span class="op">/</span> prec       <span class="co"># posterior mean of each cluster's centre</span></span>
-<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>            var <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> prec <span class="op">+</span> sig2                       <span class="co"># posterior predictive variance</span></span>
-<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>            logp <span class="op">=</span> np.log(nk) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> np.log(var) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> (x[i] <span class="op">-</span> mean) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> var</span>
-<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>            v0 <span class="op">=</span> tau2 <span class="op">+</span> sig2                            <span class="co"># a brand-new cluster: the prior predictive</span></span>
-<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>            logp <span class="op">=</span> np.append(logp, np.log(alpha) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> np.log(v0) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> (x[i] <span class="op">-</span> m0) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> v0)</span>
-<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>            p <span class="op">=</span> np.exp(logp <span class="op">-</span> logp.<span class="bu">max</span>())<span class="op">;</span> p <span class="op">/=</span> p.<span class="bu">sum</span>()</span>
-<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>            k <span class="op">=</span> rng.choice(<span class="bu">len</span>(p), p<span class="op">=</span>p)</span>
-<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> k <span class="op">==</span> <span class="bu">len</span>(size):</span>
-<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>                size.append(<span class="dv">0</span>)<span class="op">;</span> total.append(<span class="fl">0.0</span>)</span>
-<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a>            size[k] <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span> total[k] <span class="op">+=</span> x[i]<span class="op">;</span> z[i] <span class="op">=</span> k</span>
-<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>        trace.append((<span class="bu">len</span>(size), <span class="bu">sum</span>(s <span class="op">&gt;=</span> <span class="fl">0.05</span> <span class="op">*</span> N <span class="cf">for</span> s <span class="kw">in</span> size)))</span>
-<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array(trace)</span>
-<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a>N, sweeps, burn <span class="op">=</span> <span class="dv">150</span>, <span class="dv">400</span>, <span class="dv">100</span></span>
-<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>clean <span class="op">=</span> np.concatenate([rng.normal(<span class="op">-</span><span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">60</span>), rng.normal(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">50</span>), rng.normal(<span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">40</span>)])</span>
-<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>skewed <span class="op">=</span> np.concatenate([rng.normal(<span class="op">-</span><span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">60</span>), rng.normal(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">50</span>), <span class="dv">2</span> <span class="op">+</span> rng.gamma(<span class="fl">1.5</span>, <span class="fl">2.0</span>, <span class="dv">40</span>)])</span>
-<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>post <span class="op">=</span> {a: dp_gibbs(clean, a, sweeps, rng)[burn:] <span class="cf">for</span> a <span class="kw">in</span> alphas}</span>
-<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>post_skew <span class="op">=</span> dp_gibbs(skewed, <span class="fl">1.0</span>, sweeps, rng)[burn:]</span>
-<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="fl">3.7</span>))</span>
-<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
-<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> alphas:</span>
-<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>    ax.plot(n, tables[a].mean(<span class="dv">0</span>), color<span class="op">=</span>shade[a], lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">"</span>)</span>
-<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a>    ax.plot(n[<span class="dv">1</span>:], a <span class="op">*</span> np.log(n[<span class="dv">1</span>:]), color<span class="op">=</span>shade[a], lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
-<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a>ax.set_xscale(<span class="st">"log"</span>)<span class="op">;</span> ax.set_yscale(<span class="st">"log"</span>)</span>
-<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"customers (data points), N"</span>)</span>
-<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"occupied tables (clusters)"</span>)</span>
-<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) The prior: clusters keep coming</span><span class="ch">\n</span><span class="st">(dashed: α·log N)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
-<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>Kmax <span class="op">=</span> <span class="bu">max</span>(<span class="bu">int</span>(post[a][:, <span class="dv">0</span>].<span class="bu">max</span>()) <span class="cf">for</span> a <span class="kw">in</span> alphas)</span>
-<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a, m <span class="kw">in</span> <span class="bu">zip</span>(alphas, [<span class="st">"o"</span>, <span class="st">"s"</span>, <span class="st">"^"</span>]):</span>
-<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a>    pk <span class="op">=</span> np.bincount(post[a][:, <span class="dv">0</span>], minlength<span class="op">=</span>Kmax <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> <span class="bu">len</span>(post[a])</span>
-<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>    ax.plot(np.arange(Kmax <span class="op">+</span> <span class="dv">1</span>)[<span class="dv">2</span>:], pk[<span class="dv">2</span>:], marker<span class="op">=</span>m, ms<span class="op">=</span><span class="dv">4</span>, lw<span class="op">=</span><span class="fl">1.4</span>, color<span class="op">=</span>shade[a], label<span class="op">=</span><span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">"</span>)</span>
-<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">3</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
-<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="fl">1.5</span>, Kmax <span class="op">+</span> <span class="dv">1</span>)<span class="op">;</span> ax.set_xlabel(<span class="st">"number of clusters K (any size)"</span>)</span>
-<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"posterior probability"</span>)</span>
-<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) Same data, three α</span><span class="ch">\n</span><span class="st">(3 true groups, N = 150)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">2</span>]</span>
-<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a>ks <span class="op">=</span> np.arange(<span class="dv">2</span>, <span class="dv">9</span>)</span>
-<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a>pc <span class="op">=</span> np.bincount(post[<span class="fl">1.0</span>][:, <span class="dv">1</span>], minlength<span class="op">=</span><span class="dv">9</span>)[<span class="dv">2</span>:<span class="dv">9</span>] <span class="op">/</span> <span class="bu">len</span>(post[<span class="fl">1.0</span>])</span>
-<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a>ps <span class="op">=</span> np.bincount(post_skew[:, <span class="dv">1</span>], minlength<span class="op">=</span><span class="dv">9</span>)[<span class="dv">2</span>:<span class="dv">9</span>] <span class="op">/</span> <span class="bu">len</span>(post_skew)</span>
-<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>ax.bar(ks <span class="op">-</span> <span class="fl">0.2</span>, pc, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"three Normal groups"</span>)</span>
-<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>ax.bar(ks <span class="op">+</span> <span class="fl">0.2</span>, ps, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, label<span class="op">=</span><span class="st">"third group skewed"</span>)</span>
-<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">3</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
-<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"clusters holding ≥ 5</span><span class="sc">% o</span><span class="st">f the data"</span>)</span>
-<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"posterior probability"</span>)</span>
-<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(c) α = 1: only sizeable clusters</span><span class="ch">\n</span><span class="st">clean vs skewed third group"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> alphas:</span>
-<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">: mean tables at N = 10,000 = </span><span class="sc">{</span>tables[a][:, <span class="op">-</span><span class="dv">1</span>]<span class="sc">.</span>mean()<span class="sc">:.1f}</span><span class="ss"> "</span></span>
-<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"(α·log N = </span><span class="sc">{</span>a <span class="op">*</span> np<span class="sc">.</span>log(Nmax)<span class="sc">:.1f}</span><span class="ss">); posterior P(K = 3) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post[a][:, <span class="dv">0</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
-<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"median K = </span><span class="sc">{</span>np<span class="sc">.</span>median(post[a][:, <span class="dv">0</span>])<span class="sc">:.0f}</span><span class="ss">"</span>)</span>
-<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"α = 1, sizeable clusters: P(3 | clean) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post[<span class="fl">1.0</span>][:, <span class="dv">1</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
-<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"P(3 | skewed) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post_skew[:, <span class="dv">1</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
-<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"P(4 or more | skewed) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post_skew[:, <span class="dv">1</span>] <span class="op">&gt;=</span> <span class="dv">4</span>)<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
-<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a>Read the panels as three warnings.</span>
-<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a>**(a) The prior expects more groups in bigger samples.** Under the CRP, a survey ten times larger is</span>
-<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a>expected to contain more clusters, for any $\alpha$. That is a modelling assumption, not a discovery about</span>
-<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>the population.</span>
-<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a>**(b) The total count leans on $\alpha$.** The data are identical across the three curves; only $\alpha$</span>
-<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>changes. The printed posterior probability that $K = 3$, the true number of groups, ranges from most of the</span>
-<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>mass at $\alpha = 0.1$ to essentially none at $\alpha = 10$, where the sampler carries around twenty</span>
-<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>clusters. Most of the extra clusters are tiny: a handful of people, or a single one, peeled off the edges of</span>
-<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a>real groups. This is what Murphy's sentence about $\alpha$ looks like in practice.</span>
-<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a>**(c) Sizeable clusters are more stable, until the shape is wrong.** Counting only clusters that hold at</span>
-<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a>least 5% of the people, the $\alpha = 1$ posterior favours three when the groups really are Normal. When one</span>
-<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a>group is skewed, the posterior puts no mass on three: a mixture of Normals needs two or more Normals to</span>
-<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a>trace one lopsided group, and it does. The model answers *how many Normal bumps describe these data*, which</span>
-<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a>is a different question from *how many kinds of people are there*.</span>
-<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
-<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading the posterior over $K$ as the number of types.** It is the number of components the model</span>
-<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a>  uses to describe the data under its assumptions. Tiny clusters inflate it, and a wrong component shape</span>
-<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a>  (Normal where the group is skewed) splits one real group into several (my simulation,</span>
-<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a>  @fig-dp-k). Report sizeable clusters, check the component shape, and treat a fourth type as a</span>
-<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a>  hypothesis to check against substance, not a finding.</span>
-<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting that $\alpha$ is a modelling choice.** Murphy is explicit that it affects the number of</span>
-<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a>  clusters even when it barely moves predictive accuracy. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Put a prior on it or report results</span>
-<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a>  across several values; a single $\alpha$ chosen by default is a silent claim about $K$.</span>
-<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Comparing $K$ across samples of different size.** The prior's expected number of clusters grows like</span>
-<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a>  $\alpha \log N$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> A larger survey finding more groups is what the model predicts in advance,</span>
-<span id="cb3-329"><a href="#cb3-329" aria-hidden="true" tabindex="-1"></a>  not evidence that the bigger population is more varied (my caution).</span>
-<span id="cb3-330"><a href="#cb3-330" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-331"><a href="#cb3-331" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring the shape the prior imposes on cluster sizes.** The CRP's rich-get-richer dynamic favours a</span>
-<span id="cb3-332"><a href="#cb3-332" aria-hidden="true" tabindex="-1"></a>  few large clusters and a tail of small ones, close to a power law. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> If theory says the groups</span>
-<span id="cb3-333"><a href="#cb3-333" aria-hidden="true" tabindex="-1"></a>  should be of similar size, this prior pulls against it; Murphy mentions the Pitman–Yor process as one</span>
-<span id="cb3-334"><a href="#cb3-334" aria-hidden="true" tabindex="-1"></a>  more flexible alternative. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Three panels. (a) On log axes, the average number of occupied tables against customers from 1 to 10,000 for α = 0.1 (light grey circles), 1 (orange squares) and 10 (black triangles), each beside its dashed α·log N curve; all keep rising, and α = 10 reaches about 70. (b) Posterior probability of each number of clusters for data with 3 true groups: α = 0.1 peaks at 3 (about 0.6), α = 1 at 5, and α = 10 spreads from about 15 to 30. (c) For α = 1, counting only clusters with at least 5 percent of the data: with three Normal groups the most probable count is 3 (about 0.56); with a skewed third group (hatched bars) the probability moves to 4 and 5. How many clusters a Dirichlet process finds depends on α and on whether the groups have the assumed shape."</span></span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">25</span>)</span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>alphas <span class="op">=</span> [<span class="fl">0.1</span>, <span class="fl">1.0</span>, <span class="fl">10.0</span>]</span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>shade <span class="op">=</span> {<span class="fl">0.1</span>: <span class="st">"#b7b6a8"</span>, <span class="fl">1.0</span>: <span class="st">"#e8531d"</span>, <span class="fl">10.0</span>: <span class="st">"#161613"</span>}</span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a><span class="co"># (a) The Chinese restaurant process: customer n opens a new table with probability alpha / (alpha + n - 1)</span></span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>Nmax, runs <span class="op">=</span> <span class="dv">10_000</span>, <span class="dv">200</span></span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> np.arange(<span class="dv">1</span>, Nmax <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>tables <span class="op">=</span> {}</span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> alphas:</span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>    new_table <span class="op">=</span> rng.random((runs, Nmax)) <span class="op">&lt;</span> a <span class="op">/</span> (a <span class="op">+</span> n <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>    tables[a] <span class="op">=</span> new_table.cumsum(axis<span class="op">=</span><span class="dv">1</span>)                <span class="co"># occupied tables after each customer</span></span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a><span class="co"># (b, c) A collapsed Gibbs sampler for a 1-D DP mixture of Normals</span></span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a><span class="co"># (Neal's "Algorithm 3"; known within-cluster variance, Normal prior on each cluster mean)</span></span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> dp_gibbs(x, alpha, sweeps, rng, sig2<span class="op">=</span><span class="fl">1.0</span>, m0<span class="op">=</span><span class="fl">0.0</span>, tau2<span class="op">=</span><span class="fl">25.0</span>):</span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>    N <span class="op">=</span> <span class="bu">len</span>(x)</span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> np.zeros(N, <span class="bu">int</span>)<span class="op">;</span> size <span class="op">=</span> [N]<span class="op">;</span> total <span class="op">=</span> [x.<span class="bu">sum</span>()]  <span class="co"># start with everyone at one table</span></span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>    trace <span class="op">=</span> []</span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(sweeps):</span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> rng.permutation(N):</span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>            k <span class="op">=</span> z[i]<span class="op">;</span> size[k] <span class="op">-=</span> <span class="dv">1</span><span class="op">;</span> total[k] <span class="op">-=</span> x[i]    <span class="co"># take customer i out</span></span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> size[k] <span class="op">==</span> <span class="dv">0</span>:                            <span class="co"># an empty table disappears</span></span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>                size.pop(k)<span class="op">;</span> total.pop(k)<span class="op">;</span> z[z <span class="op">&gt;</span> k] <span class="op">-=</span> <span class="dv">1</span></span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>            nk <span class="op">=</span> np.array(size, <span class="bu">float</span>)<span class="op">;</span> sk <span class="op">=</span> np.array(total)</span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a>            prec <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> tau2 <span class="op">+</span> nk <span class="op">/</span> sig2</span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>            mean <span class="op">=</span> (m0 <span class="op">/</span> tau2 <span class="op">+</span> sk <span class="op">/</span> sig2) <span class="op">/</span> prec       <span class="co"># posterior mean of each cluster's centre</span></span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>            var <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> prec <span class="op">+</span> sig2                       <span class="co"># posterior predictive variance</span></span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>            logp <span class="op">=</span> np.log(nk) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> np.log(var) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> (x[i] <span class="op">-</span> mean) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> var</span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>            v0 <span class="op">=</span> tau2 <span class="op">+</span> sig2                            <span class="co"># a brand-new cluster: the prior predictive</span></span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>            logp <span class="op">=</span> np.append(logp, np.log(alpha) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> np.log(v0) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> (x[i] <span class="op">-</span> m0) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> v0)</span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>            p <span class="op">=</span> np.exp(logp <span class="op">-</span> logp.<span class="bu">max</span>())<span class="op">;</span> p <span class="op">/=</span> p.<span class="bu">sum</span>()</span>
+<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>            k <span class="op">=</span> rng.choice(<span class="bu">len</span>(p), p<span class="op">=</span>p)</span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> k <span class="op">==</span> <span class="bu">len</span>(size):</span>
+<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a>                size.append(<span class="dv">0</span>)<span class="op">;</span> total.append(<span class="fl">0.0</span>)</span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>            size[k] <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span> total[k] <span class="op">+=</span> x[i]<span class="op">;</span> z[i] <span class="op">=</span> k</span>
+<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a>        trace.append((<span class="bu">len</span>(size), <span class="bu">sum</span>(s <span class="op">&gt;=</span> <span class="fl">0.05</span> <span class="op">*</span> N <span class="cf">for</span> s <span class="kw">in</span> size)))</span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array(trace)</span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>N, sweeps, burn <span class="op">=</span> <span class="dv">150</span>, <span class="dv">400</span>, <span class="dv">100</span></span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>clean <span class="op">=</span> np.concatenate([rng.normal(<span class="op">-</span><span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">60</span>), rng.normal(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">50</span>), rng.normal(<span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">40</span>)])</span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>skewed <span class="op">=</span> np.concatenate([rng.normal(<span class="op">-</span><span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">60</span>), rng.normal(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">50</span>), <span class="dv">2</span> <span class="op">+</span> rng.gamma(<span class="fl">1.5</span>, <span class="fl">2.0</span>, <span class="dv">40</span>)])</span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>post <span class="op">=</span> {a: dp_gibbs(clean, a, sweeps, rng)[burn:] <span class="cf">for</span> a <span class="kw">in</span> alphas}</span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>post_skew <span class="op">=</span> dp_gibbs(skewed, <span class="fl">1.0</span>, sweeps, rng)[burn:]</span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="fl">3.7</span>))</span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>marks <span class="op">=</span> {<span class="fl">0.1</span>: <span class="st">"o"</span>, <span class="fl">1.0</span>: <span class="st">"s"</span>, <span class="fl">10.0</span>: <span class="st">"^"</span>}</span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a>mk_at <span class="op">=</span> np.unique(np.logspace(<span class="dv">0</span>, <span class="dv">4</span>, <span class="dv">9</span>).astype(<span class="bu">int</span>)) <span class="op">-</span> <span class="dv">1</span>       <span class="co"># markers at log-spaced N</span></span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> alphas:</span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>    ax.plot(n, tables[a].mean(<span class="dv">0</span>), color<span class="op">=</span>shade[a], lw<span class="op">=</span><span class="dv">2</span>, marker<span class="op">=</span>marks[a], ms<span class="op">=</span><span class="dv">4</span>, markevery<span class="op">=</span><span class="bu">list</span>(mk_at),</span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>            label<span class="op">=</span><span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">"</span>)</span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>    ax.plot(n[<span class="dv">1</span>:], a <span class="op">*</span> np.log(n[<span class="dv">1</span>:]), color<span class="op">=</span>shade[a], lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>ax.set_xscale(<span class="st">"log"</span>)<span class="op">;</span> ax.set_yscale(<span class="st">"log"</span>)</span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"customers (data points), N"</span>)</span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"occupied tables (clusters)"</span>)</span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) The prior: clusters keep coming</span><span class="ch">\n</span><span class="st">(dashed: α·log N)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
+<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>Kmax <span class="op">=</span> <span class="bu">max</span>(<span class="bu">int</span>(post[a][:, <span class="dv">0</span>].<span class="bu">max</span>()) <span class="cf">for</span> a <span class="kw">in</span> alphas)</span>
+<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a, m <span class="kw">in</span> <span class="bu">zip</span>(alphas, [<span class="st">"o"</span>, <span class="st">"s"</span>, <span class="st">"^"</span>]):</span>
+<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>    pk <span class="op">=</span> np.bincount(post[a][:, <span class="dv">0</span>], minlength<span class="op">=</span>Kmax <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> <span class="bu">len</span>(post[a])</span>
+<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>    ax.plot(np.arange(Kmax <span class="op">+</span> <span class="dv">1</span>)[<span class="dv">2</span>:], pk[<span class="dv">2</span>:], marker<span class="op">=</span>m, ms<span class="op">=</span><span class="dv">4</span>, lw<span class="op">=</span><span class="fl">1.4</span>, color<span class="op">=</span>shade[a], label<span class="op">=</span><span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">"</span>)</span>
+<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">3</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="fl">1.5</span>, Kmax <span class="op">+</span> <span class="dv">1</span>)<span class="op">;</span> ax.set_xlabel(<span class="st">"number of clusters K (any size)"</span>)</span>
+<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"posterior probability"</span>)</span>
+<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) Same data, three α</span><span class="ch">\n</span><span class="st">(3 true groups, N = 150)"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">2</span>]</span>
+<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>ks <span class="op">=</span> np.arange(<span class="dv">2</span>, <span class="dv">9</span>)</span>
+<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>pc <span class="op">=</span> np.bincount(post[<span class="fl">1.0</span>][:, <span class="dv">1</span>], minlength<span class="op">=</span><span class="dv">9</span>)[<span class="dv">2</span>:<span class="dv">9</span>] <span class="op">/</span> <span class="bu">len</span>(post[<span class="fl">1.0</span>])</span>
+<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>ps <span class="op">=</span> np.bincount(post_skew[:, <span class="dv">1</span>], minlength<span class="op">=</span><span class="dv">9</span>)[<span class="dv">2</span>:<span class="dv">9</span>] <span class="op">/</span> <span class="bu">len</span>(post_skew)</span>
+<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>ax.bar(ks <span class="op">-</span> <span class="fl">0.2</span>, pc, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"three Normal groups"</span>)</span>
+<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a>ax.bar(ks <span class="op">+</span> <span class="fl">0.2</span>, ps, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, hatch<span class="op">=</span><span class="st">"///"</span>, edgecolor<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="dv">0</span>,</span>
+<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a>       label<span class="op">=</span><span class="st">"third group skewed"</span>)</span>
+<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">3</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"clusters holding ≥ 5</span><span class="sc">% o</span><span class="st">f the data"</span>)</span>
+<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"posterior probability"</span>)</span>
+<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(c) α = 1: only sizeable clusters</span><span class="ch">\n</span><span class="st">clean vs skewed third group"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a <span class="kw">in</span> alphas:</span>
+<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"α = </span><span class="sc">{</span>a<span class="sc">:g}</span><span class="ss">: mean tables at N = 10,000 = </span><span class="sc">{</span>tables[a][:, <span class="op">-</span><span class="dv">1</span>]<span class="sc">.</span>mean()<span class="sc">:.1f}</span><span class="ss"> "</span></span>
+<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"(α·log N = </span><span class="sc">{</span>a <span class="op">*</span> np<span class="sc">.</span>log(Nmax)<span class="sc">:.1f}</span><span class="ss">); posterior P(K = 3) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post[a][:, <span class="dv">0</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
+<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"median K = </span><span class="sc">{</span>np<span class="sc">.</span>median(post[a][:, <span class="dv">0</span>])<span class="sc">:.0f}</span><span class="ss">"</span>)</span>
+<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"α = 1, sizeable clusters: P(3 | clean) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post[<span class="fl">1.0</span>][:, <span class="dv">1</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
+<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"P(3 | skewed) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post_skew[:, <span class="dv">1</span>] <span class="op">==</span> <span class="dv">3</span>)<span class="sc">:.2f}</span><span class="ss">, "</span></span>
+<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"P(4 or more | skewed) = </span><span class="sc">{</span>np<span class="sc">.</span>mean(post_skew[:, <span class="dv">1</span>] <span class="op">&gt;=</span> <span class="dv">4</span>)<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a>Read the panels as three warnings.</span>
+<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>**(a) The prior expects more groups in bigger samples.** Under the CRP, a survey ten times larger is</span>
+<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>expected to contain more clusters, for any $\alpha$. That is a modelling assumption, not a discovery about</span>
+<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>the population.</span>
+<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a>**(b) The total count leans on $\alpha$.** The data are identical across the three curves; only $\alpha$</span>
+<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a>changes. The printed posterior probability that $K = 3$, the true number of groups, ranges from most of the</span>
+<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a>mass at $\alpha = 0.1$ to essentially none at $\alpha = 10$, where the sampler carries around twenty</span>
+<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a>clusters. Most of the extra clusters are tiny: a handful of people, or a single one, peeled off the edges of</span>
+<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a>real groups. This is what Murphy's sentence about $\alpha$ looks like in practice.</span>
+<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a>**(c) Sizeable clusters are more stable, until the shape is wrong.** Counting only clusters that hold at</span>
+<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a>least 5% of the people, the $\alpha = 1$ posterior favours three when the groups really are Normal. When one</span>
+<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>group is skewed, the posterior puts no mass on three: a mixture of Normals needs two or more Normals to</span>
+<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>trace one lopsided group, and it does. The model answers *how many Normal bumps describe these data*, which</span>
+<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a>is a different question from *how many kinds of people are there*.</span>
+<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
+<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading the posterior over $K$ as the number of types.** It is the number of components the model</span>
+<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a>  uses to describe the data under its assumptions. Tiny clusters inflate it, and a wrong component shape</span>
+<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a>  (Normal where the group is skewed) splits one real group into several (my simulation,</span>
+<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a>  @fig-dp-k). Report sizeable clusters, check the component shape, and treat a fourth type as a</span>
+<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a>  hypothesis to check against substance, not a finding.</span>
+<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting that $\alpha$ is a modelling choice.** Murphy is explicit that it affects the number of</span>
+<span id="cb3-329"><a href="#cb3-329" aria-hidden="true" tabindex="-1"></a>  clusters even when it barely moves predictive accuracy. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Put a prior on it or report results</span>
+<span id="cb3-330"><a href="#cb3-330" aria-hidden="true" tabindex="-1"></a>  across several values; a single $\alpha$ chosen by default is a silent claim about $K$.</span>
+<span id="cb3-331"><a href="#cb3-331" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-332"><a href="#cb3-332" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Comparing $K$ across samples of different size.** The prior's expected number of clusters grows like</span>
+<span id="cb3-333"><a href="#cb3-333" aria-hidden="true" tabindex="-1"></a>  $\alpha \log N$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> A larger survey finding more groups is what the model predicts in advance,</span>
+<span id="cb3-334"><a href="#cb3-334" aria-hidden="true" tabindex="-1"></a>  not evidence that the bigger population is more varied (my caution).</span>
 <span id="cb3-335"><a href="#cb3-335" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-336"><a href="#cb3-336" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating one Gibbs sample as "the" clustering.** Every sweep produces a different partition, and</span>
-<span id="cb3-337"><a href="#cb3-337" aria-hidden="true" tabindex="-1"></a>  cluster labels have no fixed meaning from one sweep to the next. Summaries should be ones that survive</span>
-<span id="cb3-338"><a href="#cb3-338" aria-hidden="true" tabindex="-1"></a>  relabelling, such as how often two people share a cluster (my caution, standard practice for mixture</span>
-<span id="cb3-339"><a href="#cb3-339" aria-hidden="true" tabindex="-1"></a>  posteriors).</span>
+<span id="cb3-336"><a href="#cb3-336" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring the shape the prior imposes on cluster sizes.** The CRP's rich-get-richer dynamic favours a</span>
+<span id="cb3-337"><a href="#cb3-337" aria-hidden="true" tabindex="-1"></a>  few large clusters and a tail of small ones, close to a power law. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> If theory says the groups</span>
+<span id="cb3-338"><a href="#cb3-338" aria-hidden="true" tabindex="-1"></a>  should be of similar size, this prior pulls against it; Murphy mentions the Pitman–Yor process as one</span>
+<span id="cb3-339"><a href="#cb3-339" aria-hidden="true" tabindex="-1"></a>  more flexible alternative. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
 <span id="cb3-340"><a href="#cb3-340" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-341"><a href="#cb3-341" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assuming "nonparametric" means "assumption-free".** The component family $F$, the base distribution</span>
-<span id="cb3-342"><a href="#cb3-342" aria-hidden="true" tabindex="-1"></a>  $H$ and $\alpha$ are all assumptions. The DP relaxes one of them, the fixed $K$, and keeps the rest.</span>
-<span id="cb3-343"><a href="#cb3-343" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-344"><a href="#cb3-344" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Validating clusters by how sensible they look.** Murphy opens his treatment of cluster evaluation with</span>
-<span id="cb3-345"><a href="#cb3-345" aria-hidden="true" tabindex="-1"></a>  Jain and Dubes (1988): "The validation of clustering structures is the most difficult and frustrating</span>
-<span id="cb3-346"><a href="#cb3-346" aria-hidden="true" tabindex="-1"></a>  part of cluster analysis." He also notes that a test-set likelihood, though always available for a</span>
-<span id="cb3-347"><a href="#cb3-347" aria-hidden="true" tabindex="-1"></a>  probabilistic model, does not directly assess the clustering it found. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-341"><a href="#cb3-341" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating one Gibbs sample as "the" clustering.** Every sweep produces a different partition, and</span>
+<span id="cb3-342"><a href="#cb3-342" aria-hidden="true" tabindex="-1"></a>  cluster labels have no fixed meaning from one sweep to the next. Summaries should be ones that survive</span>
+<span id="cb3-343"><a href="#cb3-343" aria-hidden="true" tabindex="-1"></a>  relabelling, such as how often two people share a cluster (my caution, standard practice for mixture</span>
+<span id="cb3-344"><a href="#cb3-344" aria-hidden="true" tabindex="-1"></a>  posteriors).</span>
+<span id="cb3-345"><a href="#cb3-345" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-346"><a href="#cb3-346" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assuming "nonparametric" means "assumption-free".** The component family $F$, the base distribution</span>
+<span id="cb3-347"><a href="#cb3-347" aria-hidden="true" tabindex="-1"></a>  $H$ and $\alpha$ are all assumptions. The DP relaxes one of them, the fixed $K$, and keeps the rest.</span>
 <span id="cb3-348"><a href="#cb3-348" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-349"><a href="#cb3-349" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-350"><a href="#cb3-350" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-351"><a href="#cb3-351" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb3-352"><a href="#cb3-352" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-353"><a href="#cb3-353" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb3-354"><a href="#cb3-354" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*, §25.1 "Introduction" (to clustering):** flat</span>
-<span id="cb3-355"><a href="#cb3-355" aria-hidden="true" tabindex="-1"></a>  versus hierarchical clustering, most flat methods needing a model-selection method for $K$; the Jain and</span>
-<span id="cb3-356"><a href="#cb3-356" aria-hidden="true" tabindex="-1"></a>  Dubes (1988) epigraph on validation; test-set likelihood not directly assessing a clustering (§25.1.2).</span>
-<span id="cb3-357"><a href="#cb3-357" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §25.2 "Dirichlet process mixture models":** finite mixtures as model-based clustering, choosing</span>
-<span id="cb3-358"><a href="#cb3-358" aria-hidden="true" tabindex="-1"></a>  $K$ as "the principle problem", the height–weight example (2, 3 or 4), no well-defined number of clusters, infinite mixtures and growth with data, the brief review after Sudderth (2006) and the pointer</span>
-<span id="cb3-359"><a href="#cb3-359" aria-hidden="true" tabindex="-1"></a>  to Hjort et al. (2010) (§25.2 intro); $G$ as a finite sum of spikes, exactly $K$ clusters, the samples at</span>
-<span id="cb3-360"><a href="#cb3-360" aria-hidden="true" tabindex="-1"></a>  $\alpha = 1$ and $N$ = 50, 500, 1,000, and why the infinite model can be cheaper (§25.2.1); the DP's</span>
-<span id="cb3-361"><a href="#cb3-361" aria-hidden="true" tabindex="-1"></a>  definition via finite partitions, the GP parallel, conjugacy and $\alpha$ as effective sample size</span>
-<span id="cb3-362"><a href="#cb3-362" aria-hidden="true" tabindex="-1"></a>  (§25.2.2); stick-breaking, GEM (Ewens 1990), discreteness (§25.2.2.1); the CRP, Pólya urn /</span>
-<span id="cb3-363"><a href="#cb3-363" aria-hidden="true" tabindex="-1"></a>  Blackwell–MacQueen, rich get richer, the power law, $\alpha \log N$, Pitman–Yor (§25.2.2.2); the DP as a</span>
-<span id="cb3-364"><a href="#cb3-364" aria-hidden="true" tabindex="-1"></a>  prior on mixture parameters, "data vectors rarely repeat exactly" (§25.2.3); the collapsed Gibbs sampler</span>
-<span id="cb3-365"><a href="#cb3-365" aria-hidden="true" tabindex="-1"></a>  (Neal 2000's "Algorithm 3"), the $K \to \infty$ link (Rasmussen 2000; Neal 2000), the 100-point example</span>
-<span id="cb3-366"><a href="#cb3-366" aria-hidden="true" tabindex="-1"></a>  with 200 samples and 50 burn-in, escaping local optima, the comparison with a $K = 4$ finite mixture,</span>
-<span id="cb3-367"><a href="#cb3-367" aria-hidden="true" tabindex="-1"></a>  other fitting methods (Daume 2007a; Mansinghka et al. 2007; Kurihara et al. 2006), and setting $\alpha$</span>
-<span id="cb3-368"><a href="#cb3-368" aria-hidden="true" tabindex="-1"></a>  and the base hyperparameters (Escobar &amp; West 1995; McAuliffe et al. 2006; Rasmussen 2000) (§25.2.4).</span>
-<span id="cb3-369"><a href="#cb3-369" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*My own additions, not Murphy's:* the voter-types framing in *Why it matters*; the three-step</span>
-<span id="cb3-370"><a href="#cb3-370" aria-hidden="true" tabindex="-1"></a>  restaurant-backwards description of the sampler (a paraphrase of his Algorithm 25.1); the reading of</span>
-<span id="cb3-371"><a href="#cb3-371" aria-hidden="true" tabindex="-1"></a>  $\alpha$'s effect for how-many-types questions; the whole of @fig-dp-k (a fresh simulation with a 1-D</span>
-<span id="cb3-372"><a href="#cb3-372" aria-hidden="true" tabindex="-1"></a>  Normal model, invented data, a skewed-group variant and the 5% threshold for sizeable clusters); the</span>
-<span id="cb3-373"><a href="#cb3-373" aria-hidden="true" tabindex="-1"></a>  cautions on posterior $K$ versus types, comparing $K$ across sample sizes, single Gibbs samples and</span>
-<span id="cb3-374"><a href="#cb3-374" aria-hidden="true" tabindex="-1"></a>  "nonparametric" not meaning assumption-free; the expected-table-count sum and the Normal–Normal</span>
-<span id="cb3-375"><a href="#cb3-375" aria-hidden="true" tabindex="-1"></a>  predictive formulas in the appendix.</span>
-<span id="cb3-376"><a href="#cb3-376" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-377"><a href="#cb3-377" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-378"><a href="#cb3-378" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
-<span id="cb3-379"><a href="#cb3-379" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-380"><a href="#cb3-380" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb3-381"><a href="#cb3-381" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-382"><a href="#cb3-382" aria-hidden="true" tabindex="-1"></a>**Finite mixture, two ways.** In Murphy's notation: <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-383"><a href="#cb3-383" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-384"><a href="#cb3-384" aria-hidden="true" tabindex="-1"></a>p(x_i \mid z_i = k, \theta) = p(x_i \mid \theta_k), \quad p(z_i = k \mid \pi) = \pi_k, \quad</span>
-<span id="cb3-385"><a href="#cb3-385" aria-hidden="true" tabindex="-1"></a>\pi \mid \alpha \sim \text{Dir}\big((\alpha/K)\mathbf 1_K\big),</span>
-<span id="cb3-386"><a href="#cb3-386" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-387"><a href="#cb3-387" aria-hidden="true" tabindex="-1"></a>with $\theta_k \sim H(\lambda)$ conjugate to $F$. Equivalently each $x_i$ has its own parameter</span>
-<span id="cb3-388"><a href="#cb3-388" aria-hidden="true" tabindex="-1"></a>$\theta_i \sim G$, where $G(\theta) = \sum_{k=1}^K \pi_k \delta_{\theta_k}(\theta)$ is a finite sum of</span>
-<span id="cb3-389"><a href="#cb3-389" aria-hidden="true" tabindex="-1"></a>spikes.</span>
-<span id="cb3-390"><a href="#cb3-390" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-391"><a href="#cb3-391" aria-hidden="true" tabindex="-1"></a>**The Dirichlet process.** $G \sim \text{DP}(\alpha, H)$ if, for every finite partition</span>
-<span id="cb3-392"><a href="#cb3-392" aria-hidden="true" tabindex="-1"></a>$(T_1, \dots, T_K)$ of the parameter space,</span>
-<span id="cb3-393"><a href="#cb3-393" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-394"><a href="#cb3-394" aria-hidden="true" tabindex="-1"></a>\big(G(T_1), \dots, G(T_K)\big) \sim \text{Dir}\big(\alpha H(T_1), \dots, \alpha H(T_K)\big).</span>
-<span id="cb3-395"><a href="#cb3-395" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-396"><a href="#cb3-396" aria-hidden="true" tabindex="-1"></a>After observing $\theta_1, \dots, \theta_N \sim G$, the posterior is again a DP: <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-397"><a href="#cb3-397" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-398"><a href="#cb3-398" aria-hidden="true" tabindex="-1"></a>G \mid \theta_{1:N}, \alpha, H \sim \text{DP}\Big(\alpha + N,\ \frac{1}{\alpha + N}\Big(\alpha H + \sum_{i=1}^N \delta_{\theta_i}\Big)\Big).</span>
-<span id="cb3-399"><a href="#cb3-399" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-400"><a href="#cb3-400" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-401"><a href="#cb3-401" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** the updated guess about $G$ blends the prior shape $H$, with weight $\alpha$, and the</span></span>
-<span id="cb3-402"><a href="#cb3-402" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; observed values, with weight 1 each.</span></span>
-<span id="cb3-403"><a href="#cb3-403" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-404"><a href="#cb3-404" aria-hidden="true" tabindex="-1"></a>**Stick-breaking.** <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-405"><a href="#cb3-405" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-406"><a href="#cb3-406" aria-hidden="true" tabindex="-1"></a>\beta_k \sim \text{Beta}(1, \alpha), \qquad \pi_k = \beta_k \prod_{l=1}^{k-1} (1 - \beta_l), \qquad</span>
-<span id="cb3-407"><a href="#cb3-407" aria-hidden="true" tabindex="-1"></a>G = \sum_{k=1}^\infty \pi_k \delta_{\theta_k}, \ \theta_k \sim H.</span>
-<span id="cb3-408"><a href="#cb3-408" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-409"><a href="#cb3-409" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-410"><a href="#cb3-410" aria-hidden="true" tabindex="-1"></a>**The Chinese restaurant process.** With $K$ occupied tables and $N_k$ customers at table $k$: <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-411"><a href="#cb3-411" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-412"><a href="#cb3-412" aria-hidden="true" tabindex="-1"></a>p(z_{N+1} = z \mid z_{1:N}, \alpha) = \frac{1}{\alpha + N}\Big(\alpha\, \mathbb I(z = k^*) + \sum_{k=1}^K N_k\, \mathbb I(z = k)\Big),</span>
+<span id="cb3-349"><a href="#cb3-349" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Validating clusters by how sensible they look.** Murphy opens his treatment of cluster evaluation with</span>
+<span id="cb3-350"><a href="#cb3-350" aria-hidden="true" tabindex="-1"></a>  Jain and Dubes (1988): "The validation of clustering structures is the most difficult and frustrating</span>
+<span id="cb3-351"><a href="#cb3-351" aria-hidden="true" tabindex="-1"></a>  part of cluster analysis." He also notes that a test-set likelihood, though always available for a</span>
+<span id="cb3-352"><a href="#cb3-352" aria-hidden="true" tabindex="-1"></a>  probabilistic model, does not directly assess the clustering it found. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-353"><a href="#cb3-353" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-354"><a href="#cb3-354" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-355"><a href="#cb3-355" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-356"><a href="#cb3-356" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb3-357"><a href="#cb3-357" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-358"><a href="#cb3-358" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb3-359"><a href="#cb3-359" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*, §25.1 "Introduction" (to clustering):** flat</span>
+<span id="cb3-360"><a href="#cb3-360" aria-hidden="true" tabindex="-1"></a>  versus hierarchical clustering, most flat methods needing a model-selection method for $K$; the Jain and</span>
+<span id="cb3-361"><a href="#cb3-361" aria-hidden="true" tabindex="-1"></a>  Dubes (1988) epigraph on validation; test-set likelihood not directly assessing a clustering (§25.1.2).</span>
+<span id="cb3-362"><a href="#cb3-362" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §25.2 "Dirichlet process mixture models":** finite mixtures as model-based clustering, choosing</span>
+<span id="cb3-363"><a href="#cb3-363" aria-hidden="true" tabindex="-1"></a>  $K$ as "the principle problem", the height–weight example (2, 3 or 4), no well-defined number of clusters, infinite mixtures and growth with data, the brief review after Sudderth (2006) and the pointer</span>
+<span id="cb3-364"><a href="#cb3-364" aria-hidden="true" tabindex="-1"></a>  to Hjort et al. (2010) (§25.2 intro); $G$ as a finite sum of spikes, exactly $K$ clusters, the samples at</span>
+<span id="cb3-365"><a href="#cb3-365" aria-hidden="true" tabindex="-1"></a>  $\alpha = 1$ and $N$ = 50, 500, 1,000, and why the infinite model can be cheaper (§25.2.1); the DP's</span>
+<span id="cb3-366"><a href="#cb3-366" aria-hidden="true" tabindex="-1"></a>  definition via finite partitions, the GP parallel, conjugacy and $\alpha$ as effective sample size</span>
+<span id="cb3-367"><a href="#cb3-367" aria-hidden="true" tabindex="-1"></a>  (§25.2.2); stick-breaking, GEM (Ewens 1990), discreteness (§25.2.2.1); the CRP, Pólya urn /</span>
+<span id="cb3-368"><a href="#cb3-368" aria-hidden="true" tabindex="-1"></a>  Blackwell–MacQueen, rich get richer, the power law, $\alpha \log N$, Pitman–Yor (§25.2.2.2); the DP as a</span>
+<span id="cb3-369"><a href="#cb3-369" aria-hidden="true" tabindex="-1"></a>  prior on mixture parameters, "data vectors rarely repeat exactly" (§25.2.3); the collapsed Gibbs sampler</span>
+<span id="cb3-370"><a href="#cb3-370" aria-hidden="true" tabindex="-1"></a>  (Neal 2000's "Algorithm 3"), the $K \to \infty$ link (Rasmussen 2000; Neal 2000), the 100-point example</span>
+<span id="cb3-371"><a href="#cb3-371" aria-hidden="true" tabindex="-1"></a>  with 200 samples and 50 burn-in, escaping local optima, the comparison with a $K = 4$ finite mixture,</span>
+<span id="cb3-372"><a href="#cb3-372" aria-hidden="true" tabindex="-1"></a>  other fitting methods (Daume 2007a; Mansinghka et al. 2007; Kurihara et al. 2006), and setting $\alpha$</span>
+<span id="cb3-373"><a href="#cb3-373" aria-hidden="true" tabindex="-1"></a>  and the base hyperparameters (Escobar &amp; West 1995; McAuliffe et al. 2006; Rasmussen 2000) (§25.2.4).</span>
+<span id="cb3-374"><a href="#cb3-374" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*My own additions, not Murphy's:* the voter-types framing in *Why it matters*; the three-step</span>
+<span id="cb3-375"><a href="#cb3-375" aria-hidden="true" tabindex="-1"></a>  restaurant-backwards description of the sampler (a paraphrase of his Algorithm 25.1); the reading of</span>
+<span id="cb3-376"><a href="#cb3-376" aria-hidden="true" tabindex="-1"></a>  $\alpha$'s effect for how-many-types questions; the whole of @fig-dp-k (a fresh simulation with a 1-D</span>
+<span id="cb3-377"><a href="#cb3-377" aria-hidden="true" tabindex="-1"></a>  Normal model, invented data, a skewed-group variant and the 5% threshold for sizeable clusters); the</span>
+<span id="cb3-378"><a href="#cb3-378" aria-hidden="true" tabindex="-1"></a>  cautions on posterior $K$ versus types, comparing $K$ across sample sizes, single Gibbs samples and</span>
+<span id="cb3-379"><a href="#cb3-379" aria-hidden="true" tabindex="-1"></a>  "nonparametric" not meaning assumption-free; the expected-table-count sum and the Normal–Normal</span>
+<span id="cb3-380"><a href="#cb3-380" aria-hidden="true" tabindex="-1"></a>  predictive formulas in the appendix.</span>
+<span id="cb3-381"><a href="#cb3-381" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-382"><a href="#cb3-382" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-383"><a href="#cb3-383" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
+<span id="cb3-384"><a href="#cb3-384" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-385"><a href="#cb3-385" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb3-386"><a href="#cb3-386" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-387"><a href="#cb3-387" aria-hidden="true" tabindex="-1"></a>**Finite mixture, two ways.** In Murphy's notation: <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-388"><a href="#cb3-388" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-389"><a href="#cb3-389" aria-hidden="true" tabindex="-1"></a>p(x_i \mid z_i = k, \theta) = p(x_i \mid \theta_k), \quad p(z_i = k \mid \pi) = \pi_k, \quad</span>
+<span id="cb3-390"><a href="#cb3-390" aria-hidden="true" tabindex="-1"></a>\pi \mid \alpha \sim \text{Dir}\big((\alpha/K)\mathbf 1_K\big),</span>
+<span id="cb3-391"><a href="#cb3-391" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-392"><a href="#cb3-392" aria-hidden="true" tabindex="-1"></a>with $\theta_k \sim H(\lambda)$ conjugate to $F$. Equivalently each $x_i$ has its own parameter</span>
+<span id="cb3-393"><a href="#cb3-393" aria-hidden="true" tabindex="-1"></a>$\theta_i \sim G$, where $G(\theta) = \sum_{k=1}^K \pi_k \delta_{\theta_k}(\theta)$ is a finite sum of</span>
+<span id="cb3-394"><a href="#cb3-394" aria-hidden="true" tabindex="-1"></a>spikes.</span>
+<span id="cb3-395"><a href="#cb3-395" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-396"><a href="#cb3-396" aria-hidden="true" tabindex="-1"></a>**The Dirichlet process.** $G \sim \text{DP}(\alpha, H)$ if, for every finite partition</span>
+<span id="cb3-397"><a href="#cb3-397" aria-hidden="true" tabindex="-1"></a>$(T_1, \dots, T_K)$ of the parameter space,</span>
+<span id="cb3-398"><a href="#cb3-398" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-399"><a href="#cb3-399" aria-hidden="true" tabindex="-1"></a>\big(G(T_1), \dots, G(T_K)\big) \sim \text{Dir}\big(\alpha H(T_1), \dots, \alpha H(T_K)\big).</span>
+<span id="cb3-400"><a href="#cb3-400" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-401"><a href="#cb3-401" aria-hidden="true" tabindex="-1"></a>After observing $\theta_1, \dots, \theta_N \sim G$, the posterior is again a DP: <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-402"><a href="#cb3-402" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-403"><a href="#cb3-403" aria-hidden="true" tabindex="-1"></a>G \mid \theta_{1:N}, \alpha, H \sim \text{DP}\Big(\alpha + N,\ \frac{1}{\alpha + N}\Big(\alpha H + \sum_{i=1}^N \delta_{\theta_i}\Big)\Big).</span>
+<span id="cb3-404"><a href="#cb3-404" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-405"><a href="#cb3-405" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-406"><a href="#cb3-406" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** the updated guess about $G$ blends the prior shape $H$, with weight $\alpha$, and the</span></span>
+<span id="cb3-407"><a href="#cb3-407" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; observed values, with weight 1 each.</span></span>
+<span id="cb3-408"><a href="#cb3-408" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-409"><a href="#cb3-409" aria-hidden="true" tabindex="-1"></a>**Stick-breaking.** <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-410"><a href="#cb3-410" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-411"><a href="#cb3-411" aria-hidden="true" tabindex="-1"></a>\beta_k \sim \text{Beta}(1, \alpha), \qquad \pi_k = \beta_k \prod_{l=1}^{k-1} (1 - \beta_l), \qquad</span>
+<span id="cb3-412"><a href="#cb3-412" aria-hidden="true" tabindex="-1"></a>G = \sum_{k=1}^\infty \pi_k \delta_{\theta_k}, \ \theta_k \sim H.</span>
 <span id="cb3-413"><a href="#cb3-413" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-414"><a href="#cb3-414" aria-hidden="true" tabindex="-1"></a>where $k^*$ is a new table. Murphy states that the number of occupied tables almost surely approaches</span>
-<span id="cb3-415"><a href="#cb3-415" aria-hidden="true" tabindex="-1"></a>$\alpha \log N$ as $N \to \infty$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> For finite $N$, the expected count is the sum of the</span>
-<span id="cb3-416"><a href="#cb3-416" aria-hidden="true" tabindex="-1"></a>new-table probabilities (a standard identity, not Murphy's),</span>
-<span id="cb3-417"><a href="#cb3-417" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-418"><a href="#cb3-418" aria-hidden="true" tabindex="-1"></a>\mathbb E<span class="co">[</span><span class="ot">K_N</span><span class="co">]</span> = \sum_{n=1}^{N} \frac{\alpha}{\alpha + n - 1},</span>
-<span id="cb3-419"><a href="#cb3-419" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-420"><a href="#cb3-420" aria-hidden="true" tabindex="-1"></a>which is what panel (a) of @fig-dp-k estimates by simulation.</span>
-<span id="cb3-421"><a href="#cb3-421" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-422"><a href="#cb3-422" aria-hidden="true" tabindex="-1"></a>**The DP mixture.** <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-423"><a href="#cb3-423" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-424"><a href="#cb3-424" aria-hidden="true" tabindex="-1"></a>\pi \sim \text{GEM}(\alpha), \quad z_i \sim \pi, \quad \theta_k \sim H(\lambda), \quad x_i \sim F(\theta_{z_i}).</span>
-<span id="cb3-425"><a href="#cb3-425" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-414"><a href="#cb3-414" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-415"><a href="#cb3-415" aria-hidden="true" tabindex="-1"></a>**The Chinese restaurant process.** With $K$ occupied tables and $N_k$ customers at table $k$: <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-416"><a href="#cb3-416" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-417"><a href="#cb3-417" aria-hidden="true" tabindex="-1"></a>p(z_{N+1} = z \mid z_{1:N}, \alpha) = \frac{1}{\alpha + N}\Big(\alpha\, \mathbb I(z = k^*) + \sum_{k=1}^K N_k\, \mathbb I(z = k)\Big),</span>
+<span id="cb3-418"><a href="#cb3-418" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-419"><a href="#cb3-419" aria-hidden="true" tabindex="-1"></a>where $k^*$ is a new table. Murphy states that the number of occupied tables almost surely approaches</span>
+<span id="cb3-420"><a href="#cb3-420" aria-hidden="true" tabindex="-1"></a>$\alpha \log N$ as $N \to \infty$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> For finite $N$, the expected count is the sum of the</span>
+<span id="cb3-421"><a href="#cb3-421" aria-hidden="true" tabindex="-1"></a>new-table probabilities (a standard identity, not Murphy's),</span>
+<span id="cb3-422"><a href="#cb3-422" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-423"><a href="#cb3-423" aria-hidden="true" tabindex="-1"></a>\mathbb E<span class="co">[</span><span class="ot">K_N</span><span class="co">]</span> = \sum_{n=1}^{N} \frac{\alpha}{\alpha + n - 1},</span>
+<span id="cb3-424"><a href="#cb3-424" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-425"><a href="#cb3-425" aria-hidden="true" tabindex="-1"></a>which is what panel (a) of @fig-dp-k estimates by simulation.</span>
 <span id="cb3-426"><a href="#cb3-426" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-427"><a href="#cb3-427" aria-hidden="true" tabindex="-1"></a>**Collapsed Gibbs update.** <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-427"><a href="#cb3-427" aria-hidden="true" tabindex="-1"></a>**The DP mixture.** <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
 <span id="cb3-428"><a href="#cb3-428" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-429"><a href="#cb3-429" aria-hidden="true" tabindex="-1"></a>p(z_i = k \mid z_{-i}, x, \alpha, \lambda) \propto</span>
-<span id="cb3-430"><a href="#cb3-430" aria-hidden="true" tabindex="-1"></a>\begin{cases}</span>
-<span id="cb3-431"><a href="#cb3-431" aria-hidden="true" tabindex="-1"></a>\dfrac{N_{k,-i}}{\alpha + N - 1}\; p(x_i \mid x_{-i,k}, \lambda) &amp; k \text{ an existing cluster},<span class="sc">\\</span><span class="co">[</span><span class="ot">2ex</span><span class="co">]</span></span>
-<span id="cb3-432"><a href="#cb3-432" aria-hidden="true" tabindex="-1"></a>\dfrac{\alpha}{\alpha + N - 1}\; p(x_i \mid \lambda) &amp; k = k^* \text{ a new cluster},</span>
-<span id="cb3-433"><a href="#cb3-433" aria-hidden="true" tabindex="-1"></a>\end{cases}</span>
-<span id="cb3-434"><a href="#cb3-434" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-435"><a href="#cb3-435" aria-hidden="true" tabindex="-1"></a>where $p(x_i \mid x_{-i,k}, \lambda)$ is cluster $k$'s posterior predictive and</span>
-<span id="cb3-436"><a href="#cb3-436" aria-hidden="true" tabindex="-1"></a>$p(x_i \mid \lambda) = \int p(x_i \mid \theta) H(\theta \mid \lambda)\, d\theta$ the prior predictive. For a</span>
-<span id="cb3-437"><a href="#cb3-437" aria-hidden="true" tabindex="-1"></a>finite mixture the prior factor is $(N_{k,-i} + \alpha/K)/(\alpha + N - 1)$, which tends to the DP's as</span>
-<span id="cb3-438"><a href="#cb3-438" aria-hidden="true" tabindex="-1"></a>$K \to \infty$ (Rasmussen 2000; Neal 2000). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-439"><a href="#cb3-439" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-440"><a href="#cb3-440" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** join a table in proportion to its size times how well you fit it; start a new one in</span></span>
-<span id="cb3-441"><a href="#cb3-441" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; proportion to $\alpha$ times how well you fit a cluster you have not seen yet.</span></span>
-<span id="cb3-442"><a href="#cb3-442" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-443"><a href="#cb3-443" aria-hidden="true" tabindex="-1"></a>**The predictives in @fig-dp-k** (standard Normal–Normal algebra, mine). With $F = N(\mu, \sigma^2)$,</span>
-<span id="cb3-444"><a href="#cb3-444" aria-hidden="true" tabindex="-1"></a>$\sigma^2$ known, and $H = N(m_0, \tau^2)$, a cluster holding $n_k$ points with sum $s_k$ has</span>
-<span id="cb3-445"><a href="#cb3-445" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-446"><a href="#cb3-446" aria-hidden="true" tabindex="-1"></a>p(x_i \mid x_{-i,k}) = N\big(x_i;\ \mu_k,\ v_k + \sigma^2\big), \quad</span>
-<span id="cb3-447"><a href="#cb3-447" aria-hidden="true" tabindex="-1"></a>v_k = \Big(\frac{1}{\tau^2} + \frac{n_k}{\sigma^2}\Big)^{-1}, \quad</span>
-<span id="cb3-448"><a href="#cb3-448" aria-hidden="true" tabindex="-1"></a>\mu_k = v_k\Big(\frac{m_0}{\tau^2} + \frac{s_k}{\sigma^2}\Big),</span>
-<span id="cb3-449"><a href="#cb3-449" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-450"><a href="#cb3-450" aria-hidden="true" tabindex="-1"></a>and a new cluster has $p(x_i \mid \lambda) = N(x_i;\ m_0,\ \tau^2 + \sigma^2)$. The figure uses</span>
-<span id="cb3-451"><a href="#cb3-451" aria-hidden="true" tabindex="-1"></a>$\sigma^2 = 1$, $m_0 = 0$, $\tau^2 = 25$.</span>
-<span id="cb3-452"><a href="#cb3-452" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-453"><a href="#cb3-453" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-454"><a href="#cb3-454" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-455"><a href="#cb3-455" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb3-456"><a href="#cb3-456" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-457"><a href="#cb3-457" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">mixture models &amp; EM</span><span class="co">](mixture-models-and-em.qmd)</span> (the finite mixture this makes</span>
-<span id="cb3-458"><a href="#cb3-458" aria-hidden="true" tabindex="-1"></a>  infinite), <span class="co">[</span><span class="ot">searching for groups</span><span class="co">](latent-classes-and-sem-trees.qmd)</span> (choosing $K$ by BIC, entropy and</span>
-<span id="cb3-459"><a href="#cb3-459" aria-hidden="true" tabindex="-1"></a>  bootstrap tests, the approach this replaces), and the Gibbs sampling of</span>
-<span id="cb3-460"><a href="#cb3-460" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">MCMC in depth</span><span class="co">](../02-inference/mcmc-in-depth.qmd)</span>.</span>
-<span id="cb3-461"><a href="#cb3-461" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Echoes:** <span class="co">[</span><span class="ot">Gaussian processes</span><span class="co">](gaussian-processes.qmd)</span> (the other non-parametric prior, over functions</span>
-<span id="cb3-462"><a href="#cb3-462" aria-hidden="true" tabindex="-1"></a>  rather than distributions), <span class="co">[</span><span class="ot">variational inference</span><span class="co">](variational-inference.qmd)</span> (whose "rich get richer"</span>
-<span id="cb3-463"><a href="#cb3-463" aria-hidden="true" tabindex="-1"></a>  pruning of mixture components is the same dynamic, and a fast way to fit a DPMM), and</span>
-<span id="cb3-464"><a href="#cb3-464" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">hierarchical Bayesian models</span><span class="co">](../02-inference/hierarchical-bayesian-models.qmd)</span> (priors on</span>
-<span id="cb3-465"><a href="#cb3-465" aria-hidden="true" tabindex="-1"></a>  hyperparameters such as $\alpha$).</span>
-<span id="cb3-466"><a href="#cb3-466" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Applied in:** <span class="co">[</span><span class="ot">topic models beyond LDA</span><span class="co">](topic-models-beyond-lda.qmd)</span> (non-parametric priors as one way</span>
-<span id="cb3-467"><a href="#cb3-467" aria-hidden="true" tabindex="-1"></a>  to choose the number of topics) and <span class="co">[</span><span class="ot">statistical network models</span><span class="co">](../complexity/statistical-network-models.qmd)</span></span>
-<span id="cb3-468"><a href="#cb3-468" aria-hidden="true" tabindex="-1"></a>  (the infinite relational model, a block model with a Dirichlet process in place of a fixed number of</span>
-<span id="cb3-469"><a href="#cb3-469" aria-hidden="true" tabindex="-1"></a>  blocks).</span>
-<span id="cb3-470"><a href="#cb3-470" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Contrast with:** <span class="co">[</span><span class="ot">unsupervised learning</span><span class="co">](unsupervised-learning.qmd)</span> (k-means and hierarchical</span>
-<span id="cb3-471"><a href="#cb3-471" aria-hidden="true" tabindex="-1"></a>  clustering, where $K$ is chosen by hand or by cutting a tree), <span class="co">[</span><span class="ot">hierarchical clustering</span><span class="co">](hierarchical-clustering.qmd)</span></span>
-<span id="cb3-472"><a href="#cb3-472" aria-hidden="true" tabindex="-1"></a>  (whose Bayesian version computes a lower bound on a DP mixture's marginal likelihood over tree-consistent</span>
-<span id="cb3-473"><a href="#cb3-473" aria-hidden="true" tabindex="-1"></a>  partitions) and</span>
-<span id="cb3-474"><a href="#cb3-474" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">Bayesian model comparison</span><span class="co">](../02-inference/bayesian-model-comparison.qmd)</span> (comparing fixed-$K$ models by</span>
-<span id="cb3-475"><a href="#cb3-475" aria-hidden="true" tabindex="-1"></a>  their evidence instead).</span>
+<span id="cb3-429"><a href="#cb3-429" aria-hidden="true" tabindex="-1"></a>\pi \sim \text{GEM}(\alpha), \quad z_i \sim \pi, \quad \theta_k \sim H(\lambda), \quad x_i \sim F(\theta_{z_i}).</span>
+<span id="cb3-430"><a href="#cb3-430" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-431"><a href="#cb3-431" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-432"><a href="#cb3-432" aria-hidden="true" tabindex="-1"></a>**Collapsed Gibbs update.** <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-433"><a href="#cb3-433" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-434"><a href="#cb3-434" aria-hidden="true" tabindex="-1"></a>p(z_i = k \mid z_{-i}, x, \alpha, \lambda) \propto</span>
+<span id="cb3-435"><a href="#cb3-435" aria-hidden="true" tabindex="-1"></a>\begin{cases}</span>
+<span id="cb3-436"><a href="#cb3-436" aria-hidden="true" tabindex="-1"></a>\dfrac{N_{k,-i}}{\alpha + N - 1}\; p(x_i \mid x_{-i,k}, \lambda) &amp; k \text{ an existing cluster},<span class="sc">\\</span><span class="co">[</span><span class="ot">2ex</span><span class="co">]</span></span>
+<span id="cb3-437"><a href="#cb3-437" aria-hidden="true" tabindex="-1"></a>\dfrac{\alpha}{\alpha + N - 1}\; p(x_i \mid \lambda) &amp; k = k^* \text{ a new cluster},</span>
+<span id="cb3-438"><a href="#cb3-438" aria-hidden="true" tabindex="-1"></a>\end{cases}</span>
+<span id="cb3-439"><a href="#cb3-439" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-440"><a href="#cb3-440" aria-hidden="true" tabindex="-1"></a>where $p(x_i \mid x_{-i,k}, \lambda)$ is cluster $k$'s posterior predictive and</span>
+<span id="cb3-441"><a href="#cb3-441" aria-hidden="true" tabindex="-1"></a>$p(x_i \mid \lambda) = \int p(x_i \mid \theta) H(\theta \mid \lambda)\, d\theta$ the prior predictive. For a</span>
+<span id="cb3-442"><a href="#cb3-442" aria-hidden="true" tabindex="-1"></a>finite mixture the prior factor is $(N_{k,-i} + \alpha/K)/(\alpha + N - 1)$, which tends to the DP's as</span>
+<span id="cb3-443"><a href="#cb3-443" aria-hidden="true" tabindex="-1"></a>$K \to \infty$ (Rasmussen 2000; Neal 2000). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-444"><a href="#cb3-444" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-445"><a href="#cb3-445" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** join a table in proportion to its size times how well you fit it; start a new one in</span></span>
+<span id="cb3-446"><a href="#cb3-446" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; proportion to $\alpha$ times how well you fit a cluster you have not seen yet.</span></span>
+<span id="cb3-447"><a href="#cb3-447" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-448"><a href="#cb3-448" aria-hidden="true" tabindex="-1"></a>**The predictives in @fig-dp-k** (standard Normal–Normal algebra, mine). With $F = N(\mu, \sigma^2)$,</span>
+<span id="cb3-449"><a href="#cb3-449" aria-hidden="true" tabindex="-1"></a>$\sigma^2$ known, and $H = N(m_0, \tau^2)$, a cluster holding $n_k$ points with sum $s_k$ has</span>
+<span id="cb3-450"><a href="#cb3-450" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-451"><a href="#cb3-451" aria-hidden="true" tabindex="-1"></a>p(x_i \mid x_{-i,k}) = N\big(x_i;\ \mu_k,\ v_k + \sigma^2\big), \quad</span>
+<span id="cb3-452"><a href="#cb3-452" aria-hidden="true" tabindex="-1"></a>v_k = \Big(\frac{1}{\tau^2} + \frac{n_k}{\sigma^2}\Big)^{-1}, \quad</span>
+<span id="cb3-453"><a href="#cb3-453" aria-hidden="true" tabindex="-1"></a>\mu_k = v_k\Big(\frac{m_0}{\tau^2} + \frac{s_k}{\sigma^2}\Big),</span>
+<span id="cb3-454"><a href="#cb3-454" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-455"><a href="#cb3-455" aria-hidden="true" tabindex="-1"></a>and a new cluster has $p(x_i \mid \lambda) = N(x_i;\ m_0,\ \tau^2 + \sigma^2)$. The figure uses</span>
+<span id="cb3-456"><a href="#cb3-456" aria-hidden="true" tabindex="-1"></a>$\sigma^2 = 1$, $m_0 = 0$, $\tau^2 = 25$.</span>
+<span id="cb3-457"><a href="#cb3-457" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-458"><a href="#cb3-458" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-459"><a href="#cb3-459" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-460"><a href="#cb3-460" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb3-461"><a href="#cb3-461" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-462"><a href="#cb3-462" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">mixture models &amp; EM</span><span class="co">](mixture-models-and-em.qmd)</span> (the finite mixture this makes</span>
+<span id="cb3-463"><a href="#cb3-463" aria-hidden="true" tabindex="-1"></a>  infinite), <span class="co">[</span><span class="ot">searching for groups</span><span class="co">](latent-classes-and-sem-trees.qmd)</span> (choosing $K$ by BIC, entropy and</span>
+<span id="cb3-464"><a href="#cb3-464" aria-hidden="true" tabindex="-1"></a>  bootstrap tests, the approach this replaces), and the Gibbs sampling of</span>
+<span id="cb3-465"><a href="#cb3-465" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">MCMC in depth</span><span class="co">](../02-inference/mcmc-in-depth.qmd)</span>.</span>
+<span id="cb3-466"><a href="#cb3-466" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Echoes:** <span class="co">[</span><span class="ot">Gaussian processes</span><span class="co">](gaussian-processes.qmd)</span> (the other non-parametric prior, over functions</span>
+<span id="cb3-467"><a href="#cb3-467" aria-hidden="true" tabindex="-1"></a>  rather than distributions), <span class="co">[</span><span class="ot">variational inference</span><span class="co">](variational-inference.qmd)</span> (whose "rich get richer"</span>
+<span id="cb3-468"><a href="#cb3-468" aria-hidden="true" tabindex="-1"></a>  pruning of mixture components is the same dynamic, and a fast way to fit a DPMM), and</span>
+<span id="cb3-469"><a href="#cb3-469" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">hierarchical Bayesian models</span><span class="co">](../02-inference/hierarchical-bayesian-models.qmd)</span> (priors on</span>
+<span id="cb3-470"><a href="#cb3-470" aria-hidden="true" tabindex="-1"></a>  hyperparameters such as $\alpha$).</span>
+<span id="cb3-471"><a href="#cb3-471" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Applied in:** <span class="co">[</span><span class="ot">topic models beyond LDA</span><span class="co">](topic-models-beyond-lda.qmd)</span> (non-parametric priors as one way</span>
+<span id="cb3-472"><a href="#cb3-472" aria-hidden="true" tabindex="-1"></a>  to choose the number of topics) and <span class="co">[</span><span class="ot">statistical network models</span><span class="co">](../complexity/statistical-network-models.qmd)</span></span>
+<span id="cb3-473"><a href="#cb3-473" aria-hidden="true" tabindex="-1"></a>  (the infinite relational model, a block model with a Dirichlet process in place of a fixed number of</span>
+<span id="cb3-474"><a href="#cb3-474" aria-hidden="true" tabindex="-1"></a>  blocks).</span>
+<span id="cb3-475"><a href="#cb3-475" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Contrast with:** <span class="co">[</span><span class="ot">unsupervised learning</span><span class="co">](unsupervised-learning.qmd)</span> (k-means and hierarchical</span>
+<span id="cb3-476"><a href="#cb3-476" aria-hidden="true" tabindex="-1"></a>  clustering, where $K$ is chosen by hand or by cutting a tree), <span class="co">[</span><span class="ot">hierarchical clustering</span><span class="co">](hierarchical-clustering.qmd)</span></span>
+<span id="cb3-477"><a href="#cb3-477" aria-hidden="true" tabindex="-1"></a>  (whose Bayesian version computes a lower bound on a DP mixture's marginal likelihood over tree-consistent</span>
+<span id="cb3-478"><a href="#cb3-478" aria-hidden="true" tabindex="-1"></a>  partitions) and</span>
+<span id="cb3-479"><a href="#cb3-479" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">Bayesian model comparison</span><span class="co">](../02-inference/bayesian-model-comparison.qmd)</span> (comparing fixed-$K$ models by</span>
+<span id="cb3-480"><a href="#cb3-480" aria-hidden="true" tabindex="-1"></a>  their evidence instead).</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
