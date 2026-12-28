@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="‘Important’ has many meanings (popular, well-placed, reachable, prestigious), and the measures that capture them genuinely disagree. The disagreement is the insight.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/complexity/centrality_files/figure-html/fig-centrality-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="The same 15-node network drawn three times, two clusters joined through one bridge node outlined in orange, with node size showing the score. Under degree the bridge is small; under betweenness it is the largest node in the network; under eigenvector it is small again and the large nodes are all in the left-hand cluster while the right-hand cluster's nodes shrink to dots. Which node counts as important depends on the measure.">
 <meta property="og:image:height" content="724">
 <meta property="og:image:width" content="1939">
 </head>
@@ -801,10 +802,10 @@ A\mathbf{v} = \lambda \mathbf{v} \quad(\lambda = \text{largest eigenvalue}),
 <span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-centrality" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-centrality" class="quarto-float quarto-figure quarto-figure-center anchored" alt="The same 15-node network drawn three times, two clusters joined through one bridge node outlined in orange, with node size showing the score. Under degree the bridge is small; under betweenness it is the largest node in the network; under eigenvector it is small again and the large nodes are all in the left-hand cluster while the right-hand cluster's nodes shrink to dots. Which node counts as important depends on the measure.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-centrality-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="centrality_files/figure-html/fig-centrality-output-1.png" width="970" height="362" class="figure-img">
+<img src="centrality_files/figure-html/fig-centrality-output-1.png" alt="The same 15-node network drawn three times, two clusters joined through one bridge node outlined in orange, with node size showing the score. Under degree the bridge is small; under betweenness it is the largest node in the network; under eigenvector it is small again and the large nodes are all in the left-hand cluster while the right-hand cluster's nodes shrink to dots. Which node counts as important depends on the measure." width="970" height="362" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-centrality-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: The same network scored by three centralities (node size ∝ score), computed by hand. Two dense communities are joined by a single BRIDGE node (orange outline). Degree (left): the bridge is small, with only two connections. Betweenness (middle): the bridge is the largest node, its two neighbours just behind, because every shortest path between the communities runs through it (Brandes’ algorithm). Eigenvector (right): the bridge shrinks again, and the scores pile up in the denser left-hand community while the right-hand one almost vanishes: prestige by association, concentrated where the links are. Same node, three verdicts. Choosing the centrality is choosing the definition of ‘important.’
@@ -1698,154 +1699,155 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-centrality</span></span>
 <span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "The same network scored by three centralities (node size ∝ score), computed by hand. Two dense communities are joined by a single BRIDGE node (orange outline). Degree (left): the bridge is small, with only two connections. Betweenness (middle): the bridge is the largest node, its two neighbours just behind, because every shortest path between the communities runs through it (Brandes' algorithm). Eigenvector (right): the bridge shrinks again, and the scores pile up in the denser left-hand community while the right-hand one almost vanishes: prestige by association, concentrated where the links are. Same node, three verdicts. Choosing the centrality is choosing the definition of 'important.'"</span></span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (betweenness via Brandes; eigenvector via power iteration, by hand)"</span></span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections <span class="im">import</span> deque</span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">2</span>)</span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>A <span class="op">=</span> np.zeros((<span class="dv">15</span>, <span class="dv">15</span>), <span class="bu">int</span>)</span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="ex">connect</span>(nodes, p):</span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> a <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(nodes)):</span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(a<span class="op">+</span><span class="dv">1</span>, <span class="bu">len</span>(nodes)):</span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> rng.random() <span class="op">&lt;</span> p: A[nodes[a], nodes[b]] <span class="op">=</span> A[nodes[b], nodes[a]] <span class="op">=</span> <span class="dv">1</span></span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>cluA, cluB, bridge <span class="op">=</span> <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">0</span>, <span class="dv">7</span>)), <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">7</span>, <span class="dv">14</span>)), <span class="dv">14</span></span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="ex">connect</span>(cluA, <span class="fl">0.6</span>)<span class="op">;</span> <span class="ex">connect</span>(cluB, <span class="fl">0.6</span>)</span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> u <span class="kw">in</span> (cluA[<span class="dv">0</span>], cluA[<span class="dv">1</span>]): A[u, cluA[(cluA.index(u)<span class="op">+</span><span class="dv">1</span>)]] <span class="op">=</span> A[cluA[(cluA.index(u)<span class="op">+</span><span class="dv">1</span>)], u] <span class="op">=</span> <span class="dv">1</span>  <span class="co"># ensure connected</span></span>
-<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>A[bridge, <span class="dv">3</span>] <span class="op">=</span> A[<span class="dv">3</span>, bridge] <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> A[bridge, <span class="dv">10</span>] <span class="op">=</span> A[<span class="dv">10</span>, bridge] <span class="op">=</span> <span class="dv">1</span>   <span class="co"># the ONLY A-B link</span></span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">15</span><span class="op">;</span> adj <span class="op">=</span> [np.where(A[i])[<span class="dv">0</span>] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)]</span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a><span class="co"># degree</span></span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>deg <span class="op">=</span> A.<span class="bu">sum</span>(<span class="dv">1</span>).astype(<span class="bu">float</span>)</span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a><span class="co"># betweenness via Brandes (unweighted)</span></span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>btw <span class="op">=</span> np.zeros(N)</span>
-<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(N):</span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>    S <span class="op">=</span> []<span class="op">;</span> P <span class="op">=</span> [[] <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(N)]<span class="op">;</span> sigma <span class="op">=</span> np.zeros(N)<span class="op">;</span> sigma[s] <span class="op">=</span> <span class="dv">1</span></span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>    d <span class="op">=</span> np.full(N, <span class="op">-</span><span class="dv">1</span>)<span class="op">;</span> d[s] <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> Q <span class="op">=</span> deque([s])</span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> Q:</span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>        v <span class="op">=</span> Q.popleft()<span class="op">;</span> S.append(v)</span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> w <span class="kw">in</span> adj[v]:</span>
-<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> d[w] <span class="op">&lt;</span> <span class="dv">0</span>: d[w] <span class="op">=</span> d[v]<span class="op">+</span><span class="dv">1</span><span class="op">;</span> Q.append(w)</span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> d[w] <span class="op">==</span> d[v]<span class="op">+</span><span class="dv">1</span>: sigma[w] <span class="op">+=</span> sigma[v]<span class="op">;</span> P[w].append(v)</span>
-<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>    delta <span class="op">=</span> np.zeros(N)</span>
-<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> S:</span>
-<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>        w <span class="op">=</span> S.pop()</span>
-<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> v <span class="kw">in</span> P[w]: delta[v] <span class="op">+=</span> (sigma[v]<span class="op">/</span>sigma[w])<span class="op">*</span>(<span class="dv">1</span><span class="op">+</span>delta[w])</span>
-<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> w <span class="op">!=</span> s: btw[w] <span class="op">+=</span> delta[w]</span>
-<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>btw <span class="op">/=</span> <span class="dv">2</span></span>
-<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="co"># eigenvector centrality via power iteration</span></span>
-<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>v <span class="op">=</span> np.ones(N)</span>
-<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">200</span>):</span>
-<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>    v <span class="op">=</span> A <span class="op">@</span> v<span class="op">;</span> v <span class="op">/=</span> np.linalg.norm(v)</span>
-<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>eig <span class="op">=</span> v</span>
-<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="fl">10.2</span>, <span class="fl">3.8</span>))</span>
-<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>ang <span class="op">=</span> {}<span class="op">;</span> posA <span class="op">=</span> np.c_[<span class="fl">0.2</span><span class="op">+</span><span class="fl">0.12</span><span class="op">*</span>np.cos(np.linspace(<span class="dv">0</span>,<span class="dv">2</span><span class="op">*</span>np.pi,<span class="dv">7</span>,endpoint<span class="op">=</span><span class="va">False</span>)),</span>
-<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>                       <span class="fl">0.5</span><span class="op">+</span><span class="fl">0.22</span><span class="op">*</span>np.sin(np.linspace(<span class="dv">0</span>,<span class="dv">2</span><span class="op">*</span>np.pi,<span class="dv">7</span>,endpoint<span class="op">=</span><span class="va">False</span>))]</span>
-<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>posB <span class="op">=</span> np.c_[<span class="fl">0.8</span><span class="op">+</span><span class="fl">0.12</span><span class="op">*</span>np.cos(np.linspace(<span class="dv">0</span>,<span class="dv">2</span><span class="op">*</span>np.pi,<span class="dv">7</span>,endpoint<span class="op">=</span><span class="va">False</span>)),</span>
-<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>             <span class="fl">0.5</span><span class="op">+</span><span class="fl">0.22</span><span class="op">*</span>np.sin(np.linspace(<span class="dv">0</span>,<span class="dv">2</span><span class="op">*</span>np.pi,<span class="dv">7</span>,endpoint<span class="op">=</span><span class="va">False</span>))]</span>
-<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>pos <span class="op">=</span> np.vstack([posA, posB, [[<span class="fl">0.5</span>, <span class="fl">0.5</span>]]])</span>
-<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, score, name <span class="kw">in</span> <span class="bu">zip</span>(axes, [deg, btw, eig], [<span class="st">"degree"</span>, <span class="st">"betweenness"</span>, <span class="st">"eigenvector"</span>]):</span>
-<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N):</span>
-<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> j <span class="kw">in</span> adj[i]:</span>
-<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> j <span class="op">&gt;</span> i: ax.plot(<span class="op">*</span><span class="bu">zip</span>(pos[i], pos[j]), color<span class="op">=</span><span class="st">"#dcdccf"</span>, lw<span class="op">=</span><span class="fl">0.7</span>, zorder<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> <span class="dv">60</span> <span class="op">+</span> <span class="dv">1400</span><span class="op">*</span>(score<span class="op">/</span>score.<span class="bu">max</span>())</span>
-<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>    ax.scatter(pos[:,<span class="dv">0</span>], pos[:,<span class="dv">1</span>], s<span class="op">=</span>s, color<span class="op">=</span><span class="st">"#161613"</span>, zorder<span class="op">=</span><span class="dv">2</span>)</span>
-<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>    ax.scatter(<span class="op">*</span>pos[bridge], s<span class="op">=</span><span class="dv">60</span><span class="op">+</span><span class="dv">1400</span><span class="op">*</span>(score[bridge]<span class="op">/</span>score.<span class="bu">max</span>()), facecolor<span class="op">=</span><span class="st">"#161613"</span>,</span>
-<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>               edgecolor<span class="op">=</span><span class="st">"#e8531d"</span>, linewidth<span class="op">=</span><span class="fl">2.5</span>, zorder<span class="op">=</span><span class="dv">3</span>)</span>
-<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>    ax.set_title(name)<span class="op">;</span> ax.axis(<span class="st">"off"</span>)<span class="op">;</span> ax.set_xlim(<span class="dv">0</span>,<span class="dv">1</span>)<span class="op">;</span> ax.set_ylim(<span class="fl">0.15</span>,<span class="fl">0.85</span>)</span>
-<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Same network, three notions of 'important': watch the bridge node (orange outline)"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
-<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "The same 15-node network drawn three times, two clusters joined through one bridge node outlined in orange, with node size showing the score. Under degree the bridge is small; under betweenness it is the largest node in the network; under eigenvector it is small again and the large nodes are all in the left-hand cluster while the right-hand cluster's nodes shrink to dots. Which node counts as important depends on the measure."</span></span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (betweenness via Brandes; eigenvector via power iteration, by hand)"</span></span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections <span class="im">import</span> deque</span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">2</span>)</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>A <span class="op">=</span> np.zeros((<span class="dv">15</span>, <span class="dv">15</span>), <span class="bu">int</span>)</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="ex">connect</span>(nodes, p):</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> a <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(nodes)):</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(a<span class="op">+</span><span class="dv">1</span>, <span class="bu">len</span>(nodes)):</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> rng.random() <span class="op">&lt;</span> p: A[nodes[a], nodes[b]] <span class="op">=</span> A[nodes[b], nodes[a]] <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>cluA, cluB, bridge <span class="op">=</span> <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">0</span>, <span class="dv">7</span>)), <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">7</span>, <span class="dv">14</span>)), <span class="dv">14</span></span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="ex">connect</span>(cluA, <span class="fl">0.6</span>)<span class="op">;</span> <span class="ex">connect</span>(cluB, <span class="fl">0.6</span>)</span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> u <span class="kw">in</span> (cluA[<span class="dv">0</span>], cluA[<span class="dv">1</span>]): A[u, cluA[(cluA.index(u)<span class="op">+</span><span class="dv">1</span>)]] <span class="op">=</span> A[cluA[(cluA.index(u)<span class="op">+</span><span class="dv">1</span>)], u] <span class="op">=</span> <span class="dv">1</span>  <span class="co"># ensure connected</span></span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>A[bridge, <span class="dv">3</span>] <span class="op">=</span> A[<span class="dv">3</span>, bridge] <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> A[bridge, <span class="dv">10</span>] <span class="op">=</span> A[<span class="dv">10</span>, bridge] <span class="op">=</span> <span class="dv">1</span>   <span class="co"># the ONLY A-B link</span></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">15</span><span class="op">;</span> adj <span class="op">=</span> [np.where(A[i])[<span class="dv">0</span>] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)]</span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="co"># degree</span></span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>deg <span class="op">=</span> A.<span class="bu">sum</span>(<span class="dv">1</span>).astype(<span class="bu">float</span>)</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a><span class="co"># betweenness via Brandes (unweighted)</span></span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>btw <span class="op">=</span> np.zeros(N)</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(N):</span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>    S <span class="op">=</span> []<span class="op">;</span> P <span class="op">=</span> [[] <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(N)]<span class="op">;</span> sigma <span class="op">=</span> np.zeros(N)<span class="op">;</span> sigma[s] <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>    d <span class="op">=</span> np.full(N, <span class="op">-</span><span class="dv">1</span>)<span class="op">;</span> d[s] <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> Q <span class="op">=</span> deque([s])</span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> Q:</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>        v <span class="op">=</span> Q.popleft()<span class="op">;</span> S.append(v)</span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> w <span class="kw">in</span> adj[v]:</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> d[w] <span class="op">&lt;</span> <span class="dv">0</span>: d[w] <span class="op">=</span> d[v]<span class="op">+</span><span class="dv">1</span><span class="op">;</span> Q.append(w)</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> d[w] <span class="op">==</span> d[v]<span class="op">+</span><span class="dv">1</span>: sigma[w] <span class="op">+=</span> sigma[v]<span class="op">;</span> P[w].append(v)</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>    delta <span class="op">=</span> np.zeros(N)</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> S:</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>        w <span class="op">=</span> S.pop()</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> v <span class="kw">in</span> P[w]: delta[v] <span class="op">+=</span> (sigma[v]<span class="op">/</span>sigma[w])<span class="op">*</span>(<span class="dv">1</span><span class="op">+</span>delta[w])</span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> w <span class="op">!=</span> s: btw[w] <span class="op">+=</span> delta[w]</span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>btw <span class="op">/=</span> <span class="dv">2</span></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a><span class="co"># eigenvector centrality via power iteration</span></span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>v <span class="op">=</span> np.ones(N)</span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">200</span>):</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>    v <span class="op">=</span> A <span class="op">@</span> v<span class="op">;</span> v <span class="op">/=</span> np.linalg.norm(v)</span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>eig <span class="op">=</span> v</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="fl">10.2</span>, <span class="fl">3.8</span>))</span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>ang <span class="op">=</span> {}<span class="op">;</span> posA <span class="op">=</span> np.c_[<span class="fl">0.2</span><span class="op">+</span><span class="fl">0.12</span><span class="op">*</span>np.cos(np.linspace(<span class="dv">0</span>,<span class="dv">2</span><span class="op">*</span>np.pi,<span class="dv">7</span>,endpoint<span class="op">=</span><span class="va">False</span>)),</span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>                       <span class="fl">0.5</span><span class="op">+</span><span class="fl">0.22</span><span class="op">*</span>np.sin(np.linspace(<span class="dv">0</span>,<span class="dv">2</span><span class="op">*</span>np.pi,<span class="dv">7</span>,endpoint<span class="op">=</span><span class="va">False</span>))]</span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>posB <span class="op">=</span> np.c_[<span class="fl">0.8</span><span class="op">+</span><span class="fl">0.12</span><span class="op">*</span>np.cos(np.linspace(<span class="dv">0</span>,<span class="dv">2</span><span class="op">*</span>np.pi,<span class="dv">7</span>,endpoint<span class="op">=</span><span class="va">False</span>)),</span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>             <span class="fl">0.5</span><span class="op">+</span><span class="fl">0.22</span><span class="op">*</span>np.sin(np.linspace(<span class="dv">0</span>,<span class="dv">2</span><span class="op">*</span>np.pi,<span class="dv">7</span>,endpoint<span class="op">=</span><span class="va">False</span>))]</span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>pos <span class="op">=</span> np.vstack([posA, posB, [[<span class="fl">0.5</span>, <span class="fl">0.5</span>]]])</span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, score, name <span class="kw">in</span> <span class="bu">zip</span>(axes, [deg, btw, eig], [<span class="st">"degree"</span>, <span class="st">"betweenness"</span>, <span class="st">"eigenvector"</span>]):</span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N):</span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> j <span class="kw">in</span> adj[i]:</span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> j <span class="op">&gt;</span> i: ax.plot(<span class="op">*</span><span class="bu">zip</span>(pos[i], pos[j]), color<span class="op">=</span><span class="st">"#dcdccf"</span>, lw<span class="op">=</span><span class="fl">0.7</span>, zorder<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> <span class="dv">60</span> <span class="op">+</span> <span class="dv">1400</span><span class="op">*</span>(score<span class="op">/</span>score.<span class="bu">max</span>())</span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>    ax.scatter(pos[:,<span class="dv">0</span>], pos[:,<span class="dv">1</span>], s<span class="op">=</span>s, color<span class="op">=</span><span class="st">"#161613"</span>, zorder<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>    ax.scatter(<span class="op">*</span>pos[bridge], s<span class="op">=</span><span class="dv">60</span><span class="op">+</span><span class="dv">1400</span><span class="op">*</span>(score[bridge]<span class="op">/</span>score.<span class="bu">max</span>()), facecolor<span class="op">=</span><span class="st">"#161613"</span>,</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>               edgecolor<span class="op">=</span><span class="st">"#e8531d"</span>, linewidth<span class="op">=</span><span class="fl">2.5</span>, zorder<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>    ax.set_title(name)<span class="op">;</span> ax.axis(<span class="st">"off"</span>)<span class="op">;</span> ax.set_xlim(<span class="dv">0</span>,<span class="dv">1</span>)<span class="op">;</span> ax.set_ylim(<span class="fl">0.15</span>,<span class="fl">0.85</span>)</span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Same network, three notions of 'important': watch the bridge node (orange outline)"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>The measures are often correlated, but they **capture different properties** of each node, and which one to</span>
-<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>use depends on the question you are asking <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>. Sayama's selection rule, with my examples in</span>
-<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>the last column <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>:</span>
-<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Use… <span class="pp">|</span> …to find <span class="pp">|</span> Example <span class="pp">|</span></span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Degree** <span class="pp">|</span> the most popular person <span class="pp">|</span> most-followed account <span class="pp">|</span></span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Betweenness** <span class="pp">|</span> who can monitor and manipulate information flow <span class="pp">|</span> the broker between cliques <span class="pp">|</span></span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Closeness** <span class="pp">|</span> the most efficient spreader of a rumour <span class="pp">|</span> best seed for diffusion <span class="pp">|</span></span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Eigenvector / PageRank** <span class="pp">|</span> a reasonable ranking in a directed network <span class="pp">|</span> most-cited-by-the-cited; web ranking <span class="pp">|</span></span>
-<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Defaulting to degree.** It misses brokers and prestige; the most *structurally* important node often</span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>  isn't the most connected. (My gloss on Sayama's point that the right measure depends on the question.)</span>
-<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Betweenness on disconnected graphs.** Shortest paths do not exist between components, and a few bridges</span>
-<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>  dominate the scores; I'd compute it within the giant component and interpret carefully.</span>
-<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Eigenvector centrality on directed or poorly connected graphs.** The scores can pile up in one part of</span>
-<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>  the network (the figure's right panel shows it happening even in a connected graph). The basic, undamped</span>
-<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>  PageRank has the same failure: in many networks the wrong nodes end up with all the PageRank, which is why</span>
-<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>  the scaled version is the one used in practice <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>.</span>
-<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting normalisation.** Sayama's betweenness divides by $(n-1)(n-2)$, the number of ordered pairs of</span>
-<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>  other nodes <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>; raw counts therefore grow roughly with $n^2$, so normalise before comparing</span>
-<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>  networks of different size.</span>
-<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Equating high degree with influence.** A hub linked only by unimportant nodes has low PageRank; quantity</span>
-<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>  isn't quality. (My reading of the endorsement principle above.)</span>
-<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sayama, *Introduction to the Modeling and Analysis of Complex Systems*** (§17.3): **degree**</span>
-<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>  centrality as degree over $n-1$; **betweenness** with its $(n-1)(n-2)$ normalisation as a probability;</span>
-<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>  **closeness** as the inverse of the average distance; **eigenvector** centrality as the dominant</span>
-<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>  eigenvector, with incoming edges as endorsements; **PageRank** (Page and Brin) as a random walker's</span>
-<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>  asymptotic probability, $T=\alpha AD^{-1}+\tfrac{1-\alpha}{n}J$ with $\alpha=0.85$ by default; and the</span>
-<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>  rule that the measures are often correlated but capture different properties, chosen by the question.</span>
-<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*** (§3.5–3.6, §14.3): betweenness as flow over</span>
-<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>  shortest paths, its link to **structural holes** (Burt), and its efficient computation by breadth-first</span>
-<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>  search (Brandes); "a page is important if it is cited by other important pages"; the "slow leak" that</span>
-<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>  breaks basic PageRank, the scaling factor of 0.8–0.9, and Perron's theorem for convergence.</span>
-<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Barabási, *Network Science*** (Ch 1, Ch 4): hub airports holding a flight network together;</span>
-<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>  betweenness as a social-network idea from the 1970s now used to find high-traffic Internet nodes.</span>
-<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*My additions:* the low-degree-bridge framing and the hand-built figure; the examples column of the table;</span>
-<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>  the high-degree-but-low-PageRank consequence; the disconnected-graph and normalisation pitfalls beyond</span>
-<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>  Sayama's formula; and the Brandes complexity and Perron–Frobenius remarks in the appendix.</span>
-<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>**Brandes' algorithm (the code).** Naïvely, betweenness needs all shortest paths through each node, which</span>
-<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>costs $O(N^3)$. Brandes computes it in $O(NL)$ by, for each source $s$: a BFS that records the</span>
-<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>shortest-path counts $\sigma_s(v)$ and predecessors, then a **reverse-BFS accumulation** of the *dependency*</span>
-<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>$\delta_s(v)=\sum_{w:\,v\in\text{pred}(w)} \tfrac{\sigma_s(v)}{\sigma_s(w)}(1+\delta_s(w))$. Summing</span>
-<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>$\delta_s(v)$ over all sources $s$ gives $b_v$ (halved for undirected graphs), which is exactly the loop in</span>
-<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>the figure.</span>
-<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>**Eigenvector centrality and power iteration.** $A\mathbf v=\lambda\mathbf v$ for the largest $\lambda$; by</span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>Perron–Frobenius, for a connected graph the leading eigenvector is positive, so $v_i\ge0$ are valid scores.</span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>**Power iteration** (repeatedly $\mathbf v\leftarrow A\mathbf v/<span class="sc">\|</span>A\mathbf v<span class="sc">\|</span>$) converges to it because the</span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>dominant eigendirection grows fastest. PageRank is the same idea on the *stochastic* operator $T$, whose</span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>stationary distribution (leading eigenvector, $\lambda=1$) is unique because the teleportation term makes</span>
-<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>every entry positive: this is Perron's theorem as Easley and Kleinberg apply it to scaled PageRank</span>
-<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>.</span>
-<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**On a map:** <span class="co">[</span><span class="ot">spatial weights</span><span class="co">](../spatial/spatial-weights.qmd)</span>, where the number of neighbours a place has is its degree, and row standardisation turns the matrix into a local average.</span>
-<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Directed endorsement in depth:** <span class="co">[</span><span class="ot">link analysis: hubs, authorities &amp; PageRank</span><span class="co">](link-analysis-hubs-authorities-pagerank.qmd)</span> (repeated improvement, the slow leak and scaling, citations and court decisions).</span>
-<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**When centrality is not power:** <span class="co">[</span><span class="ot">bargaining &amp; power in networks</span><span class="co">](bargaining-and-power-in-networks.qmd)</span> (the centre of a five-node exchange path is one of its weakest positions).</span>
-<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">network structure &amp; metrics</span><span class="co">](network-structure-and-metrics.qmd)</span> (betweenness/closeness use</span>
-<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>  BFS distances) and <span class="co">[</span><span class="ot">graphs &amp; the adjacency matrix</span><span class="co">](graphs-language-of-connection.qmd)</span> (eigenvector/PageRank</span>
-<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>  are spectral).</span>
-<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">community detection</span><span class="co">](community-detection.qmd)</span> (centrality finds nodes; communities find</span>
-<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>  groups) and <span class="co">[</span><span class="ot">spreading on networks</span><span class="co">](spreading-on-networks.qmd)</span> (central nodes are the superspreaders).</span>
-<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Echoes:** <span class="co">[</span><span class="ot">the leading eigenvector</span><span class="co">](../03-regression/factor-analysis.qmd)</span> (PCA/factor analysis), the</span>
-<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>  same spectral idea in a different guise.</span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>The measures are often correlated, but they **capture different properties** of each node, and which one to</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>use depends on the question you are asking <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>. Sayama's selection rule, with my examples in</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>the last column <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>:</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Use… <span class="pp">|</span> …to find <span class="pp">|</span> Example <span class="pp">|</span></span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Degree** <span class="pp">|</span> the most popular person <span class="pp">|</span> most-followed account <span class="pp">|</span></span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Betweenness** <span class="pp">|</span> who can monitor and manipulate information flow <span class="pp">|</span> the broker between cliques <span class="pp">|</span></span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Closeness** <span class="pp">|</span> the most efficient spreader of a rumour <span class="pp">|</span> best seed for diffusion <span class="pp">|</span></span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Eigenvector / PageRank** <span class="pp">|</span> a reasonable ranking in a directed network <span class="pp">|</span> most-cited-by-the-cited; web ranking <span class="pp">|</span></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Defaulting to degree.** It misses brokers and prestige; the most *structurally* important node often</span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>  isn't the most connected. (My gloss on Sayama's point that the right measure depends on the question.)</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Betweenness on disconnected graphs.** Shortest paths do not exist between components, and a few bridges</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>  dominate the scores; I'd compute it within the giant component and interpret carefully.</span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Eigenvector centrality on directed or poorly connected graphs.** The scores can pile up in one part of</span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>  the network (the figure's right panel shows it happening even in a connected graph). The basic, undamped</span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>  PageRank has the same failure: in many networks the wrong nodes end up with all the PageRank, which is why</span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>  the scaled version is the one used in practice <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>.</span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting normalisation.** Sayama's betweenness divides by $(n-1)(n-2)$, the number of ordered pairs of</span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>  other nodes <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>; raw counts therefore grow roughly with $n^2$, so normalise before comparing</span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>  networks of different size.</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Equating high degree with influence.** A hub linked only by unimportant nodes has low PageRank; quantity</span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>  isn't quality. (My reading of the endorsement principle above.)</span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sayama, *Introduction to the Modeling and Analysis of Complex Systems*** (§17.3): **degree**</span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>  centrality as degree over $n-1$; **betweenness** with its $(n-1)(n-2)$ normalisation as a probability;</span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>  **closeness** as the inverse of the average distance; **eigenvector** centrality as the dominant</span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>  eigenvector, with incoming edges as endorsements; **PageRank** (Page and Brin) as a random walker's</span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>  asymptotic probability, $T=\alpha AD^{-1}+\tfrac{1-\alpha}{n}J$ with $\alpha=0.85$ by default; and the</span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>  rule that the measures are often correlated but capture different properties, chosen by the question.</span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*** (§3.5–3.6, §14.3): betweenness as flow over</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>  shortest paths, its link to **structural holes** (Burt), and its efficient computation by breadth-first</span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>  search (Brandes); "a page is important if it is cited by other important pages"; the "slow leak" that</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>  breaks basic PageRank, the scaling factor of 0.8–0.9, and Perron's theorem for convergence.</span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Barabási, *Network Science*** (Ch 1, Ch 4): hub airports holding a flight network together;</span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>  betweenness as a social-network idea from the 1970s now used to find high-traffic Internet nodes.</span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*My additions:* the low-degree-bridge framing and the hand-built figure; the examples column of the table;</span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>  the high-degree-but-low-PageRank consequence; the disconnected-graph and normalisation pitfalls beyond</span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>  Sayama's formula; and the Brandes complexity and Perron–Frobenius remarks in the appendix.</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>**Brandes' algorithm (the code).** Naïvely, betweenness needs all shortest paths through each node, which</span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>costs $O(N^3)$. Brandes computes it in $O(NL)$ by, for each source $s$: a BFS that records the</span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>shortest-path counts $\sigma_s(v)$ and predecessors, then a **reverse-BFS accumulation** of the *dependency*</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>$\delta_s(v)=\sum_{w:\,v\in\text{pred}(w)} \tfrac{\sigma_s(v)}{\sigma_s(w)}(1+\delta_s(w))$. Summing</span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>$\delta_s(v)$ over all sources $s$ gives $b_v$ (halved for undirected graphs), which is exactly the loop in</span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>the figure.</span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>**Eigenvector centrality and power iteration.** $A\mathbf v=\lambda\mathbf v$ for the largest $\lambda$; by</span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>Perron–Frobenius, for a connected graph the leading eigenvector is positive, so $v_i\ge0$ are valid scores.</span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>**Power iteration** (repeatedly $\mathbf v\leftarrow A\mathbf v/<span class="sc">\|</span>A\mathbf v<span class="sc">\|</span>$) converges to it because the</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>dominant eigendirection grows fastest. PageRank is the same idea on the *stochastic* operator $T$, whose</span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>stationary distribution (leading eigenvector, $\lambda=1$) is unique because the teleportation term makes</span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a>every entry positive: this is Perron's theorem as Easley and Kleinberg apply it to scaled PageRank</span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>.</span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**On a map:** <span class="co">[</span><span class="ot">spatial weights</span><span class="co">](../spatial/spatial-weights.qmd)</span>, where the number of neighbours a place has is its degree, and row standardisation turns the matrix into a local average.</span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Directed endorsement in depth:** <span class="co">[</span><span class="ot">link analysis: hubs, authorities &amp; PageRank</span><span class="co">](link-analysis-hubs-authorities-pagerank.qmd)</span> (repeated improvement, the slow leak and scaling, citations and court decisions).</span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**When centrality is not power:** <span class="co">[</span><span class="ot">bargaining &amp; power in networks</span><span class="co">](bargaining-and-power-in-networks.qmd)</span> (the centre of a five-node exchange path is one of its weakest positions).</span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">network structure &amp; metrics</span><span class="co">](network-structure-and-metrics.qmd)</span> (betweenness/closeness use</span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>  BFS distances) and <span class="co">[</span><span class="ot">graphs &amp; the adjacency matrix</span><span class="co">](graphs-language-of-connection.qmd)</span> (eigenvector/PageRank</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>  are spectral).</span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">community detection</span><span class="co">](community-detection.qmd)</span> (centrality finds nodes; communities find</span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>  groups) and <span class="co">[</span><span class="ot">spreading on networks</span><span class="co">](spreading-on-networks.qmd)</span> (central nodes are the superspreaders).</span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Echoes:** <span class="co">[</span><span class="ot">the leading eigenvector</span><span class="co">](../03-regression/factor-analysis.qmd)</span> (PCA/factor analysis), the</span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>  same spectral idea in a different guise.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="What does it mean to compute, and is there anything a computer can never do? The answers from the 1930s still set the terms for every simulation a social scientist runs, and for the claim that ant colonies, brains and markets ‘compute’.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/complexity/computation-and-its-limits_files/figure-html/fig-majority-ca-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Panels (a) and (b) are space-time grids of 149 cells over 150 time steps from the same start. Under local majority vote the lattice freezes into fixed black and white stripes; under the evolved rule checkerboard regions spread between blocks and the lattice ends all black. Panel (c) plots the share classified correctly against the initial fraction of black cells: the majority vote (black circles) falls to 0 between about 0.4 and 0.65, while the evolved rule (orange squares) stays at or near 1 and dips only to about 0.72 at 0.5.">
 <meta property="og:image:height" content="827">
 <meta property="og:image:width" content="1899">
 </head>
@@ -834,10 +835,10 @@ window.Quarto = {
 <span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"evolved rule </span><span class="sc">{</span>half[<span class="st">'evo'</span>]<span class="sc">:.0%}</span><span class="ss">."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-majority-ca" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-majority-ca" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Panels (a) and (b) are space-time grids of 149 cells over 150 time steps from the same start. Under local majority vote the lattice freezes into fixed black and white stripes; under the evolved rule checkerboard regions spread between blocks and the lattice ends all black. Panel (c) plots the share classified correctly against the initial fraction of black cells: the majority vote (black circles) falls to 0 between about 0.4 and 0.65, while the evolved rule (orange squares) stays at or near 1 and dips only to about 0.72 at 0.5.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-majority-ca-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="computation-and-its-limits_files/figure-html/fig-majority-ca-output-1.png" width="950" height="414" class="figure-img">
+<img src="computation-and-its-limits_files/figure-html/fig-majority-ca-output-1.png" alt="Panels (a) and (b) are space-time grids of 149 cells over 150 time steps from the same start. Under local majority vote the lattice freezes into fixed black and white stripes; under the evolved rule checkerboard regions spread between blocks and the lattice ends all black. Panel (c) plots the share classified correctly against the initial fraction of black cells: the majority vote (black circles) falls to 0 between about 0.4 and 0.65, while the evolved rule (orange squares) stays at or near 1 and dips only to about 0.72 at 0.5." width="950" height="414" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-majority-ca-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: Taking a vote without a counter (my simulation). (a) Local majority vote, started from a pattern with a slight majority of black cells: the lattice freezes into blocks and never reaches an answer. (b) The genetic-algorithm-evolved rule Mitchell prints, from the same start: checkerboard regions carry signals between blocks and the lattice ends all black, the right answer. (c) Share of random starts classified correctly, by the initial fraction of black cells: local majority vote (ink) only succeeds when the vote is a landslide; the evolved rule (orange) is right most of the time even near 50%, where the task is hardest.
@@ -1795,179 +1796,180 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-majority-ca</span></span>
 <span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Taking a vote without a counter (my simulation). (a) Local majority vote, started from a pattern with a slight majority of black cells: the lattice freezes into blocks and never reaches an answer. (b) The genetic-algorithm-evolved rule Mitchell prints, from the same start: checkerboard regions carry signals between blocks and the lattice ends all black, the right answer. (c) Share of random starts classified correctly, by the initial fraction of black cells: local majority vote (ink) only succeeds when the vote is a landslide; the evolved rule (orange) is right most of the time even near 50%, where the task is hardest."</span></span>
-<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (both rules by hand with numpy)"</span></span>
-<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.colors <span class="im">import</span> ListedColormap</span>
-<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a><span class="co"># Mitchell's evolved rule (Ch 11), 128 bits: bit k = new state for neighbourhood k (7 cells, read in binary)</span></span>
-<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>GENOME <span class="op">=</span> (<span class="st">"0000010100000110000101011000011100000111000001000001010101010111"</span></span>
-<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>          <span class="st">"0110010001110111000001010000000101111101111111111011011101111111"</span>)</span>
-<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>EVOLVED <span class="op">=</span> np.array([<span class="bu">int</span>(c) <span class="cf">for</span> c <span class="kw">in</span> GENOME])</span>
-<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>MAJORITY <span class="op">=</span> np.array([<span class="dv">1</span> <span class="cf">if</span> <span class="bu">bin</span>(k).count(<span class="st">"1"</span>) <span class="op">&gt;=</span> <span class="dv">4</span> <span class="cf">else</span> <span class="dv">0</span> <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">128</span>)])</span>
-<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>N, T, R <span class="op">=</span> <span class="dv">149</span>, <span class="dv">300</span>, <span class="dv">3</span>            <span class="co"># odd lattice so there is always a majority; radius 3 = 7-cell neighbourhood</span></span>
-<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(rule, x, steps):</span>
-<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>    hist <span class="op">=</span> [x]</span>
-<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(steps):</span>
-<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>        idx <span class="op">=</span> np.zeros_like(x)</span>
-<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="op">-</span>R, R <span class="op">+</span> <span class="dv">1</span>):                 <span class="co"># leftmost cell = most significant bit</span></span>
-<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>            idx <span class="op">=</span> idx <span class="op">*</span> <span class="dv">2</span> <span class="op">+</span> np.roll(x, <span class="op">-</span>k)</span>
-<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> rule[idx]</span>
-<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>        hist.append(x)</span>
-<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array(hist)</span>
-<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> correct(rule, x):</span>
-<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>    final <span class="op">=</span> run(rule, x, T)[<span class="op">-</span><span class="dv">1</span>]</span>
-<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">bool</span>((final <span class="op">==</span> <span class="bu">int</span>(x.<span class="bu">sum</span>() <span class="op">&gt;</span> N <span class="op">/</span> <span class="dv">2</span>)).<span class="bu">all</span>())</span>
-<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">11</span>)</span>
-<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a><span class="co"># a start with a slight black majority that the evolved rule gets right</span></span>
-<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="va">True</span>:</span>
-<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>    x0 <span class="op">=</span> (rng.random(N) <span class="op">&lt;</span> <span class="fl">0.53</span>).astype(<span class="bu">int</span>)</span>
-<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="dv">76</span> <span class="op">&lt;=</span> x0.<span class="bu">sum</span>() <span class="op">&lt;=</span> <span class="dv">80</span> <span class="kw">and</span> correct(EVOLVED, x0):</span>
-<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>        <span class="cf">break</span></span>
-<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a><span class="co"># accuracy by initial density</span></span>
-<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>dens <span class="op">=</span> np.linspace(<span class="fl">0.05</span>, <span class="fl">0.95</span>, <span class="dv">19</span>)</span>
-<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>TRIALS <span class="op">=</span> <span class="dv">120</span></span>
-<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>acc <span class="op">=</span> {<span class="st">"maj"</span>: [], <span class="st">"evo"</span>: []}</span>
-<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> d <span class="kw">in</span> dens:</span>
-<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>    hits <span class="op">=</span> {<span class="st">"maj"</span>: <span class="dv">0</span>, <span class="st">"evo"</span>: <span class="dv">0</span>}</span>
-<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(TRIALS):</span>
-<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> (rng.random(N) <span class="op">&lt;</span> d).astype(<span class="bu">int</span>)</span>
-<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>        hits[<span class="st">"maj"</span>] <span class="op">+=</span> correct(MAJORITY, x)</span>
-<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>        hits[<span class="st">"evo"</span>] <span class="op">+=</span> correct(EVOLVED, x)</span>
-<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> k <span class="kw">in</span> hits:</span>
-<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>        acc[k].append(hits[k] <span class="op">/</span> TRIALS)</span>
-<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>acc <span class="op">=</span> {k: np.array(v) <span class="cf">for</span> k, v <span class="kw">in</span> acc.items()}</span>
-<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a><span class="co"># overall accuracy on starts drawn with density uniform on [0, 1], and on unbiased (p = 0.5) starts</span></span>
-<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> overall(rule, n, fixed<span class="op">=</span><span class="va">None</span>):</span>
-<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a>    ok <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(n):</span>
-<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>        p <span class="op">=</span> rng.random() <span class="cf">if</span> fixed <span class="kw">is</span> <span class="va">None</span> <span class="cf">else</span> fixed</span>
-<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>        ok <span class="op">+=</span> correct(rule, (rng.random(N) <span class="op">&lt;</span> p).astype(<span class="bu">int</span>))</span>
-<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ok <span class="op">/</span> n</span>
-<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>ov <span class="op">=</span> {k: overall(r, <span class="dv">400</span>) <span class="cf">for</span> k, r <span class="kw">in</span> [(<span class="st">"maj"</span>, MAJORITY), (<span class="st">"evo"</span>, EVOLVED)]}</span>
-<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>half <span class="op">=</span> {k: overall(r, <span class="dv">400</span>, <span class="fl">0.5</span>) <span class="cf">for</span> k, r <span class="kw">in</span> [(<span class="st">"maj"</span>, MAJORITY), (<span class="st">"evo"</span>, EVOLVED)]}</span>
-<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>fig <span class="op">=</span> plt.figure(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">4.4</span>))</span>
-<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a>gs <span class="op">=</span> fig.add_gridspec(<span class="dv">1</span>, <span class="dv">3</span>, width_ratios<span class="op">=</span>[<span class="dv">1</span>, <span class="dv">1</span>, <span class="fl">1.25</span>])</span>
-<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>cmap <span class="op">=</span> ListedColormap([<span class="st">"#edece3"</span>, <span class="st">"#161613"</span>])</span>
-<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, (rule, title) <span class="kw">in</span> <span class="bu">enumerate</span>([(MAJORITY, <span class="st">"(a) local majority vote"</span>), (EVOLVED, <span class="st">"(b) evolved rule"</span>)]):</span>
-<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a>    ax <span class="op">=</span> fig.add_subplot(gs[<span class="dv">0</span>, i])</span>
-<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>    ax.imshow(run(rule, x0, <span class="dv">150</span>), cmap<span class="op">=</span>cmap, aspect<span class="op">=</span><span class="st">"auto"</span>, interpolation<span class="op">=</span><span class="st">"nearest"</span>)</span>
-<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"cell"</span>)</span>
-<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>    ax.set_ylabel(<span class="st">"time step"</span> <span class="cf">if</span> i <span class="op">==</span> <span class="dv">0</span> <span class="cf">else</span> <span class="st">""</span>)</span>
-<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a>    ax.grid(<span class="va">False</span>)</span>
-<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> fig.add_subplot(gs[<span class="dv">0</span>, <span class="dv">2</span>])</span>
-<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>ax.plot(dens, acc[<span class="st">"maj"</span>], marker<span class="op">=</span><span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">4</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"local majority vote"</span>)</span>
-<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>ax.plot(dens, acc[<span class="st">"evo"</span>], marker<span class="op">=</span><span class="st">"s"</span>, ms<span class="op">=</span><span class="dv">4</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, label<span class="op">=</span><span class="st">"evolved rule"</span>)</span>
-<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="fl">0.5</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
-<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"initial fraction of black cells"</span>)</span>
-<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"share classified correctly"</span>)</span>
-<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="op">-</span><span class="fl">0.03</span>, <span class="fl">1.03</span>)</span>
-<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(c) accuracy by how close the vote is"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"center"</span>)</span>
-<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Start used in (a) and (b): </span><span class="sc">{</span>x0<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span>N<span class="sc">}</span><span class="ss"> cells black."</span>)</span>
-<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Random starts (density uniform on 0-1, 400 each): local majority vote correct </span><span class="sc">{</span>ov[<span class="st">'maj'</span>]<span class="sc">:.0%}</span><span class="ss">, "</span></span>
-<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"evolved rule correct </span><span class="sc">{</span>ov[<span class="st">'evo'</span>]<span class="sc">:.0%}</span><span class="ss">."</span>)</span>
-<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Unbiased starts (each cell black with probability 0.5, 400 each): local majority vote </span><span class="sc">{</span>half[<span class="st">'maj'</span>]<span class="sc">:.0%}</span><span class="ss">, "</span></span>
-<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"evolved rule </span><span class="sc">{</span>half[<span class="st">'evo'</span>]<span class="sc">:.0%}</span><span class="ss">."</span>)</span>
-<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>Reading it: panel (a) is Mitchell's failure case. Every cell is doing something sensible, copying its local</span>
-<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a>majority, yet the lattice locks into blocks because nothing carries information from one block to another. Panel</span>
-<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a>(b) is the same start under the evolved rule: the grey checkerboard wedges are the signals, and the black region</span>
-<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a>wins because it was bigger. Panel (c) is my addition. Local majority vote is right only when the starting pattern</span>
-<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>is lopsided enough that one colour wins every neighbourhood; near a close vote, where the computation is hard, it</span>
-<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>is never right. The evolved rule is imperfect too, and its errors also pile up near 50%, which is where a</span>
-<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>decentralised system has the least local evidence to go on (my reading).</span>
-<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
-<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading "universal" as "useful".** Life and Rule 110 can in principle run any program, but designing the</span>
-<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>  start is very hard and the run would be extremely slow. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span> Universality says what a system</span>
-<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a>  could compute, not what it does.</span>
-<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading the halting problem as a case against simulation.** It says there is no *general* method for</span>
-<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a>  predicting every program's behaviour. Particular programs can still be analysed, and running them is a valid</span>
-<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a>  way to find out (my gloss).</span>
-<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Saying a system "computes" without saying what.** Mitchell's most general description is loose: computation is</span>
-<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a>  what a complex system does with information to succeed or adapt. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span> To make the claim</span>
-<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>  testable, name the input, the output and the task, as the majority-classification work does (my advice).</span>
-<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting the obvious local rule.** Local majority vote looks like the natural way to aggregate local</span>
-<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a>  information, and it fails. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span> Local rules that look sensible can add up to a system that</span>
-<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>  never decides (my gloss).</span>
-<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mistaking the description for the mechanism.** The particles are imposed by the scientists, not used by the</span>
-<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>  rule or by the genetic algorithm. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span> They explain the computation; they are not its parts.</span>
-<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating Wolfram's principle as established.** Mitchell reports that his theories are far from generally</span>
-<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a>  accepted, and she rejects part 4 outright. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span></span>
-<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mitchell, *Complexity: A Guided Tour*, Ch 4 "Computation":** Leibniz's *Calculemus*; computers as people</span>
-<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a>  (Alice and Art Burks); Hilbert's problems of 1900, restated as completeness, consistency and decidability (the</span>
-<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>  *Entscheidungsproblem*); Gödel's incompleteness theorem, presented in 1930, and "This statement is not provable"; Turing</span>
-<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>  machines (tape, head, rules), the even/odd example, encoding a machine in binary, the universal Turing machine;</span>
-<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a>  the halting problem and Turing's proof by contradiction; the shared core idea with Gödel; Laplace and the end</span>
-<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a>  of unlimited prediction.</span>
-<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ch 10 "Cellular Automata, Life, and the Universe":** von Neumann versus non-von-Neumann architectures; the</span>
-<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a>  light-bulb grid and its $2^{512}$ rules; von Neumann's 29-state self-reproducing universal automaton; the Game</span>
-<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a>  of Life and logic gates; Wolfram's four classes, Cook's Rule 110 proof, the impracticality of universal</span>
-<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a>  automata; the Principle of Computational Equivalence, Mitchell's evaluation of its four parts, Zuse and Fredkin.</span>
-<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ch 11 "Computing with Particles":** majority classification and the yard-sign analogy; failure of local</span>
-<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a>  majority vote; the genetic algorithm (Packard; Hraber; Das), the 128-bit evolved genome; checkerboard signals;</span>
-<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a>  Crutchfield's particles (six types, five collisions), what they allowed; particles as imposed description;</span>
-<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a>  Wolfram's twentieth problem; brains and plant stomata (Mott, Peak).</span>
-<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Mitchell's:** the framing for modellers and simulation; the reading of the halting problem as the</span>
-<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a>  reason models are run; the simulation, the lattice size, the accuracy-by-density curve and every number it</span>
-<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a>  prints.</span>
-<span id="cb3-329"><a href="#cb3-329" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-330"><a href="#cb3-330" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-331"><a href="#cb3-331" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
-<span id="cb3-332"><a href="#cb3-332" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-333"><a href="#cb3-333" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb3-334"><a href="#cb3-334" aria-hidden="true" tabindex="-1"></a>**Counting rules.** A two-state cell whose next state depends on $n$ cells (itself and its neighbours) has $2^n$</span>
-<span id="cb3-335"><a href="#cb3-335" aria-hidden="true" tabindex="-1"></a>possible neighbourhoods and therefore $2^{2^n}$ possible rules. For the light-bulb grid, $n = 9$ gives</span>
-<span id="cb3-336"><a href="#cb3-336" aria-hidden="true" tabindex="-1"></a>$2^{512}$; for elementary automata, $n = 3$ gives $2^8 = 256$; for Mitchell's radius-3 automata, $n = 7$ gives</span>
-<span id="cb3-337"><a href="#cb3-337" aria-hidden="true" tabindex="-1"></a>$2^7 = 128$ neighbourhoods, so each rule is a 128-bit string and there are $2^{128}$ rules for the genetic</span>
-<span id="cb3-338"><a href="#cb3-338" aria-hidden="true" tabindex="-1"></a>algorithm to search (the counting is standard).</span>
-<span id="cb3-339"><a href="#cb3-339" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-340"><a href="#cb3-340" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** each neighbourhood gets its own on/off answer, and a rule is just the full answer sheet.</span></span>
-<span id="cb3-341"><a href="#cb3-341" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-342"><a href="#cb3-342" aria-hidden="true" tabindex="-1"></a>**The diagonal argument behind the halting problem.** Suppose a total machine $H(M, I)$ returns 1 if $M$ halts</span>
-<span id="cb3-343"><a href="#cb3-343" aria-hidden="true" tabindex="-1"></a>on $I$ and 0 otherwise. Define $H'(M)$: if $H(M, M) = 1$, loop forever; else halt. Then</span>
-<span id="cb3-344"><a href="#cb3-344" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-345"><a href="#cb3-345" aria-hidden="true" tabindex="-1"></a>H' \text{ halts on } H' \iff H(H', H') = 0 \iff H' \text{ does not halt on } H',</span>
-<span id="cb3-346"><a href="#cb3-346" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-347"><a href="#cb3-347" aria-hidden="true" tabindex="-1"></a>a contradiction, so no such $H$ exists. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span></span>
-<span id="cb3-348"><a href="#cb3-348" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-349"><a href="#cb3-349" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** any would-be halting detector can be turned against itself, so none can be right about every</span></span>
-<span id="cb3-350"><a href="#cb3-350" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; machine.</span></span>
-<span id="cb3-351"><a href="#cb3-351" aria-hidden="true" tabindex="-1"></a><span class="at">:::</span></span>
-<span id="cb3-352"><a href="#cb3-352" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-353"><a href="#cb3-353" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb3-354"><a href="#cb3-354" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-355"><a href="#cb3-355" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">cellular automata &amp; the edge of chaos</span><span class="co">](cellular-automata.qmd)</span> (elementary rules, Wolfram's</span>
-<span id="cb3-356"><a href="#cb3-356" aria-hidden="true" tabindex="-1"></a>  classes, Rule 110) and <span class="co">[</span><span class="ot">complex adaptive systems</span><span class="co">](complex-adaptive-systems.qmd)</span> (the genetic algorithm).</span>
-<span id="cb3-357"><a href="#cb3-357" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">how decentralised systems compute</span><span class="co">](collective-information-processing.qmd)</span> (immune systems, ants</span>
-<span id="cb3-358"><a href="#cb3-358" aria-hidden="true" tabindex="-1"></a>  and metabolism as information processing) and</span>
-<span id="cb3-359"><a href="#cb3-359" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">measuring complexity</span><span class="co">](measuring-complexity.qmd#sec-organise)</span> (computational capacity as a complexity measure).</span>
-<span id="cb3-360"><a href="#cb3-360" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The logic underneath:** <span class="co">[</span><span class="ot">proof &amp; counterexample</span><span class="co">](../logic/proof-and-counterexample.qmd)</span> (proof by</span>
-<span id="cb3-361"><a href="#cb3-361" aria-hidden="true" tabindex="-1"></a>  contradiction, the form of Turing's argument).</span>
-<span id="cb3-362"><a href="#cb3-362" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Why models are run, not solved:** <span class="co">[</span><span class="ot">agent-based modelling</span><span class="co">](agent-based-modelling.qmd)</span> and</span>
-<span id="cb3-363"><a href="#cb3-363" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">emergence &amp; self-organisation</span><span class="co">](emergence-and-self-organisation.qmd)</span>.</span>
-<span id="cb3-364"><a href="#cb3-364" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Aggregating local information:** <span class="co">[</span><span class="ot">information cascades</span><span class="co">](information-cascades.qmd)</span> and</span>
-<span id="cb3-365"><a href="#cb3-365" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">markets without an auctioneer</span><span class="co">](markets-without-an-auctioneer.qmd)</span>.</span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Panels (a) and (b) are space-time grids of 149 cells over 150 time steps from the same start. Under local majority vote the lattice freezes into fixed black and white stripes; under the evolved rule checkerboard regions spread between blocks and the lattice ends all black. Panel (c) plots the share classified correctly against the initial fraction of black cells: the majority vote (black circles) falls to 0 between about 0.4 and 0.65, while the evolved rule (orange squares) stays at or near 1 and dips only to about 0.72 at 0.5."</span></span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (both rules by hand with numpy)"</span></span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.colors <span class="im">import</span> ListedColormap</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a><span class="co"># Mitchell's evolved rule (Ch 11), 128 bits: bit k = new state for neighbourhood k (7 cells, read in binary)</span></span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>GENOME <span class="op">=</span> (<span class="st">"0000010100000110000101011000011100000111000001000001010101010111"</span></span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>          <span class="st">"0110010001110111000001010000000101111101111111111011011101111111"</span>)</span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>EVOLVED <span class="op">=</span> np.array([<span class="bu">int</span>(c) <span class="cf">for</span> c <span class="kw">in</span> GENOME])</span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>MAJORITY <span class="op">=</span> np.array([<span class="dv">1</span> <span class="cf">if</span> <span class="bu">bin</span>(k).count(<span class="st">"1"</span>) <span class="op">&gt;=</span> <span class="dv">4</span> <span class="cf">else</span> <span class="dv">0</span> <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">128</span>)])</span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>N, T, R <span class="op">=</span> <span class="dv">149</span>, <span class="dv">300</span>, <span class="dv">3</span>            <span class="co"># odd lattice so there is always a majority; radius 3 = 7-cell neighbourhood</span></span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(rule, x, steps):</span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>    hist <span class="op">=</span> [x]</span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(steps):</span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>        idx <span class="op">=</span> np.zeros_like(x)</span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="op">-</span>R, R <span class="op">+</span> <span class="dv">1</span>):                 <span class="co"># leftmost cell = most significant bit</span></span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>            idx <span class="op">=</span> idx <span class="op">*</span> <span class="dv">2</span> <span class="op">+</span> np.roll(x, <span class="op">-</span>k)</span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> rule[idx]</span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>        hist.append(x)</span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array(hist)</span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> correct(rule, x):</span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>    final <span class="op">=</span> run(rule, x, T)[<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">bool</span>((final <span class="op">==</span> <span class="bu">int</span>(x.<span class="bu">sum</span>() <span class="op">&gt;</span> N <span class="op">/</span> <span class="dv">2</span>)).<span class="bu">all</span>())</span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">11</span>)</span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a><span class="co"># a start with a slight black majority that the evolved rule gets right</span></span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="va">True</span>:</span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>    x0 <span class="op">=</span> (rng.random(N) <span class="op">&lt;</span> <span class="fl">0.53</span>).astype(<span class="bu">int</span>)</span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="dv">76</span> <span class="op">&lt;=</span> x0.<span class="bu">sum</span>() <span class="op">&lt;=</span> <span class="dv">80</span> <span class="kw">and</span> correct(EVOLVED, x0):</span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>        <span class="cf">break</span></span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a><span class="co"># accuracy by initial density</span></span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>dens <span class="op">=</span> np.linspace(<span class="fl">0.05</span>, <span class="fl">0.95</span>, <span class="dv">19</span>)</span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>TRIALS <span class="op">=</span> <span class="dv">120</span></span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a>acc <span class="op">=</span> {<span class="st">"maj"</span>: [], <span class="st">"evo"</span>: []}</span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> d <span class="kw">in</span> dens:</span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>    hits <span class="op">=</span> {<span class="st">"maj"</span>: <span class="dv">0</span>, <span class="st">"evo"</span>: <span class="dv">0</span>}</span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(TRIALS):</span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> (rng.random(N) <span class="op">&lt;</span> d).astype(<span class="bu">int</span>)</span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>        hits[<span class="st">"maj"</span>] <span class="op">+=</span> correct(MAJORITY, x)</span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>        hits[<span class="st">"evo"</span>] <span class="op">+=</span> correct(EVOLVED, x)</span>
+<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> k <span class="kw">in</span> hits:</span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>        acc[k].append(hits[k] <span class="op">/</span> TRIALS)</span>
+<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a>acc <span class="op">=</span> {k: np.array(v) <span class="cf">for</span> k, v <span class="kw">in</span> acc.items()}</span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a><span class="co"># overall accuracy on starts drawn with density uniform on [0, 1], and on unbiased (p = 0.5) starts</span></span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> overall(rule, n, fixed<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a>    ok <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>        p <span class="op">=</span> rng.random() <span class="cf">if</span> fixed <span class="kw">is</span> <span class="va">None</span> <span class="cf">else</span> fixed</span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>        ok <span class="op">+=</span> correct(rule, (rng.random(N) <span class="op">&lt;</span> p).astype(<span class="bu">int</span>))</span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ok <span class="op">/</span> n</span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>ov <span class="op">=</span> {k: overall(r, <span class="dv">400</span>) <span class="cf">for</span> k, r <span class="kw">in</span> [(<span class="st">"maj"</span>, MAJORITY), (<span class="st">"evo"</span>, EVOLVED)]}</span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>half <span class="op">=</span> {k: overall(r, <span class="dv">400</span>, <span class="fl">0.5</span>) <span class="cf">for</span> k, r <span class="kw">in</span> [(<span class="st">"maj"</span>, MAJORITY), (<span class="st">"evo"</span>, EVOLVED)]}</span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a>fig <span class="op">=</span> plt.figure(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">4.4</span>))</span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>gs <span class="op">=</span> fig.add_gridspec(<span class="dv">1</span>, <span class="dv">3</span>, width_ratios<span class="op">=</span>[<span class="dv">1</span>, <span class="dv">1</span>, <span class="fl">1.25</span>])</span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a>cmap <span class="op">=</span> ListedColormap([<span class="st">"#edece3"</span>, <span class="st">"#161613"</span>])</span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, (rule, title) <span class="kw">in</span> <span class="bu">enumerate</span>([(MAJORITY, <span class="st">"(a) local majority vote"</span>), (EVOLVED, <span class="st">"(b) evolved rule"</span>)]):</span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>    ax <span class="op">=</span> fig.add_subplot(gs[<span class="dv">0</span>, i])</span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>    ax.imshow(run(rule, x0, <span class="dv">150</span>), cmap<span class="op">=</span>cmap, aspect<span class="op">=</span><span class="st">"auto"</span>, interpolation<span class="op">=</span><span class="st">"nearest"</span>)</span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"cell"</span>)</span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a>    ax.set_ylabel(<span class="st">"time step"</span> <span class="cf">if</span> i <span class="op">==</span> <span class="dv">0</span> <span class="cf">else</span> <span class="st">""</span>)</span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>    ax.grid(<span class="va">False</span>)</span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> fig.add_subplot(gs[<span class="dv">0</span>, <span class="dv">2</span>])</span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>ax.plot(dens, acc[<span class="st">"maj"</span>], marker<span class="op">=</span><span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">4</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"local majority vote"</span>)</span>
+<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a>ax.plot(dens, acc[<span class="st">"evo"</span>], marker<span class="op">=</span><span class="st">"s"</span>, ms<span class="op">=</span><span class="dv">4</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, label<span class="op">=</span><span class="st">"evolved rule"</span>)</span>
+<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="fl">0.5</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"initial fraction of black cells"</span>)</span>
+<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"share classified correctly"</span>)</span>
+<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="op">-</span><span class="fl">0.03</span>, <span class="fl">1.03</span>)</span>
+<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(c) accuracy by how close the vote is"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Start used in (a) and (b): </span><span class="sc">{</span>x0<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span>N<span class="sc">}</span><span class="ss"> cells black."</span>)</span>
+<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Random starts (density uniform on 0-1, 400 each): local majority vote correct </span><span class="sc">{</span>ov[<span class="st">'maj'</span>]<span class="sc">:.0%}</span><span class="ss">, "</span></span>
+<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"evolved rule correct </span><span class="sc">{</span>ov[<span class="st">'evo'</span>]<span class="sc">:.0%}</span><span class="ss">."</span>)</span>
+<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Unbiased starts (each cell black with probability 0.5, 400 each): local majority vote </span><span class="sc">{</span>half[<span class="st">'maj'</span>]<span class="sc">:.0%}</span><span class="ss">, "</span></span>
+<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"evolved rule </span><span class="sc">{</span>half[<span class="st">'evo'</span>]<span class="sc">:.0%}</span><span class="ss">."</span>)</span>
+<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a>Reading it: panel (a) is Mitchell's failure case. Every cell is doing something sensible, copying its local</span>
+<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a>majority, yet the lattice locks into blocks because nothing carries information from one block to another. Panel</span>
+<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a>(b) is the same start under the evolved rule: the grey checkerboard wedges are the signals, and the black region</span>
+<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>wins because it was bigger. Panel (c) is my addition. Local majority vote is right only when the starting pattern</span>
+<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>is lopsided enough that one colour wins every neighbourhood; near a close vote, where the computation is hard, it</span>
+<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>is never right. The evolved rule is imperfect too, and its errors also pile up near 50%, which is where a</span>
+<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a>decentralised system has the least local evidence to go on (my reading).</span>
+<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
+<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading "universal" as "useful".** Life and Rule 110 can in principle run any program, but designing the</span>
+<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a>  start is very hard and the run would be extremely slow. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span> Universality says what a system</span>
+<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a>  could compute, not what it does.</span>
+<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading the halting problem as a case against simulation.** It says there is no *general* method for</span>
+<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a>  predicting every program's behaviour. Particular programs can still be analysed, and running them is a valid</span>
+<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a>  way to find out (my gloss).</span>
+<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Saying a system "computes" without saying what.** Mitchell's most general description is loose: computation is</span>
+<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>  what a complex system does with information to succeed or adapt. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span> To make the claim</span>
+<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a>  testable, name the input, the output and the task, as the majority-classification work does (my advice).</span>
+<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting the obvious local rule.** Local majority vote looks like the natural way to aggregate local</span>
+<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>  information, and it fails. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span> Local rules that look sensible can add up to a system that</span>
+<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>  never decides (my gloss).</span>
+<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mistaking the description for the mechanism.** The particles are imposed by the scientists, not used by the</span>
+<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a>  rule or by the genetic algorithm. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span> They explain the computation; they are not its parts.</span>
+<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating Wolfram's principle as established.** Mitchell reports that his theories are far from generally</span>
+<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a>  accepted, and she rejects part 4 outright. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span></span>
+<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mitchell, *Complexity: A Guided Tour*, Ch 4 "Computation":** Leibniz's *Calculemus*; computers as people</span>
+<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>  (Alice and Art Burks); Hilbert's problems of 1900, restated as completeness, consistency and decidability (the</span>
+<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>  *Entscheidungsproblem*); Gödel's incompleteness theorem, presented in 1930, and "This statement is not provable"; Turing</span>
+<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a>  machines (tape, head, rules), the even/odd example, encoding a machine in binary, the universal Turing machine;</span>
+<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a>  the halting problem and Turing's proof by contradiction; the shared core idea with Gödel; Laplace and the end</span>
+<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a>  of unlimited prediction.</span>
+<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ch 10 "Cellular Automata, Life, and the Universe":** von Neumann versus non-von-Neumann architectures; the</span>
+<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a>  light-bulb grid and its $2^{512}$ rules; von Neumann's 29-state self-reproducing universal automaton; the Game</span>
+<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a>  of Life and logic gates; Wolfram's four classes, Cook's Rule 110 proof, the impracticality of universal</span>
+<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a>  automata; the Principle of Computational Equivalence, Mitchell's evaluation of its four parts, Zuse and Fredkin.</span>
+<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ch 11 "Computing with Particles":** majority classification and the yard-sign analogy; failure of local</span>
+<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a>  majority vote; the genetic algorithm (Packard; Hraber; Das), the 128-bit evolved genome; checkerboard signals;</span>
+<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a>  Crutchfield's particles (six types, five collisions), what they allowed; particles as imposed description;</span>
+<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a>  Wolfram's twentieth problem; brains and plant stomata (Mott, Peak).</span>
+<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Mitchell's:** the framing for modellers and simulation; the reading of the halting problem as the</span>
+<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a>  reason models are run; the simulation, the lattice size, the accuracy-by-density curve and every number it</span>
+<span id="cb3-329"><a href="#cb3-329" aria-hidden="true" tabindex="-1"></a>  prints.</span>
+<span id="cb3-330"><a href="#cb3-330" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-331"><a href="#cb3-331" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-332"><a href="#cb3-332" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
+<span id="cb3-333"><a href="#cb3-333" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-334"><a href="#cb3-334" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb3-335"><a href="#cb3-335" aria-hidden="true" tabindex="-1"></a>**Counting rules.** A two-state cell whose next state depends on $n$ cells (itself and its neighbours) has $2^n$</span>
+<span id="cb3-336"><a href="#cb3-336" aria-hidden="true" tabindex="-1"></a>possible neighbourhoods and therefore $2^{2^n}$ possible rules. For the light-bulb grid, $n = 9$ gives</span>
+<span id="cb3-337"><a href="#cb3-337" aria-hidden="true" tabindex="-1"></a>$2^{512}$; for elementary automata, $n = 3$ gives $2^8 = 256$; for Mitchell's radius-3 automata, $n = 7$ gives</span>
+<span id="cb3-338"><a href="#cb3-338" aria-hidden="true" tabindex="-1"></a>$2^7 = 128$ neighbourhoods, so each rule is a 128-bit string and there are $2^{128}$ rules for the genetic</span>
+<span id="cb3-339"><a href="#cb3-339" aria-hidden="true" tabindex="-1"></a>algorithm to search (the counting is standard).</span>
+<span id="cb3-340"><a href="#cb3-340" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-341"><a href="#cb3-341" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** each neighbourhood gets its own on/off answer, and a rule is just the full answer sheet.</span></span>
+<span id="cb3-342"><a href="#cb3-342" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-343"><a href="#cb3-343" aria-hidden="true" tabindex="-1"></a>**The diagonal argument behind the halting problem.** Suppose a total machine $H(M, I)$ returns 1 if $M$ halts</span>
+<span id="cb3-344"><a href="#cb3-344" aria-hidden="true" tabindex="-1"></a>on $I$ and 0 otherwise. Define $H'(M)$: if $H(M, M) = 1$, loop forever; else halt. Then</span>
+<span id="cb3-345"><a href="#cb3-345" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-346"><a href="#cb3-346" aria-hidden="true" tabindex="-1"></a>H' \text{ halts on } H' \iff H(H', H') = 0 \iff H' \text{ does not halt on } H',</span>
+<span id="cb3-347"><a href="#cb3-347" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-348"><a href="#cb3-348" aria-hidden="true" tabindex="-1"></a>a contradiction, so no such $H$ exists. <span class="co">[</span><span class="ot">@mitchell_complexity</span><span class="co">]</span></span>
+<span id="cb3-349"><a href="#cb3-349" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-350"><a href="#cb3-350" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** any would-be halting detector can be turned against itself, so none can be right about every</span></span>
+<span id="cb3-351"><a href="#cb3-351" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; machine.</span></span>
+<span id="cb3-352"><a href="#cb3-352" aria-hidden="true" tabindex="-1"></a><span class="at">:::</span></span>
+<span id="cb3-353"><a href="#cb3-353" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-354"><a href="#cb3-354" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb3-355"><a href="#cb3-355" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-356"><a href="#cb3-356" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">cellular automata &amp; the edge of chaos</span><span class="co">](cellular-automata.qmd)</span> (elementary rules, Wolfram's</span>
+<span id="cb3-357"><a href="#cb3-357" aria-hidden="true" tabindex="-1"></a>  classes, Rule 110) and <span class="co">[</span><span class="ot">complex adaptive systems</span><span class="co">](complex-adaptive-systems.qmd)</span> (the genetic algorithm).</span>
+<span id="cb3-358"><a href="#cb3-358" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">how decentralised systems compute</span><span class="co">](collective-information-processing.qmd)</span> (immune systems, ants</span>
+<span id="cb3-359"><a href="#cb3-359" aria-hidden="true" tabindex="-1"></a>  and metabolism as information processing) and</span>
+<span id="cb3-360"><a href="#cb3-360" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">measuring complexity</span><span class="co">](measuring-complexity.qmd#sec-organise)</span> (computational capacity as a complexity measure).</span>
+<span id="cb3-361"><a href="#cb3-361" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The logic underneath:** <span class="co">[</span><span class="ot">proof &amp; counterexample</span><span class="co">](../logic/proof-and-counterexample.qmd)</span> (proof by</span>
+<span id="cb3-362"><a href="#cb3-362" aria-hidden="true" tabindex="-1"></a>  contradiction, the form of Turing's argument).</span>
+<span id="cb3-363"><a href="#cb3-363" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Why models are run, not solved:** <span class="co">[</span><span class="ot">agent-based modelling</span><span class="co">](agent-based-modelling.qmd)</span> and</span>
+<span id="cb3-364"><a href="#cb3-364" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">emergence &amp; self-organisation</span><span class="co">](emergence-and-self-organisation.qmd)</span>.</span>
+<span id="cb3-365"><a href="#cb3-365" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Aggregating local information:** <span class="co">[</span><span class="ot">information cascades</span><span class="co">](information-cascades.qmd)</span> and</span>
+<span id="cb3-366"><a href="#cb3-366" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">markets without an auctioneer</span><span class="co">](markets-without-an-auctioneer.qmd)</span>.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
