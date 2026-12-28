@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="Two variables that push on each other can do what one variable never can: compete for a winner, settle on either side of a dividing line, or oscillate forever at a rhythm set by the system itself rather than by any outside force.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/complexity/phase-planes-and-limit-cycles_files/figure-html/fig-phase-plane-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Left: a phase plane of rabbits against sheep with grey trajectories from a grid of starts. Those above the orange basin-boundary curve, which runs up through the saddle at (1, 1), end at the sheep-only point (0, 2); those below it end at the rabbits-only point (3, 0). Right: the glycolysis model, with one trajectory spiralling out from the unstable fixed point near (0.6, 1.35) and one spiralling in from far outside, both settling onto the same bold closed loop, the stable limit cycle.">
 <meta property="og:image:height" content="768">
 <meta property="og:image:width" content="1630">
 </head>
@@ -885,10 +886,10 @@ window.Quarto = {
 <span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-phase-plane" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-phase-plane" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Left: a phase plane of rabbits against sheep with grey trajectories from a grid of starts. Those above the orange basin-boundary curve, which runs up through the saddle at (1, 1), end at the sheep-only point (0, 2); those below it end at the rabbits-only point (3, 0). Right: the glycolysis model, with one trajectory spiralling out from the unstable fixed point near (0.6, 1.35) and one spiralling in from far outside, both settling onto the same bold closed loop, the stable limit cycle.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-phase-plane-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="phase-planes-and-limit-cycles_files/figure-html/fig-phase-plane-output-1.png" width="815" height="384" class="figure-img">
+<img src="phase-planes-and-limit-cycles_files/figure-html/fig-phase-plane-output-1.png" alt="Left: a phase plane of rabbits against sheep with grey trajectories from a grid of starts. Those above the orange basin-boundary curve, which runs up through the saddle at (1, 1), end at the sheep-only point (0, 2); those below it end at the rabbits-only point (3, 0). Right: the glycolysis model, with one trajectory spiralling out from the unstable fixed point near (0.6, 1.35) and one spiralling in from far outside, both settling onto the same bold closed loop, the stable limit cycle." width="815" height="384" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-phase-plane-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: Two things a plane can do that a line cannot, both computed by hand (fourth-order Runge–Kutta). Left: Strogatz’s rabbits-versus-sheep competition model, ẋ = x(3 − x − 2y), ẏ = y(2 − x − y). Grey trajectories from a grid of starting points drain to one of two stable nodes, rabbits only (3, 0) or sheep only (0, 2). The orange curve is the saddle’s stable manifold, found by integrating backwards from the coexistence saddle at (1, 1). It is the basin boundary, so which species survives depends on which side of the curve you start. Right: Sel’kov’s glycolysis model at a = 0.08, b = 0.6. A trajectory starting near the unstable fixed point spirals outwards (light grey) and one starting far outside spirals inwards (mid grey). Both converge on the same closed loop (ink), a stable limit cycle whose size is set by the equations, not by the starting point.
@@ -1883,185 +1884,186 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-phase-plane</span></span>
 <span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Two things a plane can do that a line cannot, both computed by hand (fourth-order Runge–Kutta). Left: Strogatz's rabbits-versus-sheep competition model, ẋ = x(3 − x − 2y), ẏ = y(2 − x − y). Grey trajectories from a grid of starting points drain to one of two stable nodes, rabbits only (3, 0) or sheep only (0, 2). The orange curve is the saddle's stable manifold, found by integrating backwards from the coexistence saddle at (1, 1). It is the basin boundary, so which species survives depends on which side of the curve you start. Right: Sel'kov's glycolysis model at a = 0.08, b = 0.6. A trajectory starting near the unstable fixed point spirals outwards (light grey) and one starting far outside spirals inwards (mid grey). Both converge on the same closed loop (ink), a stable limit cycle whose size is set by the equations, not by the starting point."</span></span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (RK4 integration, separatrix and limit cycle, by hand)"</span></span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rk4(f, z0, dt, n):</span>
-<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> np.array(z0, <span class="bu">float</span>)<span class="op">;</span> out <span class="op">=</span> np.empty((n <span class="op">+</span> <span class="dv">1</span>, <span class="dv">2</span>))<span class="op">;</span> out[<span class="dv">0</span>] <span class="op">=</span> z</span>
-<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n):</span>
-<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a>        k1 <span class="op">=</span> f(z)<span class="op">;</span> k2 <span class="op">=</span> f(z <span class="op">+</span> dt <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> k1)<span class="op">;</span> k3 <span class="op">=</span> f(z <span class="op">+</span> dt <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> k2)<span class="op">;</span> k4 <span class="op">=</span> f(z <span class="op">+</span> dt <span class="op">*</span> k3)</span>
-<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>        z <span class="op">=</span> z <span class="op">+</span> dt <span class="op">/</span> <span class="dv">6</span> <span class="op">*</span> (k1 <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> k2 <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> k3 <span class="op">+</span> k4)<span class="op">;</span> out[i <span class="op">+</span> <span class="dv">1</span>] <span class="op">=</span> z</span>
-<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span>
-<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="co"># --- Left: Lotka-Volterra competition (Strogatz Sec. 6.4) ---</span></span>
-<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>lv <span class="op">=</span> <span class="kw">lambda</span> z: np.array([z[<span class="dv">0</span>] <span class="op">*</span> (<span class="dv">3</span> <span class="op">-</span> z[<span class="dv">0</span>] <span class="op">-</span> <span class="dv">2</span> <span class="op">*</span> z[<span class="dv">1</span>]), z[<span class="dv">1</span>] <span class="op">*</span> (<span class="dv">2</span> <span class="op">-</span> z[<span class="dv">0</span>] <span class="op">-</span> z[<span class="dv">1</span>])])</span>
-<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>lv_back <span class="op">=</span> <span class="kw">lambda</span> z: <span class="op">-</span>lv(z)</span>
-<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>fig, (axL, axR) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">8.6</span>, <span class="fl">4.1</span>))</span>
-<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x0 <span class="kw">in</span> np.linspace(<span class="fl">0.15</span>, <span class="fl">3.3</span>, <span class="dv">7</span>):</span>
-<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> y0 <span class="kw">in</span> np.linspace(<span class="fl">0.15</span>, <span class="fl">2.6</span>, <span class="dv">6</span>):</span>
-<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>        tr <span class="op">=</span> rk4(lv, (x0, y0), <span class="fl">0.02</span>, <span class="dv">600</span>)</span>
-<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>        axL.plot(tr[:, <span class="dv">0</span>], tr[:, <span class="dv">1</span>], color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
-<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a>        axL.plot(tr[<span class="dv">0</span>, <span class="dv">0</span>], tr[<span class="dv">0</span>, <span class="dv">1</span>], <span class="st">"."</span>, ms<span class="op">=</span><span class="dv">3</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>)</span>
-<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a><span class="co"># stable manifold of the saddle (1,1): stable eigenvalue -1 - sqrt(2), eigenvector (1, 1/sqrt(2))</span></span>
-<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>v <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="dv">1</span> <span class="op">/</span> np.sqrt(<span class="dv">2</span>)])<span class="op">;</span> v <span class="op">/=</span> np.linalg.norm(v)</span>
-<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> (<span class="op">+</span><span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>):</span>
-<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>    tr <span class="op">=</span> rk4(lv_back, np.array([<span class="fl">1.0</span>, <span class="fl">1.0</span>]) <span class="op">+</span> s <span class="op">*</span> <span class="fl">1e-4</span> <span class="op">*</span> v, <span class="fl">0.005</span>, <span class="dv">1400</span>)</span>
-<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>    keep <span class="op">=</span> (tr[:, <span class="dv">0</span>] <span class="op">&gt;</span> <span class="op">-</span><span class="fl">0.01</span>) <span class="op">&amp;</span> (tr[:, <span class="dv">0</span>] <span class="op">&lt;</span> <span class="fl">3.6</span>) <span class="op">&amp;</span> (tr[:, <span class="dv">1</span>] <span class="op">&gt;</span> <span class="op">-</span><span class="fl">0.01</span>) <span class="op">&amp;</span> (tr[:, <span class="dv">1</span>] <span class="op">&lt;</span> <span class="fl">2.9</span>)</span>
-<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a>    tr <span class="op">=</span> tr[: np.argmin(keep) <span class="cf">if</span> <span class="kw">not</span> keep.<span class="bu">all</span>() <span class="cf">else</span> <span class="bu">len</span>(tr)]</span>
-<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a>    axL.plot(tr[:, <span class="dv">0</span>], tr[:, <span class="dv">1</span>], color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">2.2</span>)</span>
-<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a>axL.plot([<span class="dv">3</span>, <span class="dv">0</span>], [<span class="dv">0</span>, <span class="dv">2</span>], <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">7</span>, color<span class="op">=</span><span class="st">"#161613"</span>)                       <span class="co"># stable nodes</span></span>
-<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a>axL.plot([<span class="dv">1</span>], [<span class="dv">1</span>], <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">7</span>, mfc<span class="op">=</span><span class="st">"#f4f3ec"</span>, mec<span class="op">=</span><span class="st">"#161613"</span>, mew<span class="op">=</span><span class="fl">1.4</span>)      <span class="co"># saddle</span></span>
-<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>axL.plot([<span class="dv">0</span>], [<span class="dv">0</span>], <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">6</span>, mfc<span class="op">=</span><span class="st">"#f4f3ec"</span>, mec<span class="op">=</span><span class="st">"#5e5e54"</span>, mew<span class="op">=</span><span class="fl">1.2</span>)      <span class="co"># unstable node</span></span>
-<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a>axL.text(<span class="fl">3.0</span>, <span class="fl">0.12</span>, <span class="st">"rabbits win"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span><span class="st">"#161613"</span>)</span>
-<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a>axL.text(<span class="fl">0.08</span>, <span class="fl">2.12</span>, <span class="st">"sheep win"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span><span class="st">"#161613"</span>)</span>
-<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a>axL.text(<span class="fl">1.12</span>, <span class="fl">1.08</span>, <span class="st">"saddle"</span>, fontsize<span class="op">=</span><span class="dv">8</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>)</span>
-<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a>axL.text(<span class="fl">2.55</span>, <span class="fl">1.45</span>, <span class="st">"basin</span><span class="ch">\n</span><span class="st">boundary"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>)</span>
-<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>axL.set_xlim(<span class="dv">0</span>, <span class="fl">3.5</span>)<span class="op">;</span> axL.set_ylim(<span class="dv">0</span>, <span class="fl">2.8</span>)</span>
-<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>axL.set_xlabel(<span class="st">"rabbits  x"</span>)<span class="op">;</span> axL.set_ylabel(<span class="st">"sheep  y"</span>)</span>
-<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>axL.set_title(<span class="st">"Competition: two basins"</span>)</span>
-<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a><span class="co"># --- Right: Sel'kov glycolysis (Strogatz Example 7.3.2), a = 0.08, b = 0.6 ---</span></span>
-<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a>a, b <span class="op">=</span> <span class="fl">0.08</span>, <span class="fl">0.6</span></span>
-<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a>sk <span class="op">=</span> <span class="kw">lambda</span> z: np.array([<span class="op">-</span>z[<span class="dv">0</span>] <span class="op">+</span> a <span class="op">*</span> z[<span class="dv">1</span>] <span class="op">+</span> z[<span class="dv">0</span>] <span class="op">**</span> <span class="dv">2</span> <span class="op">*</span> z[<span class="dv">1</span>], b <span class="op">-</span> a <span class="op">*</span> z[<span class="dv">1</span>] <span class="op">-</span> z[<span class="dv">0</span>] <span class="op">**</span> <span class="dv">2</span> <span class="op">*</span> z[<span class="dv">1</span>]])</span>
-<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a>xs, ys <span class="op">=</span> b, b <span class="op">/</span> (a <span class="op">+</span> b <span class="op">**</span> <span class="dv">2</span>)                                  <span class="co"># the fixed point</span></span>
-<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a>inner <span class="op">=</span> rk4(sk, (xs <span class="op">+</span> <span class="fl">0.02</span>, ys), <span class="fl">0.01</span>, <span class="dv">6000</span>)</span>
-<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a>outer <span class="op">=</span> rk4(sk, (<span class="fl">0.1</span>, <span class="fl">2.9</span>), <span class="fl">0.01</span>, <span class="dv">6000</span>)</span>
-<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a>cycle <span class="op">=</span> rk4(sk, inner[<span class="op">-</span><span class="dv">1</span>], <span class="fl">0.01</span>, <span class="dv">1200</span>)                         <span class="co"># one lap after transients</span></span>
-<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a>axR.plot(inner[:<span class="dv">3500</span>, <span class="dv">0</span>], inner[:<span class="dv">3500</span>, <span class="dv">1</span>], color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">0.9</span>)</span>
-<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a>axR.plot(outer[:<span class="dv">2500</span>, <span class="dv">0</span>], outer[:<span class="dv">2500</span>, <span class="dv">1</span>], color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="fl">0.9</span>)</span>
-<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a>axR.plot(cycle[:, <span class="dv">0</span>], cycle[:, <span class="dv">1</span>], color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">2.4</span>)</span>
-<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a>axR.plot(xs, ys, <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">6</span>, mfc<span class="op">=</span><span class="st">"#f4f3ec"</span>, mec<span class="op">=</span><span class="st">"#161613"</span>, mew<span class="op">=</span><span class="fl">1.3</span>)</span>
-<span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a>axR.text(xs <span class="op">+</span> <span class="fl">0.07</span>, ys <span class="op">-</span> <span class="fl">0.12</span>, <span class="st">"unstable</span><span class="ch">\n</span><span class="st">fixed point"</span>, fontsize<span class="op">=</span><span class="dv">8</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>)</span>
-<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a>axR.text(<span class="fl">1.75</span>, <span class="fl">2.3</span>, <span class="st">"stable limit cycle"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span><span class="st">"#161613"</span>)</span>
-<span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a>axR.set_xlabel(<span class="st">"ADP  x"</span>)<span class="op">;</span> axR.set_ylabel(<span class="st">"F6P  y"</span>)</span>
-<span id="cb2-284"><a href="#cb2-284" aria-hidden="true" tabindex="-1"></a>axR.set_title(<span class="st">"Glycolysis: a self-sustained cycle"</span>)</span>
-<span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating a centre as a robust prediction.** Centres sit on a borderline of the trace–determinant</span>
-<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a>  plane, so any small friction or feedback turns them into spirals. The neutral cycles of the</span>
-<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a>  Lotka–Volterra predator–prey model are the standard example: not structurally stable, and unlike</span>
-<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a>  real cycles they have no characteristic amplitude <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>. A model that predicts a</span>
-<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a>  realistic rhythm needs a limit cycle.</span>
-<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting the linearisation in borderline cases.** Linearisation classifies saddles, nodes and</span>
-<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a>  spirals reliably, but not centres. At the Hopf point of $\dot r=\mu r-r^3$ the linearisation predicts</span>
-<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a>  a centre while the real origin is a weak stable spiral <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>.</span>
-<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assuming oscillation needs an oscillating cause.** A self-sustained cycle needs no periodic outside</span>
-<span id="cb2-301"><a href="#cb2-301" aria-hidden="true" tabindex="-1"></a>  driver <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>. Finding a cycle in data is not evidence of a cyclical external shock.</span>
-<span id="cb2-302"><a href="#cb2-302" aria-hidden="true" tabindex="-1"></a>  The rhythm may be built into the feedbacks themselves.</span>
-<span id="cb2-303"><a href="#cb2-303" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Claiming chaos from a two-variable flow.** By Poincaré–Bendixson, a bounded continuous-time system</span>
-<span id="cb2-304"><a href="#cb2-304" aria-hidden="true" tabindex="-1"></a>  in the plane can only settle to a fixed point or a closed orbit <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>. Erratic-looking</span>
-<span id="cb2-305"><a href="#cb2-305" aria-hidden="true" tabindex="-1"></a>  output from such a model is noise, numerical error, or an unnoticed third variable.</span>
-<span id="cb2-306"><a href="#cb2-306" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mistaking a subcritical Hopf for a gentle one.** Both look the same in the linearisation. If</span>
-<span id="cb2-307"><a href="#cb2-307" aria-hidden="true" tabindex="-1"></a>  reversing the parameter does not make the oscillation shrink back to zero, expect a jump and</span>
-<span id="cb2-308"><a href="#cb2-308" aria-hidden="true" tabindex="-1"></a>  hysteresis <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>. See <span class="co">[</span><span class="ot">bifurcations</span><span class="co">](bifurcations-and-tipping-points.qmd)</span> for the</span>
-<span id="cb2-309"><a href="#cb2-309" aria-hidden="true" tabindex="-1"></a>  one-dimensional version of the same trap.</span>
-<span id="cb2-310"><a href="#cb2-310" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading illustrative coefficients as findings.** The rabbits–sheep and Romeo–Juliet coefficients are</span>
-<span id="cb2-311"><a href="#cb2-311" aria-hidden="true" tabindex="-1"></a>  chosen to tell a story <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>. Competitive exclusion holds for *these* coefficients.</span>
-<span id="cb2-312"><a href="#cb2-312" aria-hidden="true" tabindex="-1"></a>  Whether a real market or language contest has two basins or a stable coexistence point is an</span>
-<span id="cb2-313"><a href="#cb2-313" aria-hidden="true" tabindex="-1"></a>  empirical question about its parameters.</span>
-<span id="cb2-314"><a href="#cb2-314" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-315"><a href="#cb2-315" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-316"><a href="#cb2-316" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-317"><a href="#cb2-317" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-318"><a href="#cb2-318" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-319"><a href="#cb2-319" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Strogatz, *Nonlinear Dynamics and Chaos* (Chs 5–8)**:</span>
-<span id="cb2-320"><a href="#cb2-320" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>**Ch 5.** Linear systems; the **trace–determinant classification** (saddles, nodes, spirals, centres,</span>
-<span id="cb2-321"><a href="#cb2-321" aria-hidden="true" tabindex="-1"></a>    stars and degenerate nodes as borderline cases) (§5.2). The **love affairs** model (Strogatz 1988):</span>
-<span id="cb2-322"><a href="#cb2-322" aria-hidden="true" tabindex="-1"></a>    fickle Juliet's centre with simultaneous love a quarter of the time, the "eager beaver," and two</span>
-<span id="cb2-323"><a href="#cb2-323" aria-hidden="true" tabindex="-1"></a>    cautious lovers with $\tau=2a$, $\Delta=a^2-b^2$, fizzling to indifference or a love fest or war</span>
-<span id="cb2-324"><a href="#cb2-324" aria-hidden="true" tabindex="-1"></a>    along $R=J$ (§5.3).</span>
-<span id="cb2-325"><a href="#cb2-325" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>**Ch 6.** Phase portraits, nullclines and linearisation (§§6.1–6.3). **Rabbits versus sheep**,</span>
-<span id="cb2-326"><a href="#cb2-326" aria-hidden="true" tabindex="-1"></a>    $\dot x=x(3-x-2y)$, $\dot y=y(2-x-y)$, with fixed points $(0,0)$, $(0,2)$, $(3,0)$, $(1,1)$, the</span>
-<span id="cb2-327"><a href="#cb2-327" aria-hidden="true" tabindex="-1"></a>    saddle's stable manifold, **basins of attraction**, **separatrices** and **competitive exclusion**</span>
-<span id="cb2-328"><a href="#cb2-328" aria-hidden="true" tabindex="-1"></a>    (§6.4). Exercise 6.4.9 (Keynesian-cross national economy). The Lotka–Volterra predator–prey critique</span>
-<span id="cb2-329"><a href="#cb2-329" aria-hidden="true" tabindex="-1"></a>    (structurally unstable; real cycles have a characteristic amplitude) (Ex. 6.5.19).</span>
-<span id="cb2-330"><a href="#cb2-330" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>**Ch 7.** Limit cycles as isolated closed orbits and self-sustained oscillations; why linear systems</span>
-<span id="cb2-331"><a href="#cb2-331" aria-hidden="true" tabindex="-1"></a>    cannot have them; van der Pol (§§7.0–7.1). The **Poincaré–Bendixson** theorem, trapping regions, the</span>
-<span id="cb2-332"><a href="#cb2-332" aria-hidden="true" tabindex="-1"></a>    **Sel'kov glycolysis** model ($a=0.08$, $b=0.6$), and "no chaos in the phase plane" (§7.3).</span>
-<span id="cb2-333"><a href="#cb2-333" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>**Ch 8.** **Supercritical and subcritical Hopf** bifurcations, the $\sqrt{\mu-\mu_c}$ and</span>
-<span id="cb2-334"><a href="#cb2-334" aria-hidden="true" tabindex="-1"></a>    $2\pi/\operatorname{Im}\lambda$ rules of thumb, the noose-like unstable cycle and hysteresis, the</span>
-<span id="cb2-335"><a href="#cb2-335" aria-hidden="true" tabindex="-1"></a>    computer test, and degenerate Hopf in the damped pendulum (§8.2). Exercise 8.1.15 (the power of</span>
-<span id="cb2-336"><a href="#cb2-336" aria-hidden="true" tabindex="-1"></a>    true believers, after Marvel et al. 2012: $p_c=1-\sqrt3/2\approx0.134$).</span>
-<span id="cb2-337"><a href="#cb2-337" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-338"><a href="#cb2-338" aria-hidden="true" tabindex="-1"></a>The figure is this entry's own Runge–Kutta integration of the two models at the book's parameter values.</span>
-<span id="cb2-339"><a href="#cb2-339" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-340"><a href="#cb2-340" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-341"><a href="#cb2-341" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb2-342"><a href="#cb2-342" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-343"><a href="#cb2-343" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-344"><a href="#cb2-344" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-345"><a href="#cb2-345" aria-hidden="true" tabindex="-1"></a>**Linearisation.** Near a fixed point $(x^<span class="sc">\*</span>,y^<span class="sc">\*</span>)$, write $u=x-x^<span class="sc">\*</span>$, $v=y-y^<span class="sc">\*</span>$. Dropping quadratic</span>
-<span id="cb2-346"><a href="#cb2-346" aria-hidden="true" tabindex="-1"></a>terms,</span>
-<span id="cb2-347"><a href="#cb2-347" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-348"><a href="#cb2-348" aria-hidden="true" tabindex="-1"></a>\begin{pmatrix}\dot u<span class="sc">\\</span> \dot v\end{pmatrix}\approx</span>
-<span id="cb2-349"><a href="#cb2-349" aria-hidden="true" tabindex="-1"></a>\underbrace{\begin{pmatrix} f_x &amp; f_y<span class="sc">\\</span> g_x &amp; g_y\end{pmatrix}_{(x^\*,y^\*)}}_{A}</span>
-<span id="cb2-350"><a href="#cb2-350" aria-hidden="true" tabindex="-1"></a>\begin{pmatrix}u<span class="sc">\\</span> v\end{pmatrix}.</span>
-<span id="cb2-351"><a href="#cb2-351" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-352"><a href="#cb2-352" aria-hidden="true" tabindex="-1"></a>The eigenvalues of $A$ satisfy $\lambda^2-\tau\lambda+\Delta=0$, so</span>
-<span id="cb2-353"><a href="#cb2-353" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-354"><a href="#cb2-354" aria-hidden="true" tabindex="-1"></a>\lambda_{1,2}=\tfrac12\left(\tau\pm\sqrt{\tau^2-4\Delta}\right),\qquad \tau=\lambda_1+\lambda_2,\quad \Delta=\lambda_1\lambda_2.</span>
-<span id="cb2-355"><a href="#cb2-355" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-356"><a href="#cb2-356" aria-hidden="true" tabindex="-1"></a>$\Delta&lt;0$ means real eigenvalues of opposite sign (a saddle). With $\Delta&gt;0$, the discriminant</span>
-<span id="cb2-357"><a href="#cb2-357" aria-hidden="true" tabindex="-1"></a>$\tau^2-4\Delta$ separates nodes (real) from spirals (complex), and the sign of $\tau$ gives stability.</span>
-<span id="cb2-358"><a href="#cb2-358" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-359"><a href="#cb2-359" aria-hidden="true" tabindex="-1"></a>**Rabbits versus sheep.** For $\dot x=x(3-x-2y)$, $\dot y=y(2-x-y)$,</span>
-<span id="cb2-360"><a href="#cb2-360" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-361"><a href="#cb2-361" aria-hidden="true" tabindex="-1"></a>A=\begin{pmatrix}3-2x-2y &amp; -2x<span class="sc">\\</span> -y &amp; 2-x-2y\end{pmatrix}.</span>
-<span id="cb2-362"><a href="#cb2-362" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-363"><a href="#cb2-363" aria-hidden="true" tabindex="-1"></a>At $(1,1)$, $A=\begin{pmatrix}-1&amp;-2<span class="sc">\\</span>-1&amp;-1\end{pmatrix}$, so $\tau=-2$, $\Delta=-1$ and</span>
-<span id="cb2-364"><a href="#cb2-364" aria-hidden="true" tabindex="-1"></a>$\lambda=-1\pm\sqrt2$: a saddle. The stable direction (for $\lambda=-1-\sqrt2$) is $(1,1/\sqrt2)$. The</span>
-<span id="cb2-365"><a href="#cb2-365" aria-hidden="true" tabindex="-1"></a>figure integrates backwards in time from just either side of $(1,1)$ along it to trace the separatrix.</span>
-<span id="cb2-366"><a href="#cb2-366" aria-hidden="true" tabindex="-1"></a>At $(3,0)$ the eigenvalues are $-3$ and $-1$, and at $(0,2)$ they are $-1$ and $-2$: both stable nodes.</span>
-<span id="cb2-367"><a href="#cb2-367" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-368"><a href="#cb2-368" aria-hidden="true" tabindex="-1"></a>**Why linear closed orbits are never isolated.** If $\dot{\mathbf x}=A\mathbf x$ and $\mathbf x(t)$ is</span>
-<span id="cb2-369"><a href="#cb2-369" aria-hidden="true" tabindex="-1"></a>periodic, then $\tfrac{d}{dt}(c\,\mathbf x)=A(c\,\mathbf x)$, so $c\,\mathbf x(t)$ is also a periodic</span>
-<span id="cb2-370"><a href="#cb2-370" aria-hidden="true" tabindex="-1"></a>solution for every $c\neq0$. Closed orbits come in continuous families, and none is a limit cycle.</span>
-<span id="cb2-371"><a href="#cb2-371" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-372"><a href="#cb2-372" aria-hidden="true" tabindex="-1"></a>**Hopf normal forms.** In polar coordinates, $\dot r=\mu r-r^3$ has fixed points $r=0$ and</span>
-<span id="cb2-373"><a href="#cb2-373" aria-hidden="true" tabindex="-1"></a>$r=\sqrt\mu$ (for $\mu&gt;0$). The radial slope at $\sqrt\mu$ is $\mu-3\mu=-2\mu&lt;0$, so the cycle is stable</span>
-<span id="cb2-374"><a href="#cb2-374" aria-hidden="true" tabindex="-1"></a>and its radius grows like $\sqrt\mu$. In Cartesian form the Jacobian at the origin has eigenvalues</span>
-<span id="cb2-375"><a href="#cb2-375" aria-hidden="true" tabindex="-1"></a>$\mu\pm i\omega$, which cross the imaginary axis at $\mu=0$. For the subcritical form</span>
-<span id="cb2-376"><a href="#cb2-376" aria-hidden="true" tabindex="-1"></a>$\dot r=\mu r+r^3-r^5$, nonzero cycles satisfy $r^4-r^2-\mu=0$, so</span>
-<span id="cb2-377"><a href="#cb2-377" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-378"><a href="#cb2-378" aria-hidden="true" tabindex="-1"></a>r^2=\tfrac12\left(1\pm\sqrt{1+4\mu}\right).</span>
-<span id="cb2-379"><a href="#cb2-379" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-380"><a href="#cb2-380" aria-hidden="true" tabindex="-1"></a>The two roots (the large stable cycle and the small unstable one) merge and vanish when $1+4\mu=0$, at</span>
-<span id="cb2-381"><a href="#cb2-381" aria-hidden="true" tabindex="-1"></a>$\mu=-\tfrac14$. This is the end of the hysteresis loop.</span>
-<span id="cb2-382"><a href="#cb2-382" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-383"><a href="#cb2-383" aria-hidden="true" tabindex="-1"></a>**Sel'kov's fixed point.** Setting $\dot y=0$ and $\dot x=0$ gives $x^<span class="sc">\*</span>=b$, $y^<span class="sc">\*</span>=b/(a+b^2)$. The</span>
-<span id="cb2-384"><a href="#cb2-384" aria-hidden="true" tabindex="-1"></a>Jacobian there has $\Delta=a+b^2&gt;0$ and</span>
-<span id="cb2-385"><a href="#cb2-385" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-386"><a href="#cb2-386" aria-hidden="true" tabindex="-1"></a>\tau=-\frac{b^4+(2a-1)b^2+(a+a^2)}{a+b^2}.</span>
-<span id="cb2-387"><a href="#cb2-387" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-388"><a href="#cb2-388" aria-hidden="true" tabindex="-1"></a>At $a=0.08$, $b=0.6$, $\tau=0.0864/0.44\approx0.196&gt;0$: an unstable spiral or node, so a trapping</span>
-<span id="cb2-389"><a href="#cb2-389" aria-hidden="true" tabindex="-1"></a>region with the fixed point removed contains a closed orbit. The boundary $\tau=0$ is</span>
-<span id="cb2-390"><a href="#cb2-390" aria-hidden="true" tabindex="-1"></a>$b^2=\tfrac12\left(1-2a\pm\sqrt{1-8a}\right)$ <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>.</span>
-<span id="cb2-391"><a href="#cb2-391" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-392"><a href="#cb2-392" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-393"><a href="#cb2-393" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-394"><a href="#cb2-394" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-395"><a href="#cb2-395" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-396"><a href="#cb2-396" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">bifurcations &amp; tipping points</span><span class="co">](bifurcations-and-tipping-points.qmd)</span> (fixed points,</span>
-<span id="cb2-397"><a href="#cb2-397" aria-hidden="true" tabindex="-1"></a>  stability, folds and hysteresis on a line) and the [linear algebra</span>
-<span id="cb2-398"><a href="#cb2-398" aria-hidden="true" tabindex="-1"></a>  appendix](../../appendices/math/linear-algebra.qmd) (eigenvalues, trace and determinant).</span>
-<span id="cb2-399"><a href="#cb2-399" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">nonlinear dynamics &amp; chaos</span><span class="co">](nonlinear-dynamics-and-chaos.qmd)</span>, where a third dimension</span>
-<span id="cb2-400"><a href="#cb2-400" aria-hidden="true" tabindex="-1"></a>  or discrete time opens the door that Poincaré–Bendixson closes in the plane; and</span>
-<span id="cb2-401"><a href="#cb2-401" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">dynamics on networks</span><span class="co">](dynamics-on-networks.qmd)</span>, where coupled oscillators synchronise.</span>
-<span id="cb2-402"><a href="#cb2-402" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Parallels:** <span class="co">[</span><span class="ot">systems thinking</span><span class="co">](systems-thinking.qmd)</span> (balancing loops with delays as a source of</span>
-<span id="cb2-403"><a href="#cb2-403" aria-hidden="true" tabindex="-1"></a>  oscillation), the <span class="co">[</span><span class="ot">evolution of cooperation</span><span class="co">](evolution-of-cooperation.qmd)</span> (competing strategies with</span>
-<span id="cb2-404"><a href="#cb2-404" aria-hidden="true" tabindex="-1"></a>  basins of attraction), and <span class="co">[</span><span class="ot">poverty traps</span><span class="co">](../05-causal-inference/poverty-traps.qmd)</span> (multiple stable</span>
-<span id="cb2-405"><a href="#cb2-405" aria-hidden="true" tabindex="-1"></a>  states separated by a threshold).</span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Left: a phase plane of rabbits against sheep with grey trajectories from a grid of starts. Those above the orange basin-boundary curve, which runs up through the saddle at (1, 1), end at the sheep-only point (0, 2); those below it end at the rabbits-only point (3, 0). Right: the glycolysis model, with one trajectory spiralling out from the unstable fixed point near (0.6, 1.35) and one spiralling in from far outside, both settling onto the same bold closed loop, the stable limit cycle."</span></span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (RK4 integration, separatrix and limit cycle, by hand)"</span></span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rk4(f, z0, dt, n):</span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> np.array(z0, <span class="bu">float</span>)<span class="op">;</span> out <span class="op">=</span> np.empty((n <span class="op">+</span> <span class="dv">1</span>, <span class="dv">2</span>))<span class="op">;</span> out[<span class="dv">0</span>] <span class="op">=</span> z</span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>        k1 <span class="op">=</span> f(z)<span class="op">;</span> k2 <span class="op">=</span> f(z <span class="op">+</span> dt <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> k1)<span class="op">;</span> k3 <span class="op">=</span> f(z <span class="op">+</span> dt <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> k2)<span class="op">;</span> k4 <span class="op">=</span> f(z <span class="op">+</span> dt <span class="op">*</span> k3)</span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>        z <span class="op">=</span> z <span class="op">+</span> dt <span class="op">/</span> <span class="dv">6</span> <span class="op">*</span> (k1 <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> k2 <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> k3 <span class="op">+</span> k4)<span class="op">;</span> out[i <span class="op">+</span> <span class="dv">1</span>] <span class="op">=</span> z</span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a><span class="co"># --- Left: Lotka-Volterra competition (Strogatz Sec. 6.4) ---</span></span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>lv <span class="op">=</span> <span class="kw">lambda</span> z: np.array([z[<span class="dv">0</span>] <span class="op">*</span> (<span class="dv">3</span> <span class="op">-</span> z[<span class="dv">0</span>] <span class="op">-</span> <span class="dv">2</span> <span class="op">*</span> z[<span class="dv">1</span>]), z[<span class="dv">1</span>] <span class="op">*</span> (<span class="dv">2</span> <span class="op">-</span> z[<span class="dv">0</span>] <span class="op">-</span> z[<span class="dv">1</span>])])</span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>lv_back <span class="op">=</span> <span class="kw">lambda</span> z: <span class="op">-</span>lv(z)</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>fig, (axL, axR) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">8.6</span>, <span class="fl">4.1</span>))</span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x0 <span class="kw">in</span> np.linspace(<span class="fl">0.15</span>, <span class="fl">3.3</span>, <span class="dv">7</span>):</span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> y0 <span class="kw">in</span> np.linspace(<span class="fl">0.15</span>, <span class="fl">2.6</span>, <span class="dv">6</span>):</span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>        tr <span class="op">=</span> rk4(lv, (x0, y0), <span class="fl">0.02</span>, <span class="dv">600</span>)</span>
+<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a>        axL.plot(tr[:, <span class="dv">0</span>], tr[:, <span class="dv">1</span>], color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a>        axL.plot(tr[<span class="dv">0</span>, <span class="dv">0</span>], tr[<span class="dv">0</span>, <span class="dv">1</span>], <span class="st">"."</span>, ms<span class="op">=</span><span class="dv">3</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>)</span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a><span class="co"># stable manifold of the saddle (1,1): stable eigenvalue -1 - sqrt(2), eigenvector (1, 1/sqrt(2))</span></span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>v <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="dv">1</span> <span class="op">/</span> np.sqrt(<span class="dv">2</span>)])<span class="op">;</span> v <span class="op">/=</span> np.linalg.norm(v)</span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> (<span class="op">+</span><span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>):</span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>    tr <span class="op">=</span> rk4(lv_back, np.array([<span class="fl">1.0</span>, <span class="fl">1.0</span>]) <span class="op">+</span> s <span class="op">*</span> <span class="fl">1e-4</span> <span class="op">*</span> v, <span class="fl">0.005</span>, <span class="dv">1400</span>)</span>
+<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a>    keep <span class="op">=</span> (tr[:, <span class="dv">0</span>] <span class="op">&gt;</span> <span class="op">-</span><span class="fl">0.01</span>) <span class="op">&amp;</span> (tr[:, <span class="dv">0</span>] <span class="op">&lt;</span> <span class="fl">3.6</span>) <span class="op">&amp;</span> (tr[:, <span class="dv">1</span>] <span class="op">&gt;</span> <span class="op">-</span><span class="fl">0.01</span>) <span class="op">&amp;</span> (tr[:, <span class="dv">1</span>] <span class="op">&lt;</span> <span class="fl">2.9</span>)</span>
+<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a>    tr <span class="op">=</span> tr[: np.argmin(keep) <span class="cf">if</span> <span class="kw">not</span> keep.<span class="bu">all</span>() <span class="cf">else</span> <span class="bu">len</span>(tr)]</span>
+<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a>    axL.plot(tr[:, <span class="dv">0</span>], tr[:, <span class="dv">1</span>], color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">2.2</span>)</span>
+<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a>axL.plot([<span class="dv">3</span>, <span class="dv">0</span>], [<span class="dv">0</span>, <span class="dv">2</span>], <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">7</span>, color<span class="op">=</span><span class="st">"#161613"</span>)                       <span class="co"># stable nodes</span></span>
+<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>axL.plot([<span class="dv">1</span>], [<span class="dv">1</span>], <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">7</span>, mfc<span class="op">=</span><span class="st">"#f4f3ec"</span>, mec<span class="op">=</span><span class="st">"#161613"</span>, mew<span class="op">=</span><span class="fl">1.4</span>)      <span class="co"># saddle</span></span>
+<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a>axL.plot([<span class="dv">0</span>], [<span class="dv">0</span>], <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">6</span>, mfc<span class="op">=</span><span class="st">"#f4f3ec"</span>, mec<span class="op">=</span><span class="st">"#5e5e54"</span>, mew<span class="op">=</span><span class="fl">1.2</span>)      <span class="co"># unstable node</span></span>
+<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a>axL.text(<span class="fl">3.0</span>, <span class="fl">0.12</span>, <span class="st">"rabbits win"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span><span class="st">"#161613"</span>)</span>
+<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a>axL.text(<span class="fl">0.08</span>, <span class="fl">2.12</span>, <span class="st">"sheep win"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span><span class="st">"#161613"</span>)</span>
+<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a>axL.text(<span class="fl">1.12</span>, <span class="fl">1.08</span>, <span class="st">"saddle"</span>, fontsize<span class="op">=</span><span class="dv">8</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>)</span>
+<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>axL.text(<span class="fl">2.55</span>, <span class="fl">1.45</span>, <span class="st">"basin</span><span class="ch">\n</span><span class="st">boundary"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>)</span>
+<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>axL.set_xlim(<span class="dv">0</span>, <span class="fl">3.5</span>)<span class="op">;</span> axL.set_ylim(<span class="dv">0</span>, <span class="fl">2.8</span>)</span>
+<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>axL.set_xlabel(<span class="st">"rabbits  x"</span>)<span class="op">;</span> axL.set_ylabel(<span class="st">"sheep  y"</span>)</span>
+<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a>axL.set_title(<span class="st">"Competition: two basins"</span>)</span>
+<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a><span class="co"># --- Right: Sel'kov glycolysis (Strogatz Example 7.3.2), a = 0.08, b = 0.6 ---</span></span>
+<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a>a, b <span class="op">=</span> <span class="fl">0.08</span>, <span class="fl">0.6</span></span>
+<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a>sk <span class="op">=</span> <span class="kw">lambda</span> z: np.array([<span class="op">-</span>z[<span class="dv">0</span>] <span class="op">+</span> a <span class="op">*</span> z[<span class="dv">1</span>] <span class="op">+</span> z[<span class="dv">0</span>] <span class="op">**</span> <span class="dv">2</span> <span class="op">*</span> z[<span class="dv">1</span>], b <span class="op">-</span> a <span class="op">*</span> z[<span class="dv">1</span>] <span class="op">-</span> z[<span class="dv">0</span>] <span class="op">**</span> <span class="dv">2</span> <span class="op">*</span> z[<span class="dv">1</span>]])</span>
+<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a>xs, ys <span class="op">=</span> b, b <span class="op">/</span> (a <span class="op">+</span> b <span class="op">**</span> <span class="dv">2</span>)                                  <span class="co"># the fixed point</span></span>
+<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a>inner <span class="op">=</span> rk4(sk, (xs <span class="op">+</span> <span class="fl">0.02</span>, ys), <span class="fl">0.01</span>, <span class="dv">6000</span>)</span>
+<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a>outer <span class="op">=</span> rk4(sk, (<span class="fl">0.1</span>, <span class="fl">2.9</span>), <span class="fl">0.01</span>, <span class="dv">6000</span>)</span>
+<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a>cycle <span class="op">=</span> rk4(sk, inner[<span class="op">-</span><span class="dv">1</span>], <span class="fl">0.01</span>, <span class="dv">1200</span>)                         <span class="co"># one lap after transients</span></span>
+<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a>axR.plot(inner[:<span class="dv">3500</span>, <span class="dv">0</span>], inner[:<span class="dv">3500</span>, <span class="dv">1</span>], color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">0.9</span>)</span>
+<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a>axR.plot(outer[:<span class="dv">2500</span>, <span class="dv">0</span>], outer[:<span class="dv">2500</span>, <span class="dv">1</span>], color<span class="op">=</span><span class="st">"#5e5e54"</span>, lw<span class="op">=</span><span class="fl">0.9</span>)</span>
+<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a>axR.plot(cycle[:, <span class="dv">0</span>], cycle[:, <span class="dv">1</span>], color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">2.4</span>)</span>
+<span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a>axR.plot(xs, ys, <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">6</span>, mfc<span class="op">=</span><span class="st">"#f4f3ec"</span>, mec<span class="op">=</span><span class="st">"#161613"</span>, mew<span class="op">=</span><span class="fl">1.3</span>)</span>
+<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a>axR.text(xs <span class="op">+</span> <span class="fl">0.07</span>, ys <span class="op">-</span> <span class="fl">0.12</span>, <span class="st">"unstable</span><span class="ch">\n</span><span class="st">fixed point"</span>, fontsize<span class="op">=</span><span class="dv">8</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>)</span>
+<span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a>axR.text(<span class="fl">1.75</span>, <span class="fl">2.3</span>, <span class="st">"stable limit cycle"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span><span class="st">"#161613"</span>)</span>
+<span id="cb2-284"><a href="#cb2-284" aria-hidden="true" tabindex="-1"></a>axR.set_xlabel(<span class="st">"ADP  x"</span>)<span class="op">;</span> axR.set_ylabel(<span class="st">"F6P  y"</span>)</span>
+<span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a>axR.set_title(<span class="st">"Glycolysis: a self-sustained cycle"</span>)</span>
+<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating a centre as a robust prediction.** Centres sit on a borderline of the trace–determinant</span>
+<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a>  plane, so any small friction or feedback turns them into spirals. The neutral cycles of the</span>
+<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a>  Lotka–Volterra predator–prey model are the standard example: not structurally stable, and unlike</span>
+<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a>  real cycles they have no characteristic amplitude <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>. A model that predicts a</span>
+<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a>  realistic rhythm needs a limit cycle.</span>
+<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting the linearisation in borderline cases.** Linearisation classifies saddles, nodes and</span>
+<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a>  spirals reliably, but not centres. At the Hopf point of $\dot r=\mu r-r^3$ the linearisation predicts</span>
+<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a>  a centre while the real origin is a weak stable spiral <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>.</span>
+<span id="cb2-301"><a href="#cb2-301" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assuming oscillation needs an oscillating cause.** A self-sustained cycle needs no periodic outside</span>
+<span id="cb2-302"><a href="#cb2-302" aria-hidden="true" tabindex="-1"></a>  driver <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>. Finding a cycle in data is not evidence of a cyclical external shock.</span>
+<span id="cb2-303"><a href="#cb2-303" aria-hidden="true" tabindex="-1"></a>  The rhythm may be built into the feedbacks themselves.</span>
+<span id="cb2-304"><a href="#cb2-304" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Claiming chaos from a two-variable flow.** By Poincaré–Bendixson, a bounded continuous-time system</span>
+<span id="cb2-305"><a href="#cb2-305" aria-hidden="true" tabindex="-1"></a>  in the plane can only settle to a fixed point or a closed orbit <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>. Erratic-looking</span>
+<span id="cb2-306"><a href="#cb2-306" aria-hidden="true" tabindex="-1"></a>  output from such a model is noise, numerical error, or an unnoticed third variable.</span>
+<span id="cb2-307"><a href="#cb2-307" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mistaking a subcritical Hopf for a gentle one.** Both look the same in the linearisation. If</span>
+<span id="cb2-308"><a href="#cb2-308" aria-hidden="true" tabindex="-1"></a>  reversing the parameter does not make the oscillation shrink back to zero, expect a jump and</span>
+<span id="cb2-309"><a href="#cb2-309" aria-hidden="true" tabindex="-1"></a>  hysteresis <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>. See <span class="co">[</span><span class="ot">bifurcations</span><span class="co">](bifurcations-and-tipping-points.qmd)</span> for the</span>
+<span id="cb2-310"><a href="#cb2-310" aria-hidden="true" tabindex="-1"></a>  one-dimensional version of the same trap.</span>
+<span id="cb2-311"><a href="#cb2-311" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading illustrative coefficients as findings.** The rabbits–sheep and Romeo–Juliet coefficients are</span>
+<span id="cb2-312"><a href="#cb2-312" aria-hidden="true" tabindex="-1"></a>  chosen to tell a story <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>. Competitive exclusion holds for *these* coefficients.</span>
+<span id="cb2-313"><a href="#cb2-313" aria-hidden="true" tabindex="-1"></a>  Whether a real market or language contest has two basins or a stable coexistence point is an</span>
+<span id="cb2-314"><a href="#cb2-314" aria-hidden="true" tabindex="-1"></a>  empirical question about its parameters.</span>
+<span id="cb2-315"><a href="#cb2-315" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-316"><a href="#cb2-316" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-317"><a href="#cb2-317" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-318"><a href="#cb2-318" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-319"><a href="#cb2-319" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-320"><a href="#cb2-320" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Strogatz, *Nonlinear Dynamics and Chaos* (Chs 5–8)**:</span>
+<span id="cb2-321"><a href="#cb2-321" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>**Ch 5.** Linear systems; the **trace–determinant classification** (saddles, nodes, spirals, centres,</span>
+<span id="cb2-322"><a href="#cb2-322" aria-hidden="true" tabindex="-1"></a>    stars and degenerate nodes as borderline cases) (§5.2). The **love affairs** model (Strogatz 1988):</span>
+<span id="cb2-323"><a href="#cb2-323" aria-hidden="true" tabindex="-1"></a>    fickle Juliet's centre with simultaneous love a quarter of the time, the "eager beaver," and two</span>
+<span id="cb2-324"><a href="#cb2-324" aria-hidden="true" tabindex="-1"></a>    cautious lovers with $\tau=2a$, $\Delta=a^2-b^2$, fizzling to indifference or a love fest or war</span>
+<span id="cb2-325"><a href="#cb2-325" aria-hidden="true" tabindex="-1"></a>    along $R=J$ (§5.3).</span>
+<span id="cb2-326"><a href="#cb2-326" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>**Ch 6.** Phase portraits, nullclines and linearisation (§§6.1–6.3). **Rabbits versus sheep**,</span>
+<span id="cb2-327"><a href="#cb2-327" aria-hidden="true" tabindex="-1"></a>    $\dot x=x(3-x-2y)$, $\dot y=y(2-x-y)$, with fixed points $(0,0)$, $(0,2)$, $(3,0)$, $(1,1)$, the</span>
+<span id="cb2-328"><a href="#cb2-328" aria-hidden="true" tabindex="-1"></a>    saddle's stable manifold, **basins of attraction**, **separatrices** and **competitive exclusion**</span>
+<span id="cb2-329"><a href="#cb2-329" aria-hidden="true" tabindex="-1"></a>    (§6.4). Exercise 6.4.9 (Keynesian-cross national economy). The Lotka–Volterra predator–prey critique</span>
+<span id="cb2-330"><a href="#cb2-330" aria-hidden="true" tabindex="-1"></a>    (structurally unstable; real cycles have a characteristic amplitude) (Ex. 6.5.19).</span>
+<span id="cb2-331"><a href="#cb2-331" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>**Ch 7.** Limit cycles as isolated closed orbits and self-sustained oscillations; why linear systems</span>
+<span id="cb2-332"><a href="#cb2-332" aria-hidden="true" tabindex="-1"></a>    cannot have them; van der Pol (§§7.0–7.1). The **Poincaré–Bendixson** theorem, trapping regions, the</span>
+<span id="cb2-333"><a href="#cb2-333" aria-hidden="true" tabindex="-1"></a>    **Sel'kov glycolysis** model ($a=0.08$, $b=0.6$), and "no chaos in the phase plane" (§7.3).</span>
+<span id="cb2-334"><a href="#cb2-334" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>**Ch 8.** **Supercritical and subcritical Hopf** bifurcations, the $\sqrt{\mu-\mu_c}$ and</span>
+<span id="cb2-335"><a href="#cb2-335" aria-hidden="true" tabindex="-1"></a>    $2\pi/\operatorname{Im}\lambda$ rules of thumb, the noose-like unstable cycle and hysteresis, the</span>
+<span id="cb2-336"><a href="#cb2-336" aria-hidden="true" tabindex="-1"></a>    computer test, and degenerate Hopf in the damped pendulum (§8.2). Exercise 8.1.15 (the power of</span>
+<span id="cb2-337"><a href="#cb2-337" aria-hidden="true" tabindex="-1"></a>    true believers, after Marvel et al. 2012: $p_c=1-\sqrt3/2\approx0.134$).</span>
+<span id="cb2-338"><a href="#cb2-338" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-339"><a href="#cb2-339" aria-hidden="true" tabindex="-1"></a>The figure is this entry's own Runge–Kutta integration of the two models at the book's parameter values.</span>
+<span id="cb2-340"><a href="#cb2-340" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-341"><a href="#cb2-341" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-342"><a href="#cb2-342" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb2-343"><a href="#cb2-343" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-344"><a href="#cb2-344" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb2-345"><a href="#cb2-345" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-346"><a href="#cb2-346" aria-hidden="true" tabindex="-1"></a>**Linearisation.** Near a fixed point $(x^<span class="sc">\*</span>,y^<span class="sc">\*</span>)$, write $u=x-x^<span class="sc">\*</span>$, $v=y-y^<span class="sc">\*</span>$. Dropping quadratic</span>
+<span id="cb2-347"><a href="#cb2-347" aria-hidden="true" tabindex="-1"></a>terms,</span>
+<span id="cb2-348"><a href="#cb2-348" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-349"><a href="#cb2-349" aria-hidden="true" tabindex="-1"></a>\begin{pmatrix}\dot u<span class="sc">\\</span> \dot v\end{pmatrix}\approx</span>
+<span id="cb2-350"><a href="#cb2-350" aria-hidden="true" tabindex="-1"></a>\underbrace{\begin{pmatrix} f_x &amp; f_y<span class="sc">\\</span> g_x &amp; g_y\end{pmatrix}_{(x^\*,y^\*)}}_{A}</span>
+<span id="cb2-351"><a href="#cb2-351" aria-hidden="true" tabindex="-1"></a>\begin{pmatrix}u<span class="sc">\\</span> v\end{pmatrix}.</span>
+<span id="cb2-352"><a href="#cb2-352" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-353"><a href="#cb2-353" aria-hidden="true" tabindex="-1"></a>The eigenvalues of $A$ satisfy $\lambda^2-\tau\lambda+\Delta=0$, so</span>
+<span id="cb2-354"><a href="#cb2-354" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-355"><a href="#cb2-355" aria-hidden="true" tabindex="-1"></a>\lambda_{1,2}=\tfrac12\left(\tau\pm\sqrt{\tau^2-4\Delta}\right),\qquad \tau=\lambda_1+\lambda_2,\quad \Delta=\lambda_1\lambda_2.</span>
+<span id="cb2-356"><a href="#cb2-356" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-357"><a href="#cb2-357" aria-hidden="true" tabindex="-1"></a>$\Delta&lt;0$ means real eigenvalues of opposite sign (a saddle). With $\Delta&gt;0$, the discriminant</span>
+<span id="cb2-358"><a href="#cb2-358" aria-hidden="true" tabindex="-1"></a>$\tau^2-4\Delta$ separates nodes (real) from spirals (complex), and the sign of $\tau$ gives stability.</span>
+<span id="cb2-359"><a href="#cb2-359" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-360"><a href="#cb2-360" aria-hidden="true" tabindex="-1"></a>**Rabbits versus sheep.** For $\dot x=x(3-x-2y)$, $\dot y=y(2-x-y)$,</span>
+<span id="cb2-361"><a href="#cb2-361" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-362"><a href="#cb2-362" aria-hidden="true" tabindex="-1"></a>A=\begin{pmatrix}3-2x-2y &amp; -2x<span class="sc">\\</span> -y &amp; 2-x-2y\end{pmatrix}.</span>
+<span id="cb2-363"><a href="#cb2-363" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-364"><a href="#cb2-364" aria-hidden="true" tabindex="-1"></a>At $(1,1)$, $A=\begin{pmatrix}-1&amp;-2<span class="sc">\\</span>-1&amp;-1\end{pmatrix}$, so $\tau=-2$, $\Delta=-1$ and</span>
+<span id="cb2-365"><a href="#cb2-365" aria-hidden="true" tabindex="-1"></a>$\lambda=-1\pm\sqrt2$: a saddle. The stable direction (for $\lambda=-1-\sqrt2$) is $(1,1/\sqrt2)$. The</span>
+<span id="cb2-366"><a href="#cb2-366" aria-hidden="true" tabindex="-1"></a>figure integrates backwards in time from just either side of $(1,1)$ along it to trace the separatrix.</span>
+<span id="cb2-367"><a href="#cb2-367" aria-hidden="true" tabindex="-1"></a>At $(3,0)$ the eigenvalues are $-3$ and $-1$, and at $(0,2)$ they are $-1$ and $-2$: both stable nodes.</span>
+<span id="cb2-368"><a href="#cb2-368" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-369"><a href="#cb2-369" aria-hidden="true" tabindex="-1"></a>**Why linear closed orbits are never isolated.** If $\dot{\mathbf x}=A\mathbf x$ and $\mathbf x(t)$ is</span>
+<span id="cb2-370"><a href="#cb2-370" aria-hidden="true" tabindex="-1"></a>periodic, then $\tfrac{d}{dt}(c\,\mathbf x)=A(c\,\mathbf x)$, so $c\,\mathbf x(t)$ is also a periodic</span>
+<span id="cb2-371"><a href="#cb2-371" aria-hidden="true" tabindex="-1"></a>solution for every $c\neq0$. Closed orbits come in continuous families, and none is a limit cycle.</span>
+<span id="cb2-372"><a href="#cb2-372" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-373"><a href="#cb2-373" aria-hidden="true" tabindex="-1"></a>**Hopf normal forms.** In polar coordinates, $\dot r=\mu r-r^3$ has fixed points $r=0$ and</span>
+<span id="cb2-374"><a href="#cb2-374" aria-hidden="true" tabindex="-1"></a>$r=\sqrt\mu$ (for $\mu&gt;0$). The radial slope at $\sqrt\mu$ is $\mu-3\mu=-2\mu&lt;0$, so the cycle is stable</span>
+<span id="cb2-375"><a href="#cb2-375" aria-hidden="true" tabindex="-1"></a>and its radius grows like $\sqrt\mu$. In Cartesian form the Jacobian at the origin has eigenvalues</span>
+<span id="cb2-376"><a href="#cb2-376" aria-hidden="true" tabindex="-1"></a>$\mu\pm i\omega$, which cross the imaginary axis at $\mu=0$. For the subcritical form</span>
+<span id="cb2-377"><a href="#cb2-377" aria-hidden="true" tabindex="-1"></a>$\dot r=\mu r+r^3-r^5$, nonzero cycles satisfy $r^4-r^2-\mu=0$, so</span>
+<span id="cb2-378"><a href="#cb2-378" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-379"><a href="#cb2-379" aria-hidden="true" tabindex="-1"></a>r^2=\tfrac12\left(1\pm\sqrt{1+4\mu}\right).</span>
+<span id="cb2-380"><a href="#cb2-380" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-381"><a href="#cb2-381" aria-hidden="true" tabindex="-1"></a>The two roots (the large stable cycle and the small unstable one) merge and vanish when $1+4\mu=0$, at</span>
+<span id="cb2-382"><a href="#cb2-382" aria-hidden="true" tabindex="-1"></a>$\mu=-\tfrac14$. This is the end of the hysteresis loop.</span>
+<span id="cb2-383"><a href="#cb2-383" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-384"><a href="#cb2-384" aria-hidden="true" tabindex="-1"></a>**Sel'kov's fixed point.** Setting $\dot y=0$ and $\dot x=0$ gives $x^<span class="sc">\*</span>=b$, $y^<span class="sc">\*</span>=b/(a+b^2)$. The</span>
+<span id="cb2-385"><a href="#cb2-385" aria-hidden="true" tabindex="-1"></a>Jacobian there has $\Delta=a+b^2&gt;0$ and</span>
+<span id="cb2-386"><a href="#cb2-386" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-387"><a href="#cb2-387" aria-hidden="true" tabindex="-1"></a>\tau=-\frac{b^4+(2a-1)b^2+(a+a^2)}{a+b^2}.</span>
+<span id="cb2-388"><a href="#cb2-388" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-389"><a href="#cb2-389" aria-hidden="true" tabindex="-1"></a>At $a=0.08$, $b=0.6$, $\tau=0.0864/0.44\approx0.196&gt;0$: an unstable spiral or node, so a trapping</span>
+<span id="cb2-390"><a href="#cb2-390" aria-hidden="true" tabindex="-1"></a>region with the fixed point removed contains a closed orbit. The boundary $\tau=0$ is</span>
+<span id="cb2-391"><a href="#cb2-391" aria-hidden="true" tabindex="-1"></a>$b^2=\tfrac12\left(1-2a\pm\sqrt{1-8a}\right)$ <span class="co">[</span><span class="ot">@strogatz_nonlinear</span><span class="co">]</span>.</span>
+<span id="cb2-392"><a href="#cb2-392" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-393"><a href="#cb2-393" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-394"><a href="#cb2-394" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-395"><a href="#cb2-395" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-396"><a href="#cb2-396" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-397"><a href="#cb2-397" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">bifurcations &amp; tipping points</span><span class="co">](bifurcations-and-tipping-points.qmd)</span> (fixed points,</span>
+<span id="cb2-398"><a href="#cb2-398" aria-hidden="true" tabindex="-1"></a>  stability, folds and hysteresis on a line) and the [linear algebra</span>
+<span id="cb2-399"><a href="#cb2-399" aria-hidden="true" tabindex="-1"></a>  appendix](../../appendices/math/linear-algebra.qmd) (eigenvalues, trace and determinant).</span>
+<span id="cb2-400"><a href="#cb2-400" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">nonlinear dynamics &amp; chaos</span><span class="co">](nonlinear-dynamics-and-chaos.qmd)</span>, where a third dimension</span>
+<span id="cb2-401"><a href="#cb2-401" aria-hidden="true" tabindex="-1"></a>  or discrete time opens the door that Poincaré–Bendixson closes in the plane; and</span>
+<span id="cb2-402"><a href="#cb2-402" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">dynamics on networks</span><span class="co">](dynamics-on-networks.qmd)</span>, where coupled oscillators synchronise.</span>
+<span id="cb2-403"><a href="#cb2-403" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Parallels:** <span class="co">[</span><span class="ot">systems thinking</span><span class="co">](systems-thinking.qmd)</span> (balancing loops with delays as a source of</span>
+<span id="cb2-404"><a href="#cb2-404" aria-hidden="true" tabindex="-1"></a>  oscillation), the <span class="co">[</span><span class="ot">evolution of cooperation</span><span class="co">](evolution-of-cooperation.qmd)</span> (competing strategies with</span>
+<span id="cb2-405"><a href="#cb2-405" aria-hidden="true" tabindex="-1"></a>  basins of attraction), and <span class="co">[</span><span class="ot">poverty traps</span><span class="co">](../05-causal-inference/poverty-traps.qmd)</span> (multiple stable</span>
+<span id="cb2-406"><a href="#cb2-406" aria-hidden="true" tabindex="-1"></a>  states separated by a threshold).</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
