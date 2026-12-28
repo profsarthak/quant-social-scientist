@@ -174,7 +174,8 @@ window.Quarto = {
 <meta property="og:description" content="From describing a network to modelling it: block models, exponential random graphs and latent spaces, the tools that let you ask why two people are connected and how sure you can be.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/complexity/statistical-network-models_files/figure-html/fig-block-model-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
-<meta property="og:image:height" content="703">
+<meta property="og:image:alt" content="Three views of the same 60 by 60 adjacency matrix, dark cells for ties. In random order no structure shows. Sorted by a fitted block model, three blocks appear: a dense core in the top left, a periphery (outlined in orange) tied to the core but nearly empty inside, and a separate dense community in the bottom right, with 1 of 60 nodes misplaced. Sorted by modularity, the separate community still shows but 21 of the 26 periphery nodes are merged into the core's block, in 4 modules.">
+<meta property="og:image:height" content="709">
 <meta property="og:image:width" content="1823">
 </head>
 
@@ -850,10 +851,10 @@ window.Quarto = {
 <span id="cb1-117"><a href="#cb1-117" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-block-model" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-block-model" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three views of the same 60 by 60 adjacency matrix, dark cells for ties. In random order no structure shows. Sorted by a fitted block model, three blocks appear: a dense core in the top left, a periphery (outlined in orange) tied to the core but nearly empty inside, and a separate dense community in the bottom right, with 1 of 60 nodes misplaced. Sorted by modularity, the separate community still shows but 21 of the 26 periphery nodes are merged into the core's block, in 4 modules.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-block-model-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="statistical-network-models_files/figure-html/fig-block-model-output-1.png" width="912" height="352" class="figure-img">
+<img src="statistical-network-models_files/figure-html/fig-block-model-output-1.png" alt="Three views of the same 60 by 60 adjacency matrix, dark cells for ties. In random order no structure shows. Sorted by a fitted block model, three blocks appear: a dense core in the top left, a periphery (outlined in orange) tied to the core but nearly empty inside, and a separate dense community in the bottom right, with 1 of 60 nodes misplaced. Sorted by modularity, the separate community still shows but 21 of the 26 periphery nodes are merged into the core's block, in 4 modules." width="912" height="355" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-block-model-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: The same network three ways (my own simulation). Sixty nodes are planted in three groups: a core of 14 that is densely tied internally (60%), a periphery of 26 tied to the core (30%) but hardly to each other (3%), and a separate community of 20 (50% inside). Left: the adjacency matrix in random order, each dark cell a tie; no structure is visible. Middle: rows and columns sorted by a stochastic block model fitted by hand (greedy label moves maximising the likelihood, 20 random starts). It recovers all three groups, with one core node misplaced; the periphery (orange box) is found as a block although its members are barely tied to each other. Right: sorted by modularity maximisation (Louvain-style local moves). It finds the separate community but merges most of the periphery into the core, because a periphery is not denser inside than out.
@@ -1902,401 +1903,402 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-block-model</span></span>
 <span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "The same network three ways (my own simulation). Sixty nodes are planted in three groups: a core of 14 that is densely tied internally (60%), a periphery of 26 tied to the core (30%) but hardly to each other (3%), and a separate community of 20 (50% inside). Left: the adjacency matrix in random order, each dark cell a tie; no structure is visible. Middle: rows and columns sorted by a stochastic block model fitted by hand (greedy label moves maximising the likelihood, 20 random starts). It recovers all three groups, with one core node misplaced; the periphery (orange box) is found as a block although its members are barely tied to each other. Right: sorted by modularity maximisation (Louvain-style local moves). It finds the separate community but merges most of the periphery into the core, because a periphery is not denser inside than out."</span></span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (a stochastic block model fitted by hand vs modularity)"</span></span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.colors <span class="im">import</span> ListedColormap</span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.patches <span class="im">import</span> Rectangle</span>
-<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> itertools <span class="im">import</span> permutations</span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a><span class="co"># --- plant a core, a periphery and a separate community -----------------------</span></span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">7</span>)</span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>sizes <span class="op">=</span> [<span class="dv">14</span>, <span class="dv">26</span>, <span class="dv">20</span>]</span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>K, N <span class="op">=</span> <span class="dv">3</span>, <span class="bu">sum</span>(sizes)</span>
-<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>z_true <span class="op">=</span> np.repeat(np.arange(K), sizes)</span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>P <span class="op">=</span> np.array([[<span class="fl">0.60</span>, <span class="fl">0.30</span>, <span class="fl">0.03</span>],</span>
-<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>              [<span class="fl">0.30</span>, <span class="fl">0.03</span>, <span class="fl">0.03</span>],</span>
-<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>              [<span class="fl">0.03</span>, <span class="fl">0.03</span>, <span class="fl">0.50</span>]])</span>
-<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>A <span class="op">=</span> np.zeros((N, N), <span class="bu">int</span>)</span>
-<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N):</span>
-<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(i <span class="op">+</span> <span class="dv">1</span>, N):</span>
-<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> rng.random() <span class="op">&lt;</span> P[z_true[i], z_true[j]]:</span>
-<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>            A[i, j] <span class="op">=</span> A[j, i] <span class="op">=</span> <span class="dv">1</span></span>
-<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a><span class="co"># --- SBM log-likelihood with the block probabilities profiled out -------------</span></span>
-<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sbm_loglik(z):</span>
-<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>    ll <span class="op">=</span> <span class="fl">0.0</span></span>
-<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> a <span class="kw">in</span> <span class="bu">range</span>(K):</span>
-<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(a, K):</span>
-<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>            ia, ib <span class="op">=</span> z <span class="op">==</span> a, z <span class="op">==</span> b</span>
-<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> a <span class="op">==</span> b:</span>
-<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>                pairs <span class="op">=</span> ia.<span class="bu">sum</span>() <span class="op">*</span> (ia.<span class="bu">sum</span>() <span class="op">-</span> <span class="dv">1</span>) <span class="op">/</span> <span class="dv">2</span></span>
-<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>                ties <span class="op">=</span> A[np.ix_(ia, ia)].<span class="bu">sum</span>() <span class="op">/</span> <span class="dv">2</span></span>
-<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>            <span class="cf">else</span>:</span>
-<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>                pairs <span class="op">=</span> ia.<span class="bu">sum</span>() <span class="op">*</span> ib.<span class="bu">sum</span>()</span>
-<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>                ties <span class="op">=</span> A[np.ix_(ia, ib)].<span class="bu">sum</span>()</span>
-<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> pairs <span class="op">&gt;</span> <span class="dv">0</span> <span class="kw">and</span> <span class="dv">0</span> <span class="op">&lt;</span> ties <span class="op">&lt;</span> pairs:</span>
-<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>                p <span class="op">=</span> ties <span class="op">/</span> pairs</span>
-<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>                ll <span class="op">+=</span> ties <span class="op">*</span> np.log(p) <span class="op">+</span> (pairs <span class="op">-</span> ties) <span class="op">*</span> np.log(<span class="dv">1</span> <span class="op">-</span> p)</span>
-<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ll</span>
-<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit_sbm(restarts<span class="op">=</span><span class="dv">20</span>, seed<span class="op">=</span><span class="dv">0</span>):</span>
-<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> np.random.default_rng(seed)</span>
-<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>    best_ll, best_z <span class="op">=</span> <span class="op">-</span>np.inf, <span class="va">None</span></span>
-<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(restarts):</span>
-<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>        z <span class="op">=</span> r.integers(<span class="dv">0</span>, K, N)</span>
-<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>        cur, improved <span class="op">=</span> sbm_loglik(z), <span class="va">True</span></span>
-<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>        <span class="cf">while</span> improved:                      <span class="co"># move one node at a time, keep the best block</span></span>
-<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>            improved <span class="op">=</span> <span class="va">False</span></span>
-<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> i <span class="kw">in</span> r.permutation(N):</span>
-<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>                old <span class="op">=</span> z[i]</span>
-<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>                best_c, best <span class="op">=</span> old, cur</span>
-<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>                <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(K):</span>
-<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> c <span class="op">!=</span> old:</span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a>                        z[i] <span class="op">=</span> c</span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>                        ll <span class="op">=</span> sbm_loglik(z)</span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>                        <span class="cf">if</span> ll <span class="op">&gt;</span> best <span class="op">+</span> <span class="fl">1e-9</span>:</span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>                            best_c, best <span class="op">=</span> c, ll</span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>                z[i] <span class="op">=</span> best_c</span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> best_c <span class="op">!=</span> old:</span>
-<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a>                    cur, improved <span class="op">=</span> best, <span class="va">True</span></span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> cur <span class="op">&gt;</span> best_ll:</span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>            best_ll, best_z <span class="op">=</span> cur, z.copy()</span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> best_z</span>
-<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>z_sbm <span class="op">=</span> fit_sbm()</span>
-<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a><span class="co"># match fitted block labels to the planted ones (labels are arbitrary)</span></span>
-<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>perm <span class="op">=</span> <span class="bu">max</span>(permutations(<span class="bu">range</span>(K)), key<span class="op">=</span><span class="kw">lambda</span> p: (np.array(p)[z_sbm] <span class="op">==</span> z_true).<span class="bu">sum</span>())</span>
-<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>z_sbm <span class="op">=</span> np.array(perm)[z_sbm]</span>
-<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>sbm_wrong <span class="op">=</span> <span class="bu">int</span>((z_sbm <span class="op">!=</span> z_true).<span class="bu">sum</span>())</span>
-<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a><span class="co"># --- modularity maximisation by local moves (as in the community entry) -------</span></span>
-<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>k <span class="op">=</span> A.<span class="bu">sum</span>(<span class="dv">1</span>)<span class="op">;</span> m <span class="op">=</span> A.<span class="bu">sum</span>() <span class="op">/</span> <span class="dv">2</span></span>
-<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>adj <span class="op">=</span> [np.where(A[i])[<span class="dv">0</span>] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)]</span>
-<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>comm, improved <span class="op">=</span> np.arange(N), <span class="va">True</span></span>
-<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> improved:</span>
-<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>    improved <span class="op">=</span> <span class="va">False</span></span>
-<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> rng.permutation(N):</span>
-<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>        <span class="kw">def</span> gain(c):</span>
-<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>            k_in <span class="op">=</span> <span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> nb <span class="kw">in</span> adj[i] <span class="cf">if</span> comm[nb] <span class="op">==</span> c)</span>
-<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>            tot <span class="op">=</span> k[comm <span class="op">==</span> c].<span class="bu">sum</span>() <span class="op">-</span> (k[i] <span class="cf">if</span> comm[i] <span class="op">==</span> c <span class="cf">else</span> <span class="dv">0</span>)</span>
-<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> k_in <span class="op">-</span> k[i] <span class="op">*</span> tot <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> m)</span>
-<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>        here <span class="op">=</span> gain(comm[i])</span>
-<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>        best_c, best_g <span class="op">=</span> comm[i], here</span>
-<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">set</span>(comm[adj[i]]):</span>
-<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>            g <span class="op">=</span> gain(c)</span>
-<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> g <span class="op">&gt;</span> best_g <span class="op">+</span> <span class="fl">1e-9</span>:</span>
-<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>                best_c, best_g <span class="op">=</span> c, g</span>
-<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> best_c <span class="op">!=</span> comm[i]:</span>
-<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>            comm[i], improved <span class="op">=</span> best_c, <span class="va">True</span></span>
-<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>_, comm <span class="op">=</span> np.unique(comm, return_inverse<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>n_mod <span class="op">=</span> comm.<span class="bu">max</span>() <span class="op">+</span> <span class="dv">1</span></span>
-<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>core_like <span class="op">=</span> np.bincount(comm[z_true <span class="op">==</span> <span class="dv">0</span>]).argmax()          <span class="co"># the module holding the core</span></span>
-<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>periph_merged <span class="op">=</span> <span class="bu">int</span>((comm[z_true <span class="op">==</span> <span class="dv">1</span>] <span class="op">==</span> core_like).<span class="bu">sum</span>())</span>
-<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a><span class="co"># --- draw ----------------------------------------------------------------------</span></span>
-<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>cmap <span class="op">=</span> ListedColormap([<span class="st">"#edece3"</span>, <span class="st">"#161613"</span>])</span>
-<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>order_rand <span class="op">=</span> rng.permutation(N)</span>
-<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>order_sbm <span class="op">=</span> np.lexsort((rng.random(N), z_sbm))</span>
-<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>order_mod <span class="op">=</span> np.lexsort((z_true, comm))</span>
-<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="fl">9.6</span>, <span class="fl">3.7</span>))</span>
-<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>panels <span class="op">=</span> [(order_rand, <span class="st">"random order</span><span class="ch">\n</span><span class="st">(what you are handed)"</span>),</span>
-<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>          (order_sbm, <span class="ss">f"sorted by fitted block model</span><span class="ch">\n</span><span class="ss">(</span><span class="sc">{</span>sbm_wrong<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span>N<span class="sc">}</span><span class="ss"> nodes misplaced)"</span>),</span>
-<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>          (order_mod, <span class="ss">f"sorted by modularity</span><span class="ch">\n</span><span class="ss">(</span><span class="sc">{</span>n_mod<span class="sc">}</span><span class="ss"> modules; </span><span class="sc">{</span>periph_merged<span class="sc">}</span><span class="ss"> of 26 "</span></span>
-<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"periphery</span><span class="ch">\n</span><span class="st">nodes merged with the core)"</span>)]</span>
-<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (order, title) <span class="kw">in</span> <span class="bu">zip</span>(axes, panels):</span>
-<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>    ax.imshow(A[np.ix_(order, order)], cmap<span class="op">=</span>cmap, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">1</span>, interpolation<span class="op">=</span><span class="st">"nearest"</span>)</span>
-<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
-<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>    ax.set_xticks([])<span class="op">;</span> ax.set_yticks([])</span>
-<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a><span class="co"># block boundaries and the periphery box on the SBM panel</span></span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>cuts <span class="op">=</span> np.cumsum(np.bincount(z_sbm, minlength<span class="op">=</span>K))[:<span class="op">-</span><span class="dv">1</span>] <span class="op">-</span> <span class="fl">0.5</span></span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c <span class="kw">in</span> cuts:</span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>    axes[<span class="dv">1</span>].axhline(c, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)<span class="op">;</span> axes[<span class="dv">1</span>].axvline(c, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>lo <span class="op">=</span> (z_sbm <span class="op">==</span> <span class="dv">0</span>).<span class="bu">sum</span>() <span class="op">-</span> <span class="fl">0.5</span><span class="op">;</span> w <span class="op">=</span> (z_sbm <span class="op">==</span> <span class="dv">1</span>).<span class="bu">sum</span>()</span>
-<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].add_patch(Rectangle((lo, lo), w, w, fill<span class="op">=</span><span class="va">False</span>, ec<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">2.2</span>))</span>
-<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a>cuts_m <span class="op">=</span> np.cumsum(np.bincount(comm))[:<span class="op">-</span><span class="dv">1</span>] <span class="op">-</span> <span class="fl">0.5</span></span>
-<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c <span class="kw">in</span> cuts_m:</span>
-<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>    axes[<span class="dv">2</span>].axhline(c, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)<span class="op">;</span> axes[<span class="dv">2</span>].axvline(c, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
-<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>Two things in the figure generalise. The periphery's own corner of the matrix is nearly empty, yet the block</span>
-<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a>model finds it, because its members all tie to the core and almost nowhere else. Modularity, which rewards</span>
-<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>dense insides, has no reason to keep them together, so most of them join the core's module and the rest</span>
-<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>scatter. Neither method is wrong. They answer different questions: *which groups are tight?* against *which</span>
-<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>nodes play the same part?*</span>
-<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a><span class="fu">### Softer blocks and messier data</span></span>
-<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>Murphy surveys several extensions <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>:</span>
-<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mixed membership.** In the **mixed membership SBM** (Airoldi et al. 2008), each node has a *profile* of</span>
-<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a>  block memberships rather than one block, and may act from a different block depending on whom it is</span>
-<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>  dealing with. The classic test case is Sampson's 1968 study of who liked whom among 18 monks, collected by</span>
-<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>  hand over months. With three blocks most monks fall into one of the groups known as the "young turks", the</span>
-<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>  "outcasts" and the "loyal opposition", and the model places some monks, notably monk 15, between two</span>
-<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>  groups, the ones Sampson called the "waverers". The model recovers the same kinds of insight that Sampson</span>
-<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>  reached by hand <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. Murphy separates two kinds of uncertainty here. A</span>
-<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a>  membership profile says *to what degree* someone belongs to each group (ontological uncertainty). A</span>
-<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a>  posterior probability says *how sure we are* which single group they are in (epistemological</span>
-<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a>  uncertainty) <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
-<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Missing ties.** A zero in the matrix may mean two people chose not to connect, or that they never had</span>
-<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a>  the chance, or that nobody recorded it. "Absence of evidence is not evidence of absence," as Murphy puts</span>
-<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>  it, and he notes that missing data is a prevalent problem in social network analysis. One fix is to let a</span>
-<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a>  fraction $\rho$ of the zeros come from a background process, so the model only has to explain the rest</span>
-<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. This is a network version of the <span class="co">[</span><span class="ot">missing-data</span><span class="co">](../02-inference/multiple-imputation.qmd)</span></span>
-<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a>  problem.</span>
-<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Features and text.** Node features can enter the tie probability through a regression on the pair's</span>
-<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>  combined features, which Murphy likens to a relational mixture of experts <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. The **relational topic model** (Chang &amp; Blei 2010) models a citation network and the papers'</span>
-<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>  text together: whether two papers are linked depends on the <span class="co">[</span><span class="ot">topics</span><span class="co">](../04-predictive/text-as-data.qmd)</span></span>
-<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>  they actually use. It predicts missing links better than fitting topics first and then regressing links on</span>
-<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a>  them, for the same reason <span class="co">[</span><span class="ot">partial least squares</span><span class="co">](../ml-track/model-selection-and-dimension-reduction.qmd)</span></span>
-<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a>  can beat principal components followed by regression: the hidden space is chosen to predict the outcome</span>
-<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
-<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**No fixed number of blocks, several kinds of node.** The **infinite relational model** (Kemp et al. 2006)</span>
-<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a>  replaces the fixed $K$ with a Dirichlet process and extends blocks to any number of object types and</span>
-<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a>  relations <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. One application is political. A 1965 data set records 14 countries, 54 kinds of</span>
-<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a>  interaction between them (from "sends tourists to" and "economic aid" to "accusations") and 90 country</span>
-<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a>  features. The model sorted the countries into five groups that follow geopolitical lines (the US with the</span>
-<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a>  UK, the communist bloc), the interactions into 18 clusters (for instance negative behaviour together with</span>
-<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a>  accusations), and the features into five clusters, the first containing "noncommunist", one of the most</span>
-<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a>  important aspects of this Cold War data <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. The</span>
-<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">matrix factorisation</span><span class="co">](../ml-track/matrix-factorization-and-recommenders.qmd)</span> entry takes the same idea to</span>
-<span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a>  people-by-item data.</span>
-<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a><span class="fu">## Exponential random graph models: ties depend on patterns</span></span>
-<span id="cb2-284"><a href="#cb2-284" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a>The **exponential random graph model** (ERGM) is, in Jacobucci and colleagues' words, probably the most</span>
-<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a>widely used model for networks <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. Instead of modelling ties one at a time it puts a probability</span>
-<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a>on the **whole network**. You choose a set of network statistics, such as the number of ties, the number of</span>
-<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a>triangles, or how many ties join two smokers. The probability of a network is then proportional to</span>
-<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a>$\exp(\beta^\top s)$, where $s$ holds those statistics and $\beta$ their weights <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. A positive</span>
-<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a>weight on triangles makes networks with many triangles more probable. The Erdős–Rényi model is the special</span>
-<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a>case with only the tie count <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>.</span>
-<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a>The model becomes much easier to read when you look at one tie at a time. Given the rest of the network, the</span>
-<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a>log-odds that $i$ and $j$ are tied is a weighted sum of **change statistics**: how much each statistic would</span>
-<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a>rise if the tie were added. So an ERGM reads like a <span class="co">[</span><span class="ot">logistic regression</span><span class="co">](../03-regression/generalized-linear-models.qmd)</span></span>
-<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a>for each pair <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. With only the tie count, the change statistic is always 1, the model is an</span>
-<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a>intercept, and the WeChat estimate $\hat\beta=-1.925$ (SE 0.026) gives odds of 0.146 and a probability of</span>
-<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a>12.7%, the Erdős–Rényi answer again <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>.</span>
-<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a>**Structure.** Jacobucci and colleagues then add 2-stars (two ties sharing a node) and triangles</span>
-<span id="cb2-301"><a href="#cb2-301" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>:</span>
-<span id="cb2-302"><a href="#cb2-302" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-303"><a href="#cb2-303" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Term <span class="pp">|</span> Estimate <span class="pp">|</span> SE <span class="pp">|</span> Odds ratio <span class="pp">|</span></span>
-<span id="cb2-304"><a href="#cb2-304" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb2-305"><a href="#cb2-305" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ties (edges) <span class="pp">|</span> −3.458 <span class="pp">|</span> 0.093 <span class="pp">|</span> 0.031 <span class="pp">|</span></span>
-<span id="cb2-306"><a href="#cb2-306" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2-stars <span class="pp">|</span> −0.019 <span class="pp">|</span> 0.002 <span class="pp">|</span> 0.982 <span class="pp">|</span></span>
-<span id="cb2-307"><a href="#cb2-307" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> triangles <span class="pp">|</span> 0.473 <span class="pp">|</span> 0.011 <span class="pp">|</span> 1.606 <span class="pp">|</span></span>
-<span id="cb2-308"><a href="#cb2-308" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-309"><a href="#cb2-309" aria-hidden="true" tabindex="-1"></a>Read as a logistic regression, each extra 2-star a tie would create lowers its odds by about 1.8%, and each</span>
-<span id="cb2-310"><a href="#cb2-310" aria-hidden="true" tabindex="-1"></a>triangle it would close raises them by about 61% <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. Triangles are what a shared friend</span>
-<span id="cb2-311"><a href="#cb2-311" aria-hidden="true" tabindex="-1"></a>produces, so this is **transitivity**, measured. To see the size of it (my arithmetic): for two students who</span>
-<span id="cb2-312"><a href="#cb2-312" aria-hidden="true" tabindex="-1"></a>each already have about 20 friends, close to the network's average, the model puts the chance of a tie at</span>
-<span id="cb2-313"><a href="#cb2-313" aria-hidden="true" tabindex="-1"></a>about 1.5% if they share no friends and about 14% if they share five.</span>
-<span id="cb2-314"><a href="#cb2-314" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-315"><a href="#cb2-315" aria-hidden="true" tabindex="-1"></a>**Attributes.** Covariates enter through pair-level terms: the **sum** of two students' values (does higher</span>
-<span id="cb2-316"><a href="#cb2-316" aria-hidden="true" tabindex="-1"></a>GPA mean more ties?), the **absolute difference** (whether similar people connect, the</span>
-<span id="cb2-317"><a href="#cb2-317" aria-hidden="true" tabindex="-1"></a>**homophily** principle), and indicators for **same group** or **both in a particular group**</span>
-<span id="cb2-318"><a href="#cb2-318" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>:</span>
-<span id="cb2-319"><a href="#cb2-319" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-320"><a href="#cb2-320" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Term <span class="pp">|</span> Estimate <span class="pp">|</span> SE <span class="pp">|</span> Odds ratio <span class="pp">|</span></span>
-<span id="cb2-321"><a href="#cb2-321" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb2-322"><a href="#cb2-322" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ties <span class="pp">|</span> −2.917 <span class="pp">|</span> 0.257 <span class="pp">|</span> 0.054 <span class="pp">|</span></span>
-<span id="cb2-323"><a href="#cb2-323" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> GPA (sum of the pair) <span class="pp">|</span> 0.088 <span class="pp">|</span> 0.039 <span class="pp">|</span> 1.092 <span class="pp">|</span></span>
-<span id="cb2-324"><a href="#cb2-324" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> BMI (absolute difference) <span class="pp">|</span> −0.005 <span class="pp">|</span> 0.007 <span class="pp">|</span> 0.995 <span class="pp">|</span></span>
-<span id="cb2-325"><a href="#cb2-325" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> same gender <span class="pp">|</span> 0.685 <span class="pp">|</span> 0.057 <span class="pp">|</span> 1.984 <span class="pp">|</span></span>
-<span id="cb2-326"><a href="#cb2-326" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> both non-smokers <span class="pp">|</span> −0.025 <span class="pp">|</span> 0.059 <span class="pp">|</span> 0.975 <span class="pp">|</span></span>
-<span id="cb2-327"><a href="#cb2-327" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> both smokers <span class="pp">|</span> 0.663 <span class="pp">|</span> 0.093 <span class="pp">|</span> 1.940 <span class="pp">|</span></span>
-<span id="cb2-328"><a href="#cb2-328" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-329"><a href="#cb2-329" aria-hidden="true" tabindex="-1"></a>Same-gender pairs have about twice the odds of being friends, and so do pairs of smokers. Pairs of</span>
-<span id="cb2-330"><a href="#cb2-330" aria-hidden="true" tabindex="-1"></a>non-smokers do not differ significantly from the baseline, and similarity in BMI makes no significant</span>
-<span id="cb2-331"><a href="#cb2-331" aria-hidden="true" tabindex="-1"></a>difference <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. (The text</span>
-<span id="cb2-332"><a href="#cb2-332" aria-hidden="true" tabindex="-1"></a>describes the first covariate as age; the table and the discussion are about GPA.)</span>
-<span id="cb2-333"><a href="#cb2-333" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-334"><a href="#cb2-334" aria-hidden="true" tabindex="-1"></a>There is a catch the authors flag: the statistics in an ERGM are typically not independent of one another,</span>
-<span id="cb2-335"><a href="#cb2-335" aria-hidden="true" tabindex="-1"></a>which "can pose serious challenges" in estimation <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. A triangle is made of 2-stars, and adding</span>
-<span id="cb2-336"><a href="#cb2-336" aria-hidden="true" tabindex="-1"></a>one tie changes many statistics at once. The probability of the whole network also has a normalising</span>
-<span id="cb2-337"><a href="#cb2-337" aria-hidden="true" tabindex="-1"></a>constant that sums over every possible network, the same problem as the partition function of a</span>
-<span id="cb2-338"><a href="#cb2-338" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Markov random field</span><span class="co">](../ml-track/markov-random-fields.qmd)</span>, which an ERGM is, with one variable per pair.</span>
-<span id="cb2-339"><a href="#cb2-339" aria-hidden="true" tabindex="-1"></a>Reading the model one tie at a time, as above, is the pseudo-likelihood idea from that entry, and it carries</span>
-<span id="cb2-340"><a href="#cb2-340" aria-hidden="true" tabindex="-1"></a>the same warning when the dependence is strong (my link, not the authors').</span>
-<span id="cb2-341"><a href="#cb2-341" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-342"><a href="#cb2-342" aria-hidden="true" tabindex="-1"></a><span class="fu">## Latent space models: ties depend on distance</span></span>
-<span id="cb2-343"><a href="#cb2-343" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-344"><a href="#cb2-344" aria-hidden="true" tabindex="-1"></a>A third approach explains ties by **unobserved** positions rather than observed patterns <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. In</span>
-<span id="cb2-345"><a href="#cb2-345" aria-hidden="true" tabindex="-1"></a>the latent space model of Hoff, Raftery and Handcock (2002), every person has a position $z_i$ in an unseen</span>
-<span id="cb2-346"><a href="#cb2-346" aria-hidden="true" tabindex="-1"></a>space. The log-odds of a tie is an intercept, plus covariate effects, *minus the distance* between the two</span>
-<span id="cb2-347"><a href="#cb2-347" aria-hidden="true" tabindex="-1"></a>positions, so people who sit close together are likely to be tied <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. The positions do the work</span>
-<span id="cb2-348"><a href="#cb2-348" aria-hidden="true" tabindex="-1"></a>that triangles do in an ERGM. If $i$ is near $j$ and $j$ is near $k$, then $i$ is not far from $k$, so</span>
-<span id="cb2-349"><a href="#cb2-349" aria-hidden="true" tabindex="-1"></a>transitivity comes for free.</span>
-<span id="cb2-350"><a href="#cb2-350" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-351"><a href="#cb2-351" aria-hidden="true" tabindex="-1"></a>One way to choose the dimension of the space is <span class="co">[</span><span class="ot">BIC</span><span class="co">](../02-inference/bayesian-model-comparison.qmd)</span>. For WeChat,</span>
-<span id="cb2-352"><a href="#cb2-352" aria-hidden="true" tabindex="-1"></a>models with 1 to 9 dimensions were compared and two dimensions won, so the friendships are best summarised as</span>
-<span id="cb2-353"><a href="#cb2-353" aria-hidden="true" tabindex="-1"></a>a map in the plane <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. Adding the same covariates as before (fitted by MCMC, so the intervals are</span>
-<span id="cb2-354"><a href="#cb2-354" aria-hidden="true" tabindex="-1"></a>credible intervals):</span>
-<span id="cb2-355"><a href="#cb2-355" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-356"><a href="#cb2-356" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Term <span class="pp">|</span> Estimate <span class="pp">|</span> 95% interval <span class="pp">|</span> Odds ratio <span class="pp">|</span></span>
-<span id="cb2-357"><a href="#cb2-357" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb2-358"><a href="#cb2-358" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> intercept <span class="pp">|</span> 1.284 <span class="pp">|</span> 0.446 to 2.197 <span class="pp">|</span> 3.611 <span class="pp">|</span></span>
-<span id="cb2-359"><a href="#cb2-359" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> GPA <span class="pp">|</span> −0.087 <span class="pp">|</span> −0.221 to 0.035 <span class="pp">|</span> 0.916 <span class="pp">|</span></span>
-<span id="cb2-360"><a href="#cb2-360" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> BMI <span class="pp">|</span> −0.017 <span class="pp">|</span> −0.037 to 0.001 <span class="pp">|</span> 0.983 <span class="pp">|</span></span>
-<span id="cb2-361"><a href="#cb2-361" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> same gender <span class="pp">|</span> 0.964 <span class="pp">|</span> 0.835 to 1.101 <span class="pp">|</span> 2.623 <span class="pp">|</span></span>
-<span id="cb2-362"><a href="#cb2-362" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> both non-smokers <span class="pp">|</span> −0.091 <span class="pp">|</span> −0.238 to 0.057 <span class="pp">|</span> 0.913 <span class="pp">|</span></span>
-<span id="cb2-363"><a href="#cb2-363" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> both smokers <span class="pp">|</span> 1.000 <span class="pp">|</span> 0.729 to 1.274 <span class="pp">|</span> 2.719 <span class="pp">|</span></span>
-<span id="cb2-364"><a href="#cb2-364" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-365"><a href="#cb2-365" aria-hidden="true" tabindex="-1"></a>The authors read these as similar to the ERGM: same-gender pairs and pairs of smokers are more likely to be</span>
-<span id="cb2-366"><a href="#cb2-366" aria-hidden="true" tabindex="-1"></a>friends, now **conditional on the latent positions**, that is, with the social map held fixed</span>
-<span id="cb2-367"><a href="#cb2-367" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. One difference is worth noticing (my reading): GPA, which was a significant positive term</span>
-<span id="cb2-368"><a href="#cb2-368" aria-hidden="true" tabindex="-1"></a>in the ERGM, has an interval that includes zero here and a negative point estimate. Once the map absorbs who</span>
-<span id="cb2-369"><a href="#cb2-369" aria-hidden="true" tabindex="-1"></a>clusters with whom, the GPA effect is no longer clear. Covariate effects in network models depend on what</span>
-<span id="cb2-370"><a href="#cb2-370" aria-hidden="true" tabindex="-1"></a>else the model uses to explain the structure.</span>
-<span id="cb2-371"><a href="#cb2-371" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-372"><a href="#cb2-372" aria-hidden="true" tabindex="-1"></a>The price is computation. The latent space fit took about ten minutes; the covariate ERGM took less than</span>
-<span id="cb2-373"><a href="#cb2-373" aria-hidden="true" tabindex="-1"></a>half a second on the same desktop, and both grow quickly with network size <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>.</span>
-<span id="cb2-374"><a href="#cb2-374" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-375"><a href="#cb2-375" aria-hidden="true" tabindex="-1"></a><span class="fu">## Choosing among them</span></span>
-<span id="cb2-376"><a href="#cb2-376" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-377"><a href="#cb2-377" aria-hidden="true" tabindex="-1"></a>The three families relax the coin-flip baseline in different directions, and the choice follows the</span>
-<span id="cb2-378"><a href="#cb2-378" aria-hidden="true" tabindex="-1"></a>question:</span>
-<span id="cb2-379"><a href="#cb2-379" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-380"><a href="#cb2-380" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Groups or roles** (factions, cores and peripheries, strata): a stochastic block model, or its</span>
-<span id="cb2-381"><a href="#cb2-381" aria-hidden="true" tabindex="-1"></a>  mixed-membership version when people straddle groups.</span>
-<span id="cb2-382"><a href="#cb2-382" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mechanisms** (does transitivity matter once homophily is accounted for?): an ERGM, whose terms are</span>
-<span id="cb2-383"><a href="#cb2-383" aria-hidden="true" tabindex="-1"></a>  hypotheses about how ties form.</span>
-<span id="cb2-384"><a href="#cb2-384" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**A map and covariate effects net of it**: a latent space model.</span>
-<span id="cb2-385"><a href="#cb2-385" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-386"><a href="#cb2-386" aria-hidden="true" tabindex="-1"></a>Jacobucci and colleagues note that the same methods extend to directed and valued networks, and that</span>
-<span id="cb2-387"><a href="#cb2-387" aria-hidden="true" tabindex="-1"></a>networks observed over time have their own models: temporal ERGMs, stochastic actor-oriented models</span>
-<span id="cb2-388"><a href="#cb2-388" aria-hidden="true" tabindex="-1"></a>(Snijders and colleagues) and dynamic network models <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. In R, network analysis can typically</span>
-<span id="cb2-389"><a href="#cb2-389" aria-hidden="true" tabindex="-1"></a>be done with the **statnet** suite, whose <span class="in">`ergm`</span> and <span class="in">`latentnet`</span> packages they use <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>.</span>
-<span id="cb2-390"><a href="#cb2-390" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-391"><a href="#cb2-391" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-392"><a href="#cb2-392" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-393"><a href="#cb2-393" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-394"><a href="#cb2-394" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating ties as independent observations.** The Erdős–Rényi model, and any analysis that treats pairs</span>
-<span id="cb2-395"><a href="#cb2-395" aria-hidden="true" tabindex="-1"></a>  as separate data points, ignores transitivity, which is often observed in real social networks.</span>
-<span id="cb2-396"><a href="#cb2-396" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
-<span id="cb2-397"><a href="#cb2-397" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Squeezing the network into one number and stopping.** Degree or PageRank in a regression uses the</span>
-<span id="cb2-398"><a href="#cb2-398" aria-hidden="true" tabindex="-1"></a>  network only indirectly. In the WeChat data degree showed nothing, while the ERGM found strong gender and</span>
-<span id="cb2-399"><a href="#cb2-399" aria-hidden="true" tabindex="-1"></a>  smoking homophily in who is tied to whom. <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
-<span id="cb2-400"><a href="#cb2-400" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Letting a criterion pick the number of blocks unchecked.** WeChat's best-ICL fit had blocks of one, two,</span>
-<span id="cb2-401"><a href="#cb2-401" aria-hidden="true" tabindex="-1"></a>  four and five students. Look at the blocks before you accept $K$. <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
-<span id="cb2-402"><a href="#cb2-402" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading blocks as communities.** A block can be a role, such as a periphery, whose members never tie to</span>
-<span id="cb2-403"><a href="#cb2-403" aria-hidden="true" tabindex="-1"></a>  one another. Modularity-based methods cannot find these. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb2-404"><a href="#cb2-404" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading zeros as choices.** A missing tie may be a missing opportunity or a missing record; absence of</span>
-<span id="cb2-405"><a href="#cb2-405" aria-hidden="true" tabindex="-1"></a>  evidence is not evidence of absence. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb2-406"><a href="#cb2-406" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fitting an ERGM as if its terms were separate regressors.** Network statistics overlap and are</span>
-<span id="cb2-407"><a href="#cb2-407" aria-hidden="true" tabindex="-1"></a>  typically not independent, which poses serious challenges for estimation. <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
-<span id="cb2-408"><a href="#cb2-408" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Comparing covariate effects across model families.** A latent space model's effects are conditional on</span>
-<span id="cb2-409"><a href="#cb2-409" aria-hidden="true" tabindex="-1"></a>  the latent positions <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. In their tables, GPA's effect changes sign between the WeChat</span>
-<span id="cb2-410"><a href="#cb2-410" aria-hidden="true" tabindex="-1"></a>  ERGM and latent space fit (my comparison).</span>
-<span id="cb2-411"><a href="#cb2-411" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Calling homophily a cause.** *Smokers befriend smokers* fits selection and influence alike, and in a</span>
-<span id="cb2-412"><a href="#cb2-412" aria-hidden="true" tabindex="-1"></a>  single snapshot of a network the two are very hard to sort out; it takes data tracked over time (see</span>
-<span id="cb2-413"><a href="#cb2-413" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">community detection</span><span class="co">](community-detection.qmd)</span> and</span>
-<span id="cb2-414"><a href="#cb2-414" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">peer effects</span><span class="co">](../05-causal-inference/peer-effects-and-spillovers.qmd)</span>). <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb2-415"><a href="#cb2-415" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-416"><a href="#cb2-416" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-417"><a href="#cb2-417" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-418"><a href="#cb2-418" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-419"><a href="#cb2-419" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-420"><a href="#cb2-420" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Jacobucci, Grimm &amp; Zhang, *Machine Learning for Social and Behavioral Research*** (Ch 12, §§12.1–12.2</span>
-<span id="cb2-421"><a href="#cb2-421" aria-hidden="true" tabindex="-1"></a>  and 12.5–12.7 read in full). Network vs dyadic data (non-ties recorded); the Notre Dame WeChat network (181</span>
-<span id="cb2-422"><a href="#cb2-422" aria-hidden="true" tabindex="-1"></a>  students, 165 participants, May 2017, mutual acceptance) and its covariates; network statistics in ordinary</span>
-<span id="cb2-423"><a href="#cb2-423" aria-hidden="true" tabindex="-1"></a>  models (log PageRank by gender, Welch $t=-0.43$, df 142, $p=0.67$; degree as a non-mediator, Table 12.5);</span>
-<span id="cb2-424"><a href="#cb2-424" aria-hidden="true" tabindex="-1"></a>  the Erdős–Rényi model, its failures and its MLE ($1{,}722/13{,}530=12.7\%$); the SBM (Holland, Laskey &amp;</span>
-<span id="cb2-425"><a href="#cb2-425" aria-hidden="true" tabindex="-1"></a>  Leinhardt 1983), the gender-block matrix (0.18 / 0.084 / 0.15), variational EM (Mariadassou et al.), ICL</span>
-<span id="cb2-426"><a href="#cb2-426" aria-hidden="true" tabindex="-1"></a>  over 1–15 blocks and the choice of six (37, 9, 33, 28, 31, 27; Table 12.6); the ERGM, change statistics as</span>
-<span id="cb2-427"><a href="#cb2-427" aria-hidden="true" tabindex="-1"></a>  logistic regression, edges-only (−1.925, odds 0.146), edges + 2-star + triangle (Table 12.7), node-covariate</span>
-<span id="cb2-428"><a href="#cb2-428" aria-hidden="true" tabindex="-1"></a>  terms (main, absolute difference, nodal factor, uniform and differential homophily; Table 12.8) and the</span>
-<span id="cb2-429"><a href="#cb2-429" aria-hidden="true" tabindex="-1"></a>  dependence warning (Robins et al. 2007); the latent space model (Hoff, Raftery &amp; Handcock 2002), BIC over</span>
-<span id="cb2-430"><a href="#cb2-430" aria-hidden="true" tabindex="-1"></a>  1–9 dimensions, Table 12.9 and conditional interpretation; extensions (valued, directed, temporal ERGM,</span>
-<span id="cb2-431"><a href="#cb2-431" aria-hidden="true" tabindex="-1"></a>  SAOMs, dynamic networks); statnet, <span class="in">`ergm`</span>, <span class="in">`latentnet`</span>, and the run times.</span>
-<span id="cb2-432"><a href="#cb2-432" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*** (§27.5 and §27.6.1 read in full). The two goals</span>
-<span id="cb2-433"><a href="#cb2-433" aria-hidden="true" tabindex="-1"></a>  (structure, link prediction); the SBM as a generative model (Nowicki &amp; Snijders 2001) and the nine-node</span>
-<span id="cb2-434"><a href="#cb2-434" aria-hidden="true" tabindex="-1"></a>  ring example where a block has no internal ties; ring, hierarchy and other block patterns; no exact EM,</span>
-<span id="cb2-435"><a href="#cb2-435" aria-hidden="true" tabindex="-1"></a>  variational EM or collapsed Gibbs; the discriminative version with features; the mixed membership SBM</span>
-<span id="cb2-436"><a href="#cb2-436" aria-hidden="true" tabindex="-1"></a>  (Airoldi et al. 2008), Sampson's monks and the waverers, ontological vs epistemological uncertainty, the</span>
-<span id="cb2-437"><a href="#cb2-437" aria-hidden="true" tabindex="-1"></a>  robust observation model for missing ties; the relational topic model (Chang &amp; Blei 2010) and the PLS</span>
-<span id="cb2-438"><a href="#cb2-438" aria-hidden="true" tabindex="-1"></a>  analogy; the infinite relational model (Kemp et al. 2006), the UMLS ontology, and the 1965 political data</span>
-<span id="cb2-439"><a href="#cb2-439" aria-hidden="true" tabindex="-1"></a>  (14 countries, 54 predicates, 90 features; 5, 18 and 5 clusters).</span>
-<span id="cb2-440"><a href="#cb2-440" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*** (§4.2). Selection versus social influence as</span>
-<span id="cb2-441"><a href="#cb2-441" aria-hidden="true" tabindex="-1"></a>  explanations of homophily: hard to sort out in a single snapshot, addressed with longitudinal data.</span>
-<span id="cb2-442"><a href="#cb2-442" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*My own: the simulated core–periphery network, the hand-coded block-model and modularity fits in the</span>
-<span id="cb2-443"><a href="#cb2-443" aria-hidden="true" tabindex="-1"></a>  figure, the reading of WeChat block 2 as a bridging group, the ERGM probabilities for a pair with 0 or 5</span>
-<span id="cb2-444"><a href="#cb2-444" aria-hidden="true" tabindex="-1"></a>  shared friends, the comparison of GPA across the ERGM and latent space fits, and the ERGM–Markov random</span>
-<span id="cb2-445"><a href="#cb2-445" aria-hidden="true" tabindex="-1"></a>  field link.*</span>
-<span id="cb2-446"><a href="#cb2-446" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-447"><a href="#cb2-447" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-448"><a href="#cb2-448" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-network-models-math .unnumbered}</span></span>
-<span id="cb2-449"><a href="#cb2-449" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-450"><a href="#cb2-450" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-451"><a href="#cb2-451" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-452"><a href="#cb2-452" aria-hidden="true" tabindex="-1"></a>**Erdős–Rényi MLE.** For an undirected network with adjacency $A$, $L(p)=\prod_{i&lt;j}p^{a_{ij}}(1-p)^{1-a_{ij}}$.</span>
-<span id="cb2-453"><a href="#cb2-453" aria-hidden="true" tabindex="-1"></a>Setting the derivative of $\log L$ to zero gives $\hat p = M/\binom N2$, with $M$ the number of ties.</span>
-<span id="cb2-454"><a href="#cb2-454" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-455"><a href="#cb2-455" aria-hidden="true" tabindex="-1"></a>**Stochastic block model.** With block labels $q_i\in<span class="sc">\{</span>1,\dots,K<span class="sc">\}</span>$, $q_i\sim\mathrm{Cat}(\pi)$ and</span>
-<span id="cb2-456"><a href="#cb2-456" aria-hidden="true" tabindex="-1"></a>$a_{ij}\mid q_i=a,q_j=b\sim\mathrm{Ber}(\eta_{ab})$,</span>
-<span id="cb2-457"><a href="#cb2-457" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-458"><a href="#cb2-458" aria-hidden="true" tabindex="-1"></a>\log p(A\mid q,\eta)=\sum_{a\le b}\Big<span class="co">[</span><span class="ot">m_{ab}\log\eta_{ab}+(n_{ab}-m_{ab})\log(1-\eta_{ab})\Big</span><span class="co">]</span>,</span>
-<span id="cb2-459"><a href="#cb2-459" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-460"><a href="#cb2-460" aria-hidden="true" tabindex="-1"></a>where $m_{ab}$ counts ties and $n_{ab}$ pairs between blocks $a$ and $b$ ($n_{aa}=\binom{n_a}{2}$). For fixed</span>
-<span id="cb2-461"><a href="#cb2-461" aria-hidden="true" tabindex="-1"></a>labels $\hat\eta_{ab}=m_{ab}/n_{ab}$, which is the *known blocks* calculation. The figure maximises this</span>
-<span id="cb2-462"><a href="#cb2-462" aria-hidden="true" tabindex="-1"></a>profile likelihood over labels by single-node moves. Because $p(q\mid A)$ does not factorise over nodes, the</span>
-<span id="cb2-463"><a href="#cb2-463" aria-hidden="true" tabindex="-1"></a>E-step of exact EM is intractable, hence variational EM (a factorised $\prod_i r_i(q_i)$) or collapsed Gibbs.</span>
-<span id="cb2-464"><a href="#cb2-464" aria-hidden="true" tabindex="-1"></a>**ICL** (Biernacki et al. 2000) scores a $K$ by the complete-data log-likelihood at the best labels, with</span>
-<span id="cb2-465"><a href="#cb2-465" aria-hidden="true" tabindex="-1"></a>BIC-style penalties for the $K(K+1)/2$ block probabilities and the $K-1$ block proportions.</span>
-<span id="cb2-466"><a href="#cb2-466" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-467"><a href="#cb2-467" aria-hidden="true" tabindex="-1"></a>**Mixed membership SBM.** $\pi_i\sim\mathrm{Dir}(\alpha)$; for each ordered pair,</span>
-<span id="cb2-468"><a href="#cb2-468" aria-hidden="true" tabindex="-1"></a>$q_{i\to j}\sim\mathrm{Cat}(\pi_i)$, $q_{i\leftarrow j}\sim\mathrm{Cat}(\pi_j)$, and</span>
-<span id="cb2-469"><a href="#cb2-469" aria-hidden="true" tabindex="-1"></a>$P(a_{ij}=1\mid q_{i\to j}=a,q_{i\leftarrow j}=b)=\eta_{ab}$. The robust version for unobserved zeros is</span>
-<span id="cb2-470"><a href="#cb2-470" aria-hidden="true" tabindex="-1"></a>$p(a_{ij}=r)=\rho\,\delta_0(r)+(1-\rho)\,\mathrm{Ber}(r\mid\eta_{ab})$.</span>
-<span id="cb2-471"><a href="#cb2-471" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-472"><a href="#cb2-472" aria-hidden="true" tabindex="-1"></a>**ERGM.** $\Pr(Y=A)=\exp<span class="sc">\{</span>\beta^\top s(A)<span class="sc">\}</span>/c(\beta)$ with $c(\beta)=\sum_{A'}\exp<span class="sc">\{</span>\beta^\top s(A')<span class="sc">\}</span>$ over</span>
-<span id="cb2-473"><a href="#cb2-473" aria-hidden="true" tabindex="-1"></a>all $2^{\binom N2}$ networks. Writing $A^+_{ij}$ and $A^-_{ij}$ for $A$ with the tie $ij$ forced on and off,</span>
-<span id="cb2-474"><a href="#cb2-474" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-475"><a href="#cb2-475" aria-hidden="true" tabindex="-1"></a>\operatorname{logit}P(a_{ij}=1\mid A_{-ij})=\beta^\top\big<span class="co">[</span><span class="ot">s(A^+_{ij})-s(A^-_{ij})\big</span><span class="co">]</span>,</span>
-<span id="cb2-476"><a href="#cb2-476" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-477"><a href="#cb2-477" aria-hidden="true" tabindex="-1"></a>and $c(\beta)$ cancels. Change statistics: ties $=1$; 2-stars $=k_i+k_j$ (degrees not counting $ij$);</span>
-<span id="cb2-478"><a href="#cb2-478" aria-hidden="true" tabindex="-1"></a>triangles $=$ the number of shared neighbours of $i$ and $j$. With Table 12.7 and $k_i=k_j=20$:</span>
-<span id="cb2-479"><a href="#cb2-479" aria-hidden="true" tabindex="-1"></a>$\operatorname{logit}P=-3.458-0.019(40)+0.473\,t$, giving $P=0.0145$ at $t=0$ and $0.136$ at $t=5$. The</span>
-<span id="cb2-480"><a href="#cb2-480" aria-hidden="true" tabindex="-1"></a>mean degree in the WeChat network is $2(1{,}722)/165\approx20.9$. Maximising the product of these</span>
-<span id="cb2-481"><a href="#cb2-481" aria-hidden="true" tabindex="-1"></a>conditionals is maximum pseudo-likelihood; the full likelihood needs $c(\beta)$, usually handled by MCMC.</span>
-<span id="cb2-482"><a href="#cb2-482" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-483"><a href="#cb2-483" aria-hidden="true" tabindex="-1"></a>**Node-covariate terms.** Main effect $h_{ij}=x_i+x_j$; absolute difference $|x_i-x_j|$; nodal factor</span>
-<span id="cb2-484"><a href="#cb2-484" aria-hidden="true" tabindex="-1"></a>$h_{ij}\in<span class="sc">\{</span>0,1,2<span class="sc">\}</span>$ (how many of the pair have the level); uniform homophily $\mathbb I(x_i=x_j)$;</span>
-<span id="cb2-485"><a href="#cb2-485" aria-hidden="true" tabindex="-1"></a>differential homophily $\mathbb I(x_i=x_j=\ell)$.</span>
-<span id="cb2-486"><a href="#cb2-486" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-487"><a href="#cb2-487" aria-hidden="true" tabindex="-1"></a>**Latent space model.** $a_{ij}\sim\mathrm{Ber}(p_{ij})$, $\operatorname{logit}p_{ij}=\alpha+\beta^\top h_{ij}-\lVert z_i-z_j\rVert$,</span>
-<span id="cb2-488"><a href="#cb2-488" aria-hidden="true" tabindex="-1"></a>with the distance coefficient fixed at $-1$ to set the scale. Distances obey the triangle inequality, so</span>
-<span id="cb2-489"><a href="#cb2-489" aria-hidden="true" tabindex="-1"></a>$\lVert z_i-z_k\rVert\le\lVert z_i-z_j\rVert+\lVert z_j-z_k\rVert$: two ties through $j$ force $i$ and $k$</span>
-<span id="cb2-490"><a href="#cb2-490" aria-hidden="true" tabindex="-1"></a>to be fairly close, which is how the model produces transitivity without a triangle term.</span>
-<span id="cb2-491"><a href="#cb2-491" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-492"><a href="#cb2-492" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-493"><a href="#cb2-493" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-494"><a href="#cb2-494" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-495"><a href="#cb2-495" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-496"><a href="#cb2-496" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">random graphs</span><span class="co">](random-graphs-erdos-renyi.qmd)</span> (the baseline being relaxed),</span>
-<span id="cb2-497"><a href="#cb2-497" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">community detection</span><span class="co">](community-detection.qmd)</span> (modularity, homophily), <span class="co">[</span><span class="ot">centrality</span><span class="co">](centrality.qmd)</span></span>
-<span id="cb2-498"><a href="#cb2-498" aria-hidden="true" tabindex="-1"></a>  (PageRank and degree as variables), and <span class="co">[</span><span class="ot">logistic regression</span><span class="co">](../03-regression/generalized-linear-models.qmd)</span></span>
-<span id="cb2-499"><a href="#cb2-499" aria-hidden="true" tabindex="-1"></a>  (how an ERGM reads).</span>
-<span id="cb2-500"><a href="#cb2-500" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Machinery from the ML track:** <span class="co">[</span><span class="ot">mixture models &amp; EM</span><span class="co">](../ml-track/mixture-models-and-em.qmd)</span>,</span>
-<span id="cb2-501"><a href="#cb2-501" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">variational inference</span><span class="co">](../ml-track/variational-inference.qmd)</span> (fitting block models) and</span>
-<span id="cb2-502"><a href="#cb2-502" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">Markov random fields</span><span class="co">](../ml-track/markov-random-fields.qmd)</span> (the ERGM's normalising constant and</span>
-<span id="cb2-503"><a href="#cb2-503" aria-hidden="true" tabindex="-1"></a>  pseudo-likelihood).</span>
-<span id="cb2-504"><a href="#cb2-504" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Relational cousins:** <span class="co">[</span><span class="ot">text as data</span><span class="co">](../04-predictive/text-as-data.qmd)</span> (topic models, and the relational</span>
-<span id="cb2-505"><a href="#cb2-505" aria-hidden="true" tabindex="-1"></a>  topic model) and <span class="co">[</span><span class="ot">matrix factorisation</span><span class="co">](../ml-track/matrix-factorization-and-recommenders.qmd)</span> (latent</span>
-<span id="cb2-506"><a href="#cb2-506" aria-hidden="true" tabindex="-1"></a>  positions for people and items).</span>
-<span id="cb2-507"><a href="#cb2-507" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The causal limit:** <span class="co">[</span><span class="ot">peer effects and spillovers</span><span class="co">](../05-causal-inference/peer-effects-and-spillovers.qmd)</span></span>
-<span id="cb2-508"><a href="#cb2-508" aria-hidden="true" tabindex="-1"></a>  (why homophily in a snapshot is not influence) and</span>
-<span id="cb2-509"><a href="#cb2-509" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">missing data</span><span class="co">](../02-inference/multiple-imputation.qmd)</span> (unrecorded ties).</span>
-<span id="cb2-510"><a href="#cb2-510" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">spreading on networks</span><span class="co">](spreading-on-networks.qmd)</span>, where the structure these models</span>
-<span id="cb2-511"><a href="#cb2-511" aria-hidden="true" tabindex="-1"></a>  describe shapes what flows through it.</span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Three views of the same 60 by 60 adjacency matrix, dark cells for ties. In random order no structure shows. Sorted by a fitted block model, three blocks appear: a dense core in the top left, a periphery (outlined in orange) tied to the core but nearly empty inside, and a separate dense community in the bottom right, with 1 of 60 nodes misplaced. Sorted by modularity, the separate community still shows but 21 of the 26 periphery nodes are merged into the core's block, in 4 modules."</span></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (a stochastic block model fitted by hand vs modularity)"</span></span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.colors <span class="im">import</span> ListedColormap</span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.patches <span class="im">import</span> Rectangle</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> itertools <span class="im">import</span> permutations</span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a><span class="co"># --- plant a core, a periphery and a separate community -----------------------</span></span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">7</span>)</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>sizes <span class="op">=</span> [<span class="dv">14</span>, <span class="dv">26</span>, <span class="dv">20</span>]</span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>K, N <span class="op">=</span> <span class="dv">3</span>, <span class="bu">sum</span>(sizes)</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>z_true <span class="op">=</span> np.repeat(np.arange(K), sizes)</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>P <span class="op">=</span> np.array([[<span class="fl">0.60</span>, <span class="fl">0.30</span>, <span class="fl">0.03</span>],</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>              [<span class="fl">0.30</span>, <span class="fl">0.03</span>, <span class="fl">0.03</span>],</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>              [<span class="fl">0.03</span>, <span class="fl">0.03</span>, <span class="fl">0.50</span>]])</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>A <span class="op">=</span> np.zeros((N, N), <span class="bu">int</span>)</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N):</span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(i <span class="op">+</span> <span class="dv">1</span>, N):</span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> rng.random() <span class="op">&lt;</span> P[z_true[i], z_true[j]]:</span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a>            A[i, j] <span class="op">=</span> A[j, i] <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a><span class="co"># --- SBM log-likelihood with the block probabilities profiled out -------------</span></span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sbm_loglik(z):</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>    ll <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> a <span class="kw">in</span> <span class="bu">range</span>(K):</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(a, K):</span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>            ia, ib <span class="op">=</span> z <span class="op">==</span> a, z <span class="op">==</span> b</span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> a <span class="op">==</span> b:</span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>                pairs <span class="op">=</span> ia.<span class="bu">sum</span>() <span class="op">*</span> (ia.<span class="bu">sum</span>() <span class="op">-</span> <span class="dv">1</span>) <span class="op">/</span> <span class="dv">2</span></span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>                ties <span class="op">=</span> A[np.ix_(ia, ia)].<span class="bu">sum</span>() <span class="op">/</span> <span class="dv">2</span></span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>            <span class="cf">else</span>:</span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>                pairs <span class="op">=</span> ia.<span class="bu">sum</span>() <span class="op">*</span> ib.<span class="bu">sum</span>()</span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>                ties <span class="op">=</span> A[np.ix_(ia, ib)].<span class="bu">sum</span>()</span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> pairs <span class="op">&gt;</span> <span class="dv">0</span> <span class="kw">and</span> <span class="dv">0</span> <span class="op">&lt;</span> ties <span class="op">&lt;</span> pairs:</span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>                p <span class="op">=</span> ties <span class="op">/</span> pairs</span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>                ll <span class="op">+=</span> ties <span class="op">*</span> np.log(p) <span class="op">+</span> (pairs <span class="op">-</span> ties) <span class="op">*</span> np.log(<span class="dv">1</span> <span class="op">-</span> p)</span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ll</span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit_sbm(restarts<span class="op">=</span><span class="dv">20</span>, seed<span class="op">=</span><span class="dv">0</span>):</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> np.random.default_rng(seed)</span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>    best_ll, best_z <span class="op">=</span> <span class="op">-</span>np.inf, <span class="va">None</span></span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(restarts):</span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>        z <span class="op">=</span> r.integers(<span class="dv">0</span>, K, N)</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>        cur, improved <span class="op">=</span> sbm_loglik(z), <span class="va">True</span></span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>        <span class="cf">while</span> improved:                      <span class="co"># move one node at a time, keep the best block</span></span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>            improved <span class="op">=</span> <span class="va">False</span></span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> i <span class="kw">in</span> r.permutation(N):</span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>                old <span class="op">=</span> z[i]</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>                best_c, best <span class="op">=</span> old, cur</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>                <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(K):</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> c <span class="op">!=</span> old:</span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>                        z[i] <span class="op">=</span> c</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>                        ll <span class="op">=</span> sbm_loglik(z)</span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>                        <span class="cf">if</span> ll <span class="op">&gt;</span> best <span class="op">+</span> <span class="fl">1e-9</span>:</span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>                            best_c, best <span class="op">=</span> c, ll</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a>                z[i] <span class="op">=</span> best_c</span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> best_c <span class="op">!=</span> old:</span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a>                    cur, improved <span class="op">=</span> best, <span class="va">True</span></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> cur <span class="op">&gt;</span> best_ll:</span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>            best_ll, best_z <span class="op">=</span> cur, z.copy()</span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> best_z</span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>z_sbm <span class="op">=</span> fit_sbm()</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a><span class="co"># match fitted block labels to the planted ones (labels are arbitrary)</span></span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>perm <span class="op">=</span> <span class="bu">max</span>(permutations(<span class="bu">range</span>(K)), key<span class="op">=</span><span class="kw">lambda</span> p: (np.array(p)[z_sbm] <span class="op">==</span> z_true).<span class="bu">sum</span>())</span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>z_sbm <span class="op">=</span> np.array(perm)[z_sbm]</span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>sbm_wrong <span class="op">=</span> <span class="bu">int</span>((z_sbm <span class="op">!=</span> z_true).<span class="bu">sum</span>())</span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a><span class="co"># --- modularity maximisation by local moves (as in the community entry) -------</span></span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>k <span class="op">=</span> A.<span class="bu">sum</span>(<span class="dv">1</span>)<span class="op">;</span> m <span class="op">=</span> A.<span class="bu">sum</span>() <span class="op">/</span> <span class="dv">2</span></span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>adj <span class="op">=</span> [np.where(A[i])[<span class="dv">0</span>] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)]</span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>comm, improved <span class="op">=</span> np.arange(N), <span class="va">True</span></span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> improved:</span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>    improved <span class="op">=</span> <span class="va">False</span></span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> rng.permutation(N):</span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>        <span class="kw">def</span> gain(c):</span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>            k_in <span class="op">=</span> <span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> nb <span class="kw">in</span> adj[i] <span class="cf">if</span> comm[nb] <span class="op">==</span> c)</span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>            tot <span class="op">=</span> k[comm <span class="op">==</span> c].<span class="bu">sum</span>() <span class="op">-</span> (k[i] <span class="cf">if</span> comm[i] <span class="op">==</span> c <span class="cf">else</span> <span class="dv">0</span>)</span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> k_in <span class="op">-</span> k[i] <span class="op">*</span> tot <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> m)</span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>        here <span class="op">=</span> gain(comm[i])</span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>        best_c, best_g <span class="op">=</span> comm[i], here</span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">set</span>(comm[adj[i]]):</span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>            g <span class="op">=</span> gain(c)</span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> g <span class="op">&gt;</span> best_g <span class="op">+</span> <span class="fl">1e-9</span>:</span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>                best_c, best_g <span class="op">=</span> c, g</span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> best_c <span class="op">!=</span> comm[i]:</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>            comm[i], improved <span class="op">=</span> best_c, <span class="va">True</span></span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>_, comm <span class="op">=</span> np.unique(comm, return_inverse<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>n_mod <span class="op">=</span> comm.<span class="bu">max</span>() <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>core_like <span class="op">=</span> np.bincount(comm[z_true <span class="op">==</span> <span class="dv">0</span>]).argmax()          <span class="co"># the module holding the core</span></span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>periph_merged <span class="op">=</span> <span class="bu">int</span>((comm[z_true <span class="op">==</span> <span class="dv">1</span>] <span class="op">==</span> core_like).<span class="bu">sum</span>())</span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a><span class="co"># --- draw ----------------------------------------------------------------------</span></span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>cmap <span class="op">=</span> ListedColormap([<span class="st">"#edece3"</span>, <span class="st">"#161613"</span>])</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>order_rand <span class="op">=</span> rng.permutation(N)</span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>order_sbm <span class="op">=</span> np.lexsort((rng.random(N), z_sbm))</span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>order_mod <span class="op">=</span> np.lexsort((z_true, comm))</span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="fl">9.6</span>, <span class="fl">3.7</span>))</span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>panels <span class="op">=</span> [(order_rand, <span class="st">"random order</span><span class="ch">\n</span><span class="st">(what you are handed)"</span>),</span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>          (order_sbm, <span class="ss">f"sorted by fitted block model</span><span class="ch">\n</span><span class="ss">(</span><span class="sc">{</span>sbm_wrong<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span>N<span class="sc">}</span><span class="ss"> nodes misplaced)"</span>),</span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>          (order_mod, <span class="ss">f"sorted by modularity</span><span class="ch">\n</span><span class="ss">(</span><span class="sc">{</span>n_mod<span class="sc">}</span><span class="ss"> modules; </span><span class="sc">{</span>periph_merged<span class="sc">}</span><span class="ss"> of 26 "</span></span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"periphery</span><span class="ch">\n</span><span class="st">nodes merged with the core)"</span>)]</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (order, title) <span class="kw">in</span> <span class="bu">zip</span>(axes, panels):</span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>    ax.imshow(A[np.ix_(order, order)], cmap<span class="op">=</span>cmap, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">1</span>, interpolation<span class="op">=</span><span class="st">"nearest"</span>)</span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>    ax.set_xticks([])<span class="op">;</span> ax.set_yticks([])</span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a><span class="co"># block boundaries and the periphery box on the SBM panel</span></span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>cuts <span class="op">=</span> np.cumsum(np.bincount(z_sbm, minlength<span class="op">=</span>K))[:<span class="op">-</span><span class="dv">1</span>] <span class="op">-</span> <span class="fl">0.5</span></span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c <span class="kw">in</span> cuts:</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>    axes[<span class="dv">1</span>].axhline(c, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)<span class="op">;</span> axes[<span class="dv">1</span>].axvline(c, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>lo <span class="op">=</span> (z_sbm <span class="op">==</span> <span class="dv">0</span>).<span class="bu">sum</span>() <span class="op">-</span> <span class="fl">0.5</span><span class="op">;</span> w <span class="op">=</span> (z_sbm <span class="op">==</span> <span class="dv">1</span>).<span class="bu">sum</span>()</span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].add_patch(Rectangle((lo, lo), w, w, fill<span class="op">=</span><span class="va">False</span>, ec<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">2.2</span>))</span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a>cuts_m <span class="op">=</span> np.cumsum(np.bincount(comm))[:<span class="op">-</span><span class="dv">1</span>] <span class="op">-</span> <span class="fl">0.5</span></span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c <span class="kw">in</span> cuts_m:</span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>    axes[<span class="dv">2</span>].axhline(c, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)<span class="op">;</span> axes[<span class="dv">2</span>].axvline(c, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a>Two things in the figure generalise. The periphery's own corner of the matrix is nearly empty, yet the block</span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>model finds it, because its members all tie to the core and almost nowhere else. Modularity, which rewards</span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>dense insides, has no reason to keep them together, so most of them join the core's module and the rest</span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>scatter. Neither method is wrong. They answer different questions: *which groups are tight?* against *which</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>nodes play the same part?*</span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a><span class="fu">### Softer blocks and messier data</span></span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>Murphy surveys several extensions <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>:</span>
+<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mixed membership.** In the **mixed membership SBM** (Airoldi et al. 2008), each node has a *profile* of</span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>  block memberships rather than one block, and may act from a different block depending on whom it is</span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>  dealing with. The classic test case is Sampson's 1968 study of who liked whom among 18 monks, collected by</span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>  hand over months. With three blocks most monks fall into one of the groups known as the "young turks", the</span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>  "outcasts" and the "loyal opposition", and the model places some monks, notably monk 15, between two</span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>  groups, the ones Sampson called the "waverers". The model recovers the same kinds of insight that Sampson</span>
+<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a>  reached by hand <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. Murphy separates two kinds of uncertainty here. A</span>
+<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a>  membership profile says *to what degree* someone belongs to each group (ontological uncertainty). A</span>
+<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a>  posterior probability says *how sure we are* which single group they are in (epistemological</span>
+<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a>  uncertainty) <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
+<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Missing ties.** A zero in the matrix may mean two people chose not to connect, or that they never had</span>
+<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>  the chance, or that nobody recorded it. "Absence of evidence is not evidence of absence," as Murphy puts</span>
+<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a>  it, and he notes that missing data is a prevalent problem in social network analysis. One fix is to let a</span>
+<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a>  fraction $\rho$ of the zeros come from a background process, so the model only has to explain the rest</span>
+<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. This is a network version of the <span class="co">[</span><span class="ot">missing-data</span><span class="co">](../02-inference/multiple-imputation.qmd)</span></span>
+<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a>  problem.</span>
+<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Features and text.** Node features can enter the tie probability through a regression on the pair's</span>
+<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>  combined features, which Murphy likens to a relational mixture of experts <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. The **relational topic model** (Chang &amp; Blei 2010) models a citation network and the papers'</span>
+<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>  text together: whether two papers are linked depends on the <span class="co">[</span><span class="ot">topics</span><span class="co">](../04-predictive/text-as-data.qmd)</span></span>
+<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a>  they actually use. It predicts missing links better than fitting topics first and then regressing links on</span>
+<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a>  them, for the same reason <span class="co">[</span><span class="ot">partial least squares</span><span class="co">](../ml-track/model-selection-and-dimension-reduction.qmd)</span></span>
+<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a>  can beat principal components followed by regression: the hidden space is chosen to predict the outcome</span>
+<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>.</span>
+<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**No fixed number of blocks, several kinds of node.** The **infinite relational model** (Kemp et al. 2006)</span>
+<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a>  replaces the fixed $K$ with a Dirichlet process and extends blocks to any number of object types and</span>
+<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a>  relations <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. One application is political. A 1965 data set records 14 countries, 54 kinds of</span>
+<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a>  interaction between them (from "sends tourists to" and "economic aid" to "accusations") and 90 country</span>
+<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a>  features. The model sorted the countries into five groups that follow geopolitical lines (the US with the</span>
+<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a>  UK, the communist bloc), the interactions into 18 clusters (for instance negative behaviour together with</span>
+<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a>  accusations), and the features into five clusters, the first containing "noncommunist", one of the most</span>
+<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a>  important aspects of this Cold War data <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>. The</span>
+<span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">matrix factorisation</span><span class="co">](../ml-track/matrix-factorization-and-recommenders.qmd)</span> entry takes the same idea to</span>
+<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a>  people-by-item data.</span>
+<span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-284"><a href="#cb2-284" aria-hidden="true" tabindex="-1"></a><span class="fu">## Exponential random graph models: ties depend on patterns</span></span>
+<span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a>The **exponential random graph model** (ERGM) is, in Jacobucci and colleagues' words, probably the most</span>
+<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a>widely used model for networks <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. Instead of modelling ties one at a time it puts a probability</span>
+<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a>on the **whole network**. You choose a set of network statistics, such as the number of ties, the number of</span>
+<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a>triangles, or how many ties join two smokers. The probability of a network is then proportional to</span>
+<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a>$\exp(\beta^\top s)$, where $s$ holds those statistics and $\beta$ their weights <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. A positive</span>
+<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a>weight on triangles makes networks with many triangles more probable. The Erdős–Rényi model is the special</span>
+<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a>case with only the tie count <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>.</span>
+<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a>The model becomes much easier to read when you look at one tie at a time. Given the rest of the network, the</span>
+<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a>log-odds that $i$ and $j$ are tied is a weighted sum of **change statistics**: how much each statistic would</span>
+<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a>rise if the tie were added. So an ERGM reads like a <span class="co">[</span><span class="ot">logistic regression</span><span class="co">](../03-regression/generalized-linear-models.qmd)</span></span>
+<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a>for each pair <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. With only the tie count, the change statistic is always 1, the model is an</span>
+<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a>intercept, and the WeChat estimate $\hat\beta=-1.925$ (SE 0.026) gives odds of 0.146 and a probability of</span>
+<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a>12.7%, the Erdős–Rényi answer again <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>.</span>
+<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-301"><a href="#cb2-301" aria-hidden="true" tabindex="-1"></a>**Structure.** Jacobucci and colleagues then add 2-stars (two ties sharing a node) and triangles</span>
+<span id="cb2-302"><a href="#cb2-302" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>:</span>
+<span id="cb2-303"><a href="#cb2-303" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-304"><a href="#cb2-304" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Term <span class="pp">|</span> Estimate <span class="pp">|</span> SE <span class="pp">|</span> Odds ratio <span class="pp">|</span></span>
+<span id="cb2-305"><a href="#cb2-305" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb2-306"><a href="#cb2-306" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ties (edges) <span class="pp">|</span> −3.458 <span class="pp">|</span> 0.093 <span class="pp">|</span> 0.031 <span class="pp">|</span></span>
+<span id="cb2-307"><a href="#cb2-307" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2-stars <span class="pp">|</span> −0.019 <span class="pp">|</span> 0.002 <span class="pp">|</span> 0.982 <span class="pp">|</span></span>
+<span id="cb2-308"><a href="#cb2-308" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> triangles <span class="pp">|</span> 0.473 <span class="pp">|</span> 0.011 <span class="pp">|</span> 1.606 <span class="pp">|</span></span>
+<span id="cb2-309"><a href="#cb2-309" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-310"><a href="#cb2-310" aria-hidden="true" tabindex="-1"></a>Read as a logistic regression, each extra 2-star a tie would create lowers its odds by about 1.8%, and each</span>
+<span id="cb2-311"><a href="#cb2-311" aria-hidden="true" tabindex="-1"></a>triangle it would close raises them by about 61% <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. Triangles are what a shared friend</span>
+<span id="cb2-312"><a href="#cb2-312" aria-hidden="true" tabindex="-1"></a>produces, so this is **transitivity**, measured. To see the size of it (my arithmetic): for two students who</span>
+<span id="cb2-313"><a href="#cb2-313" aria-hidden="true" tabindex="-1"></a>each already have about 20 friends, close to the network's average, the model puts the chance of a tie at</span>
+<span id="cb2-314"><a href="#cb2-314" aria-hidden="true" tabindex="-1"></a>about 1.5% if they share no friends and about 14% if they share five.</span>
+<span id="cb2-315"><a href="#cb2-315" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-316"><a href="#cb2-316" aria-hidden="true" tabindex="-1"></a>**Attributes.** Covariates enter through pair-level terms: the **sum** of two students' values (does higher</span>
+<span id="cb2-317"><a href="#cb2-317" aria-hidden="true" tabindex="-1"></a>GPA mean more ties?), the **absolute difference** (whether similar people connect, the</span>
+<span id="cb2-318"><a href="#cb2-318" aria-hidden="true" tabindex="-1"></a>**homophily** principle), and indicators for **same group** or **both in a particular group**</span>
+<span id="cb2-319"><a href="#cb2-319" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>:</span>
+<span id="cb2-320"><a href="#cb2-320" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-321"><a href="#cb2-321" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Term <span class="pp">|</span> Estimate <span class="pp">|</span> SE <span class="pp">|</span> Odds ratio <span class="pp">|</span></span>
+<span id="cb2-322"><a href="#cb2-322" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb2-323"><a href="#cb2-323" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ties <span class="pp">|</span> −2.917 <span class="pp">|</span> 0.257 <span class="pp">|</span> 0.054 <span class="pp">|</span></span>
+<span id="cb2-324"><a href="#cb2-324" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> GPA (sum of the pair) <span class="pp">|</span> 0.088 <span class="pp">|</span> 0.039 <span class="pp">|</span> 1.092 <span class="pp">|</span></span>
+<span id="cb2-325"><a href="#cb2-325" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> BMI (absolute difference) <span class="pp">|</span> −0.005 <span class="pp">|</span> 0.007 <span class="pp">|</span> 0.995 <span class="pp">|</span></span>
+<span id="cb2-326"><a href="#cb2-326" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> same gender <span class="pp">|</span> 0.685 <span class="pp">|</span> 0.057 <span class="pp">|</span> 1.984 <span class="pp">|</span></span>
+<span id="cb2-327"><a href="#cb2-327" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> both non-smokers <span class="pp">|</span> −0.025 <span class="pp">|</span> 0.059 <span class="pp">|</span> 0.975 <span class="pp">|</span></span>
+<span id="cb2-328"><a href="#cb2-328" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> both smokers <span class="pp">|</span> 0.663 <span class="pp">|</span> 0.093 <span class="pp">|</span> 1.940 <span class="pp">|</span></span>
+<span id="cb2-329"><a href="#cb2-329" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-330"><a href="#cb2-330" aria-hidden="true" tabindex="-1"></a>Same-gender pairs have about twice the odds of being friends, and so do pairs of smokers. Pairs of</span>
+<span id="cb2-331"><a href="#cb2-331" aria-hidden="true" tabindex="-1"></a>non-smokers do not differ significantly from the baseline, and similarity in BMI makes no significant</span>
+<span id="cb2-332"><a href="#cb2-332" aria-hidden="true" tabindex="-1"></a>difference <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. (The text</span>
+<span id="cb2-333"><a href="#cb2-333" aria-hidden="true" tabindex="-1"></a>describes the first covariate as age; the table and the discussion are about GPA.)</span>
+<span id="cb2-334"><a href="#cb2-334" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-335"><a href="#cb2-335" aria-hidden="true" tabindex="-1"></a>There is a catch the authors flag: the statistics in an ERGM are typically not independent of one another,</span>
+<span id="cb2-336"><a href="#cb2-336" aria-hidden="true" tabindex="-1"></a>which "can pose serious challenges" in estimation <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. A triangle is made of 2-stars, and adding</span>
+<span id="cb2-337"><a href="#cb2-337" aria-hidden="true" tabindex="-1"></a>one tie changes many statistics at once. The probability of the whole network also has a normalising</span>
+<span id="cb2-338"><a href="#cb2-338" aria-hidden="true" tabindex="-1"></a>constant that sums over every possible network, the same problem as the partition function of a</span>
+<span id="cb2-339"><a href="#cb2-339" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Markov random field</span><span class="co">](../ml-track/markov-random-fields.qmd)</span>, which an ERGM is, with one variable per pair.</span>
+<span id="cb2-340"><a href="#cb2-340" aria-hidden="true" tabindex="-1"></a>Reading the model one tie at a time, as above, is the pseudo-likelihood idea from that entry, and it carries</span>
+<span id="cb2-341"><a href="#cb2-341" aria-hidden="true" tabindex="-1"></a>the same warning when the dependence is strong (my link, not the authors').</span>
+<span id="cb2-342"><a href="#cb2-342" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-343"><a href="#cb2-343" aria-hidden="true" tabindex="-1"></a><span class="fu">## Latent space models: ties depend on distance</span></span>
+<span id="cb2-344"><a href="#cb2-344" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-345"><a href="#cb2-345" aria-hidden="true" tabindex="-1"></a>A third approach explains ties by **unobserved** positions rather than observed patterns <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. In</span>
+<span id="cb2-346"><a href="#cb2-346" aria-hidden="true" tabindex="-1"></a>the latent space model of Hoff, Raftery and Handcock (2002), every person has a position $z_i$ in an unseen</span>
+<span id="cb2-347"><a href="#cb2-347" aria-hidden="true" tabindex="-1"></a>space. The log-odds of a tie is an intercept, plus covariate effects, *minus the distance* between the two</span>
+<span id="cb2-348"><a href="#cb2-348" aria-hidden="true" tabindex="-1"></a>positions, so people who sit close together are likely to be tied <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. The positions do the work</span>
+<span id="cb2-349"><a href="#cb2-349" aria-hidden="true" tabindex="-1"></a>that triangles do in an ERGM. If $i$ is near $j$ and $j$ is near $k$, then $i$ is not far from $k$, so</span>
+<span id="cb2-350"><a href="#cb2-350" aria-hidden="true" tabindex="-1"></a>transitivity comes for free.</span>
+<span id="cb2-351"><a href="#cb2-351" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-352"><a href="#cb2-352" aria-hidden="true" tabindex="-1"></a>One way to choose the dimension of the space is <span class="co">[</span><span class="ot">BIC</span><span class="co">](../02-inference/bayesian-model-comparison.qmd)</span>. For WeChat,</span>
+<span id="cb2-353"><a href="#cb2-353" aria-hidden="true" tabindex="-1"></a>models with 1 to 9 dimensions were compared and two dimensions won, so the friendships are best summarised as</span>
+<span id="cb2-354"><a href="#cb2-354" aria-hidden="true" tabindex="-1"></a>a map in the plane <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. Adding the same covariates as before (fitted by MCMC, so the intervals are</span>
+<span id="cb2-355"><a href="#cb2-355" aria-hidden="true" tabindex="-1"></a>credible intervals):</span>
+<span id="cb2-356"><a href="#cb2-356" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-357"><a href="#cb2-357" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Term <span class="pp">|</span> Estimate <span class="pp">|</span> 95% interval <span class="pp">|</span> Odds ratio <span class="pp">|</span></span>
+<span id="cb2-358"><a href="#cb2-358" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb2-359"><a href="#cb2-359" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> intercept <span class="pp">|</span> 1.284 <span class="pp">|</span> 0.446 to 2.197 <span class="pp">|</span> 3.611 <span class="pp">|</span></span>
+<span id="cb2-360"><a href="#cb2-360" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> GPA <span class="pp">|</span> −0.087 <span class="pp">|</span> −0.221 to 0.035 <span class="pp">|</span> 0.916 <span class="pp">|</span></span>
+<span id="cb2-361"><a href="#cb2-361" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> BMI <span class="pp">|</span> −0.017 <span class="pp">|</span> −0.037 to 0.001 <span class="pp">|</span> 0.983 <span class="pp">|</span></span>
+<span id="cb2-362"><a href="#cb2-362" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> same gender <span class="pp">|</span> 0.964 <span class="pp">|</span> 0.835 to 1.101 <span class="pp">|</span> 2.623 <span class="pp">|</span></span>
+<span id="cb2-363"><a href="#cb2-363" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> both non-smokers <span class="pp">|</span> −0.091 <span class="pp">|</span> −0.238 to 0.057 <span class="pp">|</span> 0.913 <span class="pp">|</span></span>
+<span id="cb2-364"><a href="#cb2-364" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> both smokers <span class="pp">|</span> 1.000 <span class="pp">|</span> 0.729 to 1.274 <span class="pp">|</span> 2.719 <span class="pp">|</span></span>
+<span id="cb2-365"><a href="#cb2-365" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-366"><a href="#cb2-366" aria-hidden="true" tabindex="-1"></a>The authors read these as similar to the ERGM: same-gender pairs and pairs of smokers are more likely to be</span>
+<span id="cb2-367"><a href="#cb2-367" aria-hidden="true" tabindex="-1"></a>friends, now **conditional on the latent positions**, that is, with the social map held fixed</span>
+<span id="cb2-368"><a href="#cb2-368" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. One difference is worth noticing (my reading): GPA, which was a significant positive term</span>
+<span id="cb2-369"><a href="#cb2-369" aria-hidden="true" tabindex="-1"></a>in the ERGM, has an interval that includes zero here and a negative point estimate. Once the map absorbs who</span>
+<span id="cb2-370"><a href="#cb2-370" aria-hidden="true" tabindex="-1"></a>clusters with whom, the GPA effect is no longer clear. Covariate effects in network models depend on what</span>
+<span id="cb2-371"><a href="#cb2-371" aria-hidden="true" tabindex="-1"></a>else the model uses to explain the structure.</span>
+<span id="cb2-372"><a href="#cb2-372" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-373"><a href="#cb2-373" aria-hidden="true" tabindex="-1"></a>The price is computation. The latent space fit took about ten minutes; the covariate ERGM took less than</span>
+<span id="cb2-374"><a href="#cb2-374" aria-hidden="true" tabindex="-1"></a>half a second on the same desktop, and both grow quickly with network size <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>.</span>
+<span id="cb2-375"><a href="#cb2-375" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-376"><a href="#cb2-376" aria-hidden="true" tabindex="-1"></a><span class="fu">## Choosing among them</span></span>
+<span id="cb2-377"><a href="#cb2-377" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-378"><a href="#cb2-378" aria-hidden="true" tabindex="-1"></a>The three families relax the coin-flip baseline in different directions, and the choice follows the</span>
+<span id="cb2-379"><a href="#cb2-379" aria-hidden="true" tabindex="-1"></a>question:</span>
+<span id="cb2-380"><a href="#cb2-380" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-381"><a href="#cb2-381" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Groups or roles** (factions, cores and peripheries, strata): a stochastic block model, or its</span>
+<span id="cb2-382"><a href="#cb2-382" aria-hidden="true" tabindex="-1"></a>  mixed-membership version when people straddle groups.</span>
+<span id="cb2-383"><a href="#cb2-383" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mechanisms** (does transitivity matter once homophily is accounted for?): an ERGM, whose terms are</span>
+<span id="cb2-384"><a href="#cb2-384" aria-hidden="true" tabindex="-1"></a>  hypotheses about how ties form.</span>
+<span id="cb2-385"><a href="#cb2-385" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**A map and covariate effects net of it**: a latent space model.</span>
+<span id="cb2-386"><a href="#cb2-386" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-387"><a href="#cb2-387" aria-hidden="true" tabindex="-1"></a>Jacobucci and colleagues note that the same methods extend to directed and valued networks, and that</span>
+<span id="cb2-388"><a href="#cb2-388" aria-hidden="true" tabindex="-1"></a>networks observed over time have their own models: temporal ERGMs, stochastic actor-oriented models</span>
+<span id="cb2-389"><a href="#cb2-389" aria-hidden="true" tabindex="-1"></a>(Snijders and colleagues) and dynamic network models <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. In R, network analysis can typically</span>
+<span id="cb2-390"><a href="#cb2-390" aria-hidden="true" tabindex="-1"></a>be done with the **statnet** suite, whose <span class="in">`ergm`</span> and <span class="in">`latentnet`</span> packages they use <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>.</span>
+<span id="cb2-391"><a href="#cb2-391" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-392"><a href="#cb2-392" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-393"><a href="#cb2-393" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-394"><a href="#cb2-394" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-395"><a href="#cb2-395" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating ties as independent observations.** The Erdős–Rényi model, and any analysis that treats pairs</span>
+<span id="cb2-396"><a href="#cb2-396" aria-hidden="true" tabindex="-1"></a>  as separate data points, ignores transitivity, which is often observed in real social networks.</span>
+<span id="cb2-397"><a href="#cb2-397" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
+<span id="cb2-398"><a href="#cb2-398" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Squeezing the network into one number and stopping.** Degree or PageRank in a regression uses the</span>
+<span id="cb2-399"><a href="#cb2-399" aria-hidden="true" tabindex="-1"></a>  network only indirectly. In the WeChat data degree showed nothing, while the ERGM found strong gender and</span>
+<span id="cb2-400"><a href="#cb2-400" aria-hidden="true" tabindex="-1"></a>  smoking homophily in who is tied to whom. <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
+<span id="cb2-401"><a href="#cb2-401" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Letting a criterion pick the number of blocks unchecked.** WeChat's best-ICL fit had blocks of one, two,</span>
+<span id="cb2-402"><a href="#cb2-402" aria-hidden="true" tabindex="-1"></a>  four and five students. Look at the blocks before you accept $K$. <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
+<span id="cb2-403"><a href="#cb2-403" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading blocks as communities.** A block can be a role, such as a periphery, whose members never tie to</span>
+<span id="cb2-404"><a href="#cb2-404" aria-hidden="true" tabindex="-1"></a>  one another. Modularity-based methods cannot find these. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb2-405"><a href="#cb2-405" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading zeros as choices.** A missing tie may be a missing opportunity or a missing record; absence of</span>
+<span id="cb2-406"><a href="#cb2-406" aria-hidden="true" tabindex="-1"></a>  evidence is not evidence of absence. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb2-407"><a href="#cb2-407" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fitting an ERGM as if its terms were separate regressors.** Network statistics overlap and are</span>
+<span id="cb2-408"><a href="#cb2-408" aria-hidden="true" tabindex="-1"></a>  typically not independent, which poses serious challenges for estimation. <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
+<span id="cb2-409"><a href="#cb2-409" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Comparing covariate effects across model families.** A latent space model's effects are conditional on</span>
+<span id="cb2-410"><a href="#cb2-410" aria-hidden="true" tabindex="-1"></a>  the latent positions <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span>. In their tables, GPA's effect changes sign between the WeChat</span>
+<span id="cb2-411"><a href="#cb2-411" aria-hidden="true" tabindex="-1"></a>  ERGM and latent space fit (my comparison).</span>
+<span id="cb2-412"><a href="#cb2-412" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Calling homophily a cause.** *Smokers befriend smokers* fits selection and influence alike, and in a</span>
+<span id="cb2-413"><a href="#cb2-413" aria-hidden="true" tabindex="-1"></a>  single snapshot of a network the two are very hard to sort out; it takes data tracked over time (see</span>
+<span id="cb2-414"><a href="#cb2-414" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">community detection</span><span class="co">](community-detection.qmd)</span> and</span>
+<span id="cb2-415"><a href="#cb2-415" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">peer effects</span><span class="co">](../05-causal-inference/peer-effects-and-spillovers.qmd)</span>). <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb2-416"><a href="#cb2-416" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-417"><a href="#cb2-417" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-418"><a href="#cb2-418" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-419"><a href="#cb2-419" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-420"><a href="#cb2-420" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-421"><a href="#cb2-421" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Jacobucci, Grimm &amp; Zhang, *Machine Learning for Social and Behavioral Research*** (Ch 12, §§12.1–12.2</span>
+<span id="cb2-422"><a href="#cb2-422" aria-hidden="true" tabindex="-1"></a>  and 12.5–12.7 read in full). Network vs dyadic data (non-ties recorded); the Notre Dame WeChat network (181</span>
+<span id="cb2-423"><a href="#cb2-423" aria-hidden="true" tabindex="-1"></a>  students, 165 participants, May 2017, mutual acceptance) and its covariates; network statistics in ordinary</span>
+<span id="cb2-424"><a href="#cb2-424" aria-hidden="true" tabindex="-1"></a>  models (log PageRank by gender, Welch $t=-0.43$, df 142, $p=0.67$; degree as a non-mediator, Table 12.5);</span>
+<span id="cb2-425"><a href="#cb2-425" aria-hidden="true" tabindex="-1"></a>  the Erdős–Rényi model, its failures and its MLE ($1{,}722/13{,}530=12.7\%$); the SBM (Holland, Laskey &amp;</span>
+<span id="cb2-426"><a href="#cb2-426" aria-hidden="true" tabindex="-1"></a>  Leinhardt 1983), the gender-block matrix (0.18 / 0.084 / 0.15), variational EM (Mariadassou et al.), ICL</span>
+<span id="cb2-427"><a href="#cb2-427" aria-hidden="true" tabindex="-1"></a>  over 1–15 blocks and the choice of six (37, 9, 33, 28, 31, 27; Table 12.6); the ERGM, change statistics as</span>
+<span id="cb2-428"><a href="#cb2-428" aria-hidden="true" tabindex="-1"></a>  logistic regression, edges-only (−1.925, odds 0.146), edges + 2-star + triangle (Table 12.7), node-covariate</span>
+<span id="cb2-429"><a href="#cb2-429" aria-hidden="true" tabindex="-1"></a>  terms (main, absolute difference, nodal factor, uniform and differential homophily; Table 12.8) and the</span>
+<span id="cb2-430"><a href="#cb2-430" aria-hidden="true" tabindex="-1"></a>  dependence warning (Robins et al. 2007); the latent space model (Hoff, Raftery &amp; Handcock 2002), BIC over</span>
+<span id="cb2-431"><a href="#cb2-431" aria-hidden="true" tabindex="-1"></a>  1–9 dimensions, Table 12.9 and conditional interpretation; extensions (valued, directed, temporal ERGM,</span>
+<span id="cb2-432"><a href="#cb2-432" aria-hidden="true" tabindex="-1"></a>  SAOMs, dynamic networks); statnet, <span class="in">`ergm`</span>, <span class="in">`latentnet`</span>, and the run times.</span>
+<span id="cb2-433"><a href="#cb2-433" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*** (§27.5 and §27.6.1 read in full). The two goals</span>
+<span id="cb2-434"><a href="#cb2-434" aria-hidden="true" tabindex="-1"></a>  (structure, link prediction); the SBM as a generative model (Nowicki &amp; Snijders 2001) and the nine-node</span>
+<span id="cb2-435"><a href="#cb2-435" aria-hidden="true" tabindex="-1"></a>  ring example where a block has no internal ties; ring, hierarchy and other block patterns; no exact EM,</span>
+<span id="cb2-436"><a href="#cb2-436" aria-hidden="true" tabindex="-1"></a>  variational EM or collapsed Gibbs; the discriminative version with features; the mixed membership SBM</span>
+<span id="cb2-437"><a href="#cb2-437" aria-hidden="true" tabindex="-1"></a>  (Airoldi et al. 2008), Sampson's monks and the waverers, ontological vs epistemological uncertainty, the</span>
+<span id="cb2-438"><a href="#cb2-438" aria-hidden="true" tabindex="-1"></a>  robust observation model for missing ties; the relational topic model (Chang &amp; Blei 2010) and the PLS</span>
+<span id="cb2-439"><a href="#cb2-439" aria-hidden="true" tabindex="-1"></a>  analogy; the infinite relational model (Kemp et al. 2006), the UMLS ontology, and the 1965 political data</span>
+<span id="cb2-440"><a href="#cb2-440" aria-hidden="true" tabindex="-1"></a>  (14 countries, 54 predicates, 90 features; 5, 18 and 5 clusters).</span>
+<span id="cb2-441"><a href="#cb2-441" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*** (§4.2). Selection versus social influence as</span>
+<span id="cb2-442"><a href="#cb2-442" aria-hidden="true" tabindex="-1"></a>  explanations of homophily: hard to sort out in a single snapshot, addressed with longitudinal data.</span>
+<span id="cb2-443"><a href="#cb2-443" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*My own: the simulated core–periphery network, the hand-coded block-model and modularity fits in the</span>
+<span id="cb2-444"><a href="#cb2-444" aria-hidden="true" tabindex="-1"></a>  figure, the reading of WeChat block 2 as a bridging group, the ERGM probabilities for a pair with 0 or 5</span>
+<span id="cb2-445"><a href="#cb2-445" aria-hidden="true" tabindex="-1"></a>  shared friends, the comparison of GPA across the ERGM and latent space fits, and the ERGM–Markov random</span>
+<span id="cb2-446"><a href="#cb2-446" aria-hidden="true" tabindex="-1"></a>  field link.*</span>
+<span id="cb2-447"><a href="#cb2-447" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-448"><a href="#cb2-448" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-449"><a href="#cb2-449" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-network-models-math .unnumbered}</span></span>
+<span id="cb2-450"><a href="#cb2-450" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-451"><a href="#cb2-451" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb2-452"><a href="#cb2-452" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-453"><a href="#cb2-453" aria-hidden="true" tabindex="-1"></a>**Erdős–Rényi MLE.** For an undirected network with adjacency $A$, $L(p)=\prod_{i&lt;j}p^{a_{ij}}(1-p)^{1-a_{ij}}$.</span>
+<span id="cb2-454"><a href="#cb2-454" aria-hidden="true" tabindex="-1"></a>Setting the derivative of $\log L$ to zero gives $\hat p = M/\binom N2$, with $M$ the number of ties.</span>
+<span id="cb2-455"><a href="#cb2-455" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-456"><a href="#cb2-456" aria-hidden="true" tabindex="-1"></a>**Stochastic block model.** With block labels $q_i\in<span class="sc">\{</span>1,\dots,K<span class="sc">\}</span>$, $q_i\sim\mathrm{Cat}(\pi)$ and</span>
+<span id="cb2-457"><a href="#cb2-457" aria-hidden="true" tabindex="-1"></a>$a_{ij}\mid q_i=a,q_j=b\sim\mathrm{Ber}(\eta_{ab})$,</span>
+<span id="cb2-458"><a href="#cb2-458" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-459"><a href="#cb2-459" aria-hidden="true" tabindex="-1"></a>\log p(A\mid q,\eta)=\sum_{a\le b}\Big<span class="co">[</span><span class="ot">m_{ab}\log\eta_{ab}+(n_{ab}-m_{ab})\log(1-\eta_{ab})\Big</span><span class="co">]</span>,</span>
+<span id="cb2-460"><a href="#cb2-460" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-461"><a href="#cb2-461" aria-hidden="true" tabindex="-1"></a>where $m_{ab}$ counts ties and $n_{ab}$ pairs between blocks $a$ and $b$ ($n_{aa}=\binom{n_a}{2}$). For fixed</span>
+<span id="cb2-462"><a href="#cb2-462" aria-hidden="true" tabindex="-1"></a>labels $\hat\eta_{ab}=m_{ab}/n_{ab}$, which is the *known blocks* calculation. The figure maximises this</span>
+<span id="cb2-463"><a href="#cb2-463" aria-hidden="true" tabindex="-1"></a>profile likelihood over labels by single-node moves. Because $p(q\mid A)$ does not factorise over nodes, the</span>
+<span id="cb2-464"><a href="#cb2-464" aria-hidden="true" tabindex="-1"></a>E-step of exact EM is intractable, hence variational EM (a factorised $\prod_i r_i(q_i)$) or collapsed Gibbs.</span>
+<span id="cb2-465"><a href="#cb2-465" aria-hidden="true" tabindex="-1"></a>**ICL** (Biernacki et al. 2000) scores a $K$ by the complete-data log-likelihood at the best labels, with</span>
+<span id="cb2-466"><a href="#cb2-466" aria-hidden="true" tabindex="-1"></a>BIC-style penalties for the $K(K+1)/2$ block probabilities and the $K-1$ block proportions.</span>
+<span id="cb2-467"><a href="#cb2-467" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-468"><a href="#cb2-468" aria-hidden="true" tabindex="-1"></a>**Mixed membership SBM.** $\pi_i\sim\mathrm{Dir}(\alpha)$; for each ordered pair,</span>
+<span id="cb2-469"><a href="#cb2-469" aria-hidden="true" tabindex="-1"></a>$q_{i\to j}\sim\mathrm{Cat}(\pi_i)$, $q_{i\leftarrow j}\sim\mathrm{Cat}(\pi_j)$, and</span>
+<span id="cb2-470"><a href="#cb2-470" aria-hidden="true" tabindex="-1"></a>$P(a_{ij}=1\mid q_{i\to j}=a,q_{i\leftarrow j}=b)=\eta_{ab}$. The robust version for unobserved zeros is</span>
+<span id="cb2-471"><a href="#cb2-471" aria-hidden="true" tabindex="-1"></a>$p(a_{ij}=r)=\rho\,\delta_0(r)+(1-\rho)\,\mathrm{Ber}(r\mid\eta_{ab})$.</span>
+<span id="cb2-472"><a href="#cb2-472" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-473"><a href="#cb2-473" aria-hidden="true" tabindex="-1"></a>**ERGM.** $\Pr(Y=A)=\exp<span class="sc">\{</span>\beta^\top s(A)<span class="sc">\}</span>/c(\beta)$ with $c(\beta)=\sum_{A'}\exp<span class="sc">\{</span>\beta^\top s(A')<span class="sc">\}</span>$ over</span>
+<span id="cb2-474"><a href="#cb2-474" aria-hidden="true" tabindex="-1"></a>all $2^{\binom N2}$ networks. Writing $A^+_{ij}$ and $A^-_{ij}$ for $A$ with the tie $ij$ forced on and off,</span>
+<span id="cb2-475"><a href="#cb2-475" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-476"><a href="#cb2-476" aria-hidden="true" tabindex="-1"></a>\operatorname{logit}P(a_{ij}=1\mid A_{-ij})=\beta^\top\big<span class="co">[</span><span class="ot">s(A^+_{ij})-s(A^-_{ij})\big</span><span class="co">]</span>,</span>
+<span id="cb2-477"><a href="#cb2-477" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-478"><a href="#cb2-478" aria-hidden="true" tabindex="-1"></a>and $c(\beta)$ cancels. Change statistics: ties $=1$; 2-stars $=k_i+k_j$ (degrees not counting $ij$);</span>
+<span id="cb2-479"><a href="#cb2-479" aria-hidden="true" tabindex="-1"></a>triangles $=$ the number of shared neighbours of $i$ and $j$. With Table 12.7 and $k_i=k_j=20$:</span>
+<span id="cb2-480"><a href="#cb2-480" aria-hidden="true" tabindex="-1"></a>$\operatorname{logit}P=-3.458-0.019(40)+0.473\,t$, giving $P=0.0145$ at $t=0$ and $0.136$ at $t=5$. The</span>
+<span id="cb2-481"><a href="#cb2-481" aria-hidden="true" tabindex="-1"></a>mean degree in the WeChat network is $2(1{,}722)/165\approx20.9$. Maximising the product of these</span>
+<span id="cb2-482"><a href="#cb2-482" aria-hidden="true" tabindex="-1"></a>conditionals is maximum pseudo-likelihood; the full likelihood needs $c(\beta)$, usually handled by MCMC.</span>
+<span id="cb2-483"><a href="#cb2-483" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-484"><a href="#cb2-484" aria-hidden="true" tabindex="-1"></a>**Node-covariate terms.** Main effect $h_{ij}=x_i+x_j$; absolute difference $|x_i-x_j|$; nodal factor</span>
+<span id="cb2-485"><a href="#cb2-485" aria-hidden="true" tabindex="-1"></a>$h_{ij}\in<span class="sc">\{</span>0,1,2<span class="sc">\}</span>$ (how many of the pair have the level); uniform homophily $\mathbb I(x_i=x_j)$;</span>
+<span id="cb2-486"><a href="#cb2-486" aria-hidden="true" tabindex="-1"></a>differential homophily $\mathbb I(x_i=x_j=\ell)$.</span>
+<span id="cb2-487"><a href="#cb2-487" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-488"><a href="#cb2-488" aria-hidden="true" tabindex="-1"></a>**Latent space model.** $a_{ij}\sim\mathrm{Ber}(p_{ij})$, $\operatorname{logit}p_{ij}=\alpha+\beta^\top h_{ij}-\lVert z_i-z_j\rVert$,</span>
+<span id="cb2-489"><a href="#cb2-489" aria-hidden="true" tabindex="-1"></a>with the distance coefficient fixed at $-1$ to set the scale. Distances obey the triangle inequality, so</span>
+<span id="cb2-490"><a href="#cb2-490" aria-hidden="true" tabindex="-1"></a>$\lVert z_i-z_k\rVert\le\lVert z_i-z_j\rVert+\lVert z_j-z_k\rVert$: two ties through $j$ force $i$ and $k$</span>
+<span id="cb2-491"><a href="#cb2-491" aria-hidden="true" tabindex="-1"></a>to be fairly close, which is how the model produces transitivity without a triangle term.</span>
+<span id="cb2-492"><a href="#cb2-492" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-493"><a href="#cb2-493" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-494"><a href="#cb2-494" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-495"><a href="#cb2-495" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-496"><a href="#cb2-496" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-497"><a href="#cb2-497" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">random graphs</span><span class="co">](random-graphs-erdos-renyi.qmd)</span> (the baseline being relaxed),</span>
+<span id="cb2-498"><a href="#cb2-498" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">community detection</span><span class="co">](community-detection.qmd)</span> (modularity, homophily), <span class="co">[</span><span class="ot">centrality</span><span class="co">](centrality.qmd)</span></span>
+<span id="cb2-499"><a href="#cb2-499" aria-hidden="true" tabindex="-1"></a>  (PageRank and degree as variables), and <span class="co">[</span><span class="ot">logistic regression</span><span class="co">](../03-regression/generalized-linear-models.qmd)</span></span>
+<span id="cb2-500"><a href="#cb2-500" aria-hidden="true" tabindex="-1"></a>  (how an ERGM reads).</span>
+<span id="cb2-501"><a href="#cb2-501" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Machinery from the ML track:** <span class="co">[</span><span class="ot">mixture models &amp; EM</span><span class="co">](../ml-track/mixture-models-and-em.qmd)</span>,</span>
+<span id="cb2-502"><a href="#cb2-502" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">variational inference</span><span class="co">](../ml-track/variational-inference.qmd)</span> (fitting block models) and</span>
+<span id="cb2-503"><a href="#cb2-503" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">Markov random fields</span><span class="co">](../ml-track/markov-random-fields.qmd)</span> (the ERGM's normalising constant and</span>
+<span id="cb2-504"><a href="#cb2-504" aria-hidden="true" tabindex="-1"></a>  pseudo-likelihood).</span>
+<span id="cb2-505"><a href="#cb2-505" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Relational cousins:** <span class="co">[</span><span class="ot">text as data</span><span class="co">](../04-predictive/text-as-data.qmd)</span> (topic models, and the relational</span>
+<span id="cb2-506"><a href="#cb2-506" aria-hidden="true" tabindex="-1"></a>  topic model) and <span class="co">[</span><span class="ot">matrix factorisation</span><span class="co">](../ml-track/matrix-factorization-and-recommenders.qmd)</span> (latent</span>
+<span id="cb2-507"><a href="#cb2-507" aria-hidden="true" tabindex="-1"></a>  positions for people and items).</span>
+<span id="cb2-508"><a href="#cb2-508" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The causal limit:** <span class="co">[</span><span class="ot">peer effects and spillovers</span><span class="co">](../05-causal-inference/peer-effects-and-spillovers.qmd)</span></span>
+<span id="cb2-509"><a href="#cb2-509" aria-hidden="true" tabindex="-1"></a>  (why homophily in a snapshot is not influence) and</span>
+<span id="cb2-510"><a href="#cb2-510" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">missing data</span><span class="co">](../02-inference/multiple-imputation.qmd)</span> (unrecorded ties).</span>
+<span id="cb2-511"><a href="#cb2-511" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">spreading on networks</span><span class="co">](spreading-on-networks.qmd)</span>, where the structure these models</span>
+<span id="cb2-512"><a href="#cb2-512" aria-hidden="true" tabindex="-1"></a>  describe shapes what flows through it.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

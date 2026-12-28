@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="Every group that votes is running an aggregation procedure, and every procedure for three or more options misbehaves somewhere. What goes wrong with majority rule and point systems, why Arrow proved no system escapes, when the median voter rescues majority rule, and why even voters with a shared goal may vote against their own information.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/complexity/voting-and-social-choice_files/figure-html/fig-voting-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Two line charts against the number of options, 3 to 7. Panel (a): the share of electorates with no Condorcet winner rises from about 0.08 to 0.36 with random rankings (black circles) but stays at 0 for single-peaked preferences (orange squares). Panel (b): when a Condorcet winner exists, the share where the Borda count picks someone else rises from about 0.09 to 0.17 with random rankings and from about 0.16 to 0.26 for single-peaked preferences.">
 <meta property="og:image:height" content="789">
 <meta property="og:image:width" content="1899">
 </head>
@@ -833,10 +834,10 @@ window.Quarto = {
 <span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"Borda differs from the Condorcet winner </span><span class="sc">{</span>res[<span class="st">'borda_rand'</span>][i]<span class="sc">:.1%}</span><span class="ss"> vs </span><span class="sc">{</span>res[<span class="st">'borda_sp'</span>][i]<span class="sc">:.1%}</span><span class="ss">."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-voting" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-voting" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two line charts against the number of options, 3 to 7. Panel (a): the share of electorates with no Condorcet winner rises from about 0.08 to 0.36 with random rankings (black circles) but stays at 0 for single-peaked preferences (orange squares). Panel (b): when a Condorcet winner exists, the share where the Borda count picks someone else rises from about 0.09 to 0.17 with random rankings and from about 0.16 to 0.26 for single-peaked preferences.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-voting-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="voting-and-social-choice_files/figure-html/fig-voting-output-1.png" width="950" height="395" class="figure-img">
+<img src="voting-and-social-choice_files/figure-html/fig-voting-output-1.png" alt="Two line charts against the number of options, 3 to 7. Panel (a): the share of electorates with no Condorcet winner rises from about 0.08 to 0.36 with random rankings (black circles) but stays at 0 for single-peaked preferences (orange squares). Panel (b): when a Condorcet winner exists, the share where the Borda count picks someone else rises from about 0.09 to 0.17 with random rankings and from about 0.16 to 0.26 for single-peaked preferences." width="950" height="395" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-voting-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: Two pathologies, measured (my simulation; 101 voters, 4,000 electorates per point). (a) Share of electorates with no Condorcet winner, by number of options. With rankings drawn at random (ink), majority rule fails to produce a winner in a growing share of electorates; with single-peaked preferences on a line (orange), never, as the median voter theorem promises. (b) When a Condorcet winner exists, the share of electorates in which the Borda count picks a different option. The printed numbers below come from this run.
@@ -1766,150 +1767,151 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-voting</span></span>
 <span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Two pathologies, measured (my simulation; 101 voters, 4,000 electorates per point). (a) Share of electorates with no Condorcet winner, by number of options. With rankings drawn at random (ink), majority rule fails to produce a winner in a growing share of electorates; with single-peaked preferences on a line (orange), never, as the median voter theorem promises. (b) When a Condorcet winner exists, the share of electorates in which the Borda count picks a different option. The printed numbers below come from this run."</span></span>
-<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (pairwise majorities and Borda by hand, numpy only)"</span></span>
-<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">23</span>)</span>
-<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>N_VOTERS, TRIALS <span class="op">=</span> <span class="dv">101</span>, <span class="dv">4000</span></span>
-<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>KS <span class="op">=</span> [<span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">6</span>, <span class="dv">7</span>]</span>
-<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> random_rankings(k):</span>
-<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>    <span class="co"># position[v, a] = rank of option a for voter v (0 = best)</span></span>
-<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.argsort(rng.random((N_VOTERS, k)), axis<span class="op">=</span><span class="dv">1</span>).argsort(axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> single_peaked(k):</span>
-<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>    options <span class="op">=</span> np.sort(rng.random(k))</span>
-<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>    ideal <span class="op">=</span> rng.random(N_VOTERS)[:, <span class="va">None</span>]</span>
-<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.<span class="bu">abs</span>(ideal <span class="op">-</span> options[<span class="va">None</span>, :]).argsort(axis<span class="op">=</span><span class="dv">1</span>).argsort(axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> analyse(pos, k):</span>
-<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a>    <span class="co"># wins[a, b] = True if a majority ranks a above b</span></span>
-<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>    above <span class="op">=</span> (pos[:, :, <span class="va">None</span>] <span class="op">&lt;</span> pos[:, <span class="va">None</span>, :]).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>    wins <span class="op">=</span> above <span class="op">&gt;</span> N_VOTERS <span class="op">/</span> <span class="dv">2</span></span>
-<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>    cw <span class="op">=</span> [a <span class="cf">for</span> a <span class="kw">in</span> <span class="bu">range</span>(k) <span class="cf">if</span> <span class="bu">all</span>(wins[a, b] <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(k) <span class="cf">if</span> b <span class="op">!=</span> a)]</span>
-<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>    borda <span class="op">=</span> (k <span class="op">-</span> <span class="dv">1</span> <span class="op">-</span> pos).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (cw[<span class="dv">0</span>] <span class="cf">if</span> cw <span class="cf">else</span> <span class="va">None</span>), <span class="bu">int</span>(np.argmax(borda))</span>
-<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> {<span class="st">"rand"</span>: [], <span class="st">"sp"</span>: [], <span class="st">"borda_rand"</span>: [], <span class="st">"borda_sp"</span>: []}</span>
-<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k <span class="kw">in</span> KS:</span>
-<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name, gen <span class="kw">in</span> [(<span class="st">"rand"</span>, random_rankings), (<span class="st">"sp"</span>, single_peaked)]:</span>
-<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>        none, disagree, have <span class="op">=</span> <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span></span>
-<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(TRIALS):</span>
-<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>            cw, bw <span class="op">=</span> analyse(gen(k), k)</span>
-<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> cw <span class="kw">is</span> <span class="va">None</span>:</span>
-<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>                none <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>            <span class="cf">else</span>:</span>
-<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>                have <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>                disagree <span class="op">+=</span> (bw <span class="op">!=</span> cw)</span>
-<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>        res[name].append(none <span class="op">/</span> TRIALS)</span>
-<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>        res[<span class="st">"borda_"</span> <span class="op">+</span> name].append(disagree <span class="op">/</span> have)</span>
-<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">4.2</span>))</span>
-<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
-<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>ax.plot(KS, res[<span class="st">"rand"</span>], marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"random rankings"</span>)</span>
-<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>ax.plot(KS, res[<span class="st">"sp"</span>], marker<span class="op">=</span><span class="st">"s"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, label<span class="op">=</span><span class="st">"single-peaked on a line"</span>)</span>
-<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"number of options"</span>)</span>
-<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"share with no Condorcet winner"</span>)</span>
-<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) majority rule fails to pick a winner"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(KS)</span>
-<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
-<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
-<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a>ax.plot(KS, res[<span class="st">"borda_rand"</span>], marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"random rankings"</span>)</span>
-<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>ax.plot(KS, res[<span class="st">"borda_sp"</span>], marker<span class="op">=</span><span class="st">"s"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, label<span class="op">=</span><span class="st">"single-peaked on a line"</span>)</span>
-<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"number of options"</span>)</span>
-<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"share where Borda winner differs"</span>)</span>
-<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) Borda overrules the Condorcet winner"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="va">None</span>)</span>
-<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(KS)</span>
-<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
-<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, k <span class="kw">in</span> <span class="bu">enumerate</span>(KS):</span>
-<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss"> options: no Condorcet winner </span><span class="sc">{</span>res[<span class="st">'rand'</span>][i]<span class="sc">:.1%}</span><span class="ss"> (random) vs </span><span class="sc">{</span>res[<span class="st">'sp'</span>][i]<span class="sc">:.1%}</span><span class="ss"> (single-peaked); "</span></span>
-<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"Borda differs from the Condorcet winner </span><span class="sc">{</span>res[<span class="st">'borda_rand'</span>][i]<span class="sc">:.1%}</span><span class="ss"> vs </span><span class="sc">{</span>res[<span class="st">'borda_sp'</span>][i]<span class="sc">:.1%}</span><span class="ss">."</span>)</span>
-<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>Reading it: panel (a) shows that the Condorcet paradox is not a curiosity of three hand-picked voters. With random</span>
-<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>rankings, a sizeable share of large electorates have no option that beats all others, and the share grows with the</span>
-<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>number of options. Single-peaked preferences remove the problem entirely, as Black's theorem says. Panel (b) shows</span>
-<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>Arrow's trade-off from another side: the Borda count always returns a winner, but it often overrules an option that</span>
-<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a>a majority prefers to every rival, and in this run it did so more often when preferences were single-peaked, where</span>
-<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>a Condorcet winner always exists (my reading).</span>
-<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
-<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating the group as if it were a person with preferences.** Group preferences built by majority rule can be</span>
-<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>  intransitive even when every member is consistent. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring who sets the agenda.** With cyclic majorities, the order of pairwise votes decides the winner.</span>
-<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span> In committees, the person who orders the motions may hold more power than any voter (my</span>
-<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>  gloss).</span>
-<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assuming a scoring rule is neutral.** Adding or removing a weak option can change a Borda or plurality winner,</span>
-<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a>  and voters can gain by misreporting. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span> Aggregated rankings in surveys and league tables carry</span>
-<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>  the same risk (my application).</span>
-<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading Arrow's theorem as proof that voting is hopeless.** It says every system has trade-offs; choose one knowing</span>
-<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a>  which pathologies it accepts. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Applying the median voter theorem beyond one dimension.** Single-peakedness on a line is what rules out</span>
-<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>  cycles; with two dimensions they can return. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assuming sincere votes.** Even voters with a shared goal may rationally vote against their own information,</span>
-<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>  and rules such as unanimity can make that worse. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting the jury theorem to hold when votes are sequential or correlated.** Sequential voters can cascade,</span>
-<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>  and adding voters does not fix a cascade. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*, Ch 23 "Voting":** voting versus markets as aggregators;</span>
-<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>  the applications (juries, prize committees, critics' polls, sports rankings, meta-search, recommendation</span>
-<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>  systems); taste versus information; complete and transitive preferences as ranked lists; majority rule and the</span>
-<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>  Condorcet paradox, the college-choice example, agenda-setting by elimination tournament; positional voting and</span>
-<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>  the Borda count (1770; Heisman, MVP, AP and UPI rankings), the *Citizen Kane* / *Godfather* / *Pulp Fiction*</span>
-<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>  spoiler and strategic misreporting (6, 7, 2; 8 versus 7); plurality voting, third parties and Lincoln in 1860;</span>
-<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a>  unanimity, IIA, dictatorship and Arrow's theorem as trade-offs; single-peaked preferences, Black (1948) and the</span>
-<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a>  median voter theorem with its proof; the two-dimensional exercise; Condorcet's jury theorem (1785) with private</span>
-<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a>  signals; the urn experiment after Austen-Smith and Banks, insincere voting and the winner's curse; Feddersen and</span>
-<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>  Pesendorfer on unanimity juries, the $q^{k-2}$ posterior, mixed equilibrium and $f$-majority rules; sequential</span>
-<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>  voting and cascades; Geanakoplos's proof of Arrow's theorem.</span>
-<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Easley and Kleinberg's:** the survey, league-table and hiring-panel applications; the agenda-power</span>
-<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>  gloss on committees; the simulation in the figure and every number it prints.</span>
-<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
-<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>**Why the median favourite wins.** Order voters by their favourite option and let $X_m$ be the median favourite</span>
-<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>among $k$ (odd) voters. For any option $X_t$ to the right of $X_m$, each of the first $(k+1)/2$ voters has her peak</span>
-<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a>at or left of $X_m$, so $X_m$ and $X_t$ are both on her right-hand downslope with $X_m$ nearer the peak; she</span>
-<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a>prefers $X_m$. That is a strict majority. The case $X_t$ to the left is symmetric. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a>**The juror's posterior.** With an even prior and $k-1$ other jurors voting their signals, the event that my vote</span>
-<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>decides the verdict under unanimity is the event that the other $k-1$ signals all say guilty, so by Bayes' rule</span>
-<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a>\Pr(G \mid \text{pivotal}, I\text{-signal}) = \frac{\tfrac12 q^{k-1}(1-q)}{\tfrac12 q^{k-1}(1-q) + \tfrac12 (1-q)^{k-1}q}</span>
-<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a>= \frac{q^{k-2}}{q^{k-2} + (1-q)^{k-2}} \to 1 .</span>
-<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a>**Arrow's theorem, in three steps** (the Geanakoplos proof as Easley and Kleinberg present it).</span>
-<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>(1) A *polarizing* option, ranked first or last by everyone, must be first or last in the group ranking: otherwise</span>
-<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a>moving a third option, which IIA and unanimity allow, forces a cycle. (2) Start with option X last for everyone and</span>
-<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a>move it to the top one voter at a time; by unanimity it ends first, so some voter $j$ is the first whose switch</span>
-<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>moves X from the bottom of the group ranking to the top. (3) Using IIA on profiles built from that sequence, $j$'s</span>
-<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>ordering of any pair decides the group's ordering of that pair, so $j$ is a dictator. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">Bayes' theorem</span><span class="co">](../01-foundations/bayes-theorem.qmd)</span> (the voter's and juror's posteriors) and</span>
-<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">information cascades</span><span class="co">](information-cascades.qmd)</span> (the jury theorem's curve and its sequential failure).</span>
-<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Related:** <span class="co">[</span><span class="ot">markets &amp; information</span><span class="co">](markets-and-information.qmd)</span> (prediction markets and the market for lemons, the other aggregator), <span class="co">[</span><span class="ot">markets without an auctioneer</span><span class="co">](markets-without-an-auctioneer.qmd)</span>,</span>
-<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">learning in games</span><span class="co">](../05-causal-inference/learning-in-games.qmd)</span> (strategic reasoning about others' choices)</span>
-<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a>  and <span class="co">[</span><span class="ot">models as maps</span><span class="co">](models-as-maps.qmd)</span> (micromotives and macrobehaviour).</span>
-<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**In measurement:** <span class="co">[</span><span class="ot">asking questions</span><span class="co">](../00-overture/asking-questions.qmd)</span> (ranking items in surveys).</span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Two line charts against the number of options, 3 to 7. Panel (a): the share of electorates with no Condorcet winner rises from about 0.08 to 0.36 with random rankings (black circles) but stays at 0 for single-peaked preferences (orange squares). Panel (b): when a Condorcet winner exists, the share where the Borda count picks someone else rises from about 0.09 to 0.17 with random rankings and from about 0.16 to 0.26 for single-peaked preferences."</span></span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (pairwise majorities and Borda by hand, numpy only)"</span></span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">23</span>)</span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>N_VOTERS, TRIALS <span class="op">=</span> <span class="dv">101</span>, <span class="dv">4000</span></span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a>KS <span class="op">=</span> [<span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">6</span>, <span class="dv">7</span>]</span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> random_rankings(k):</span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a>    <span class="co"># position[v, a] = rank of option a for voter v (0 = best)</span></span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.argsort(rng.random((N_VOTERS, k)), axis<span class="op">=</span><span class="dv">1</span>).argsort(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> single_peaked(k):</span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>    options <span class="op">=</span> np.sort(rng.random(k))</span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>    ideal <span class="op">=</span> rng.random(N_VOTERS)[:, <span class="va">None</span>]</span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.<span class="bu">abs</span>(ideal <span class="op">-</span> options[<span class="va">None</span>, :]).argsort(axis<span class="op">=</span><span class="dv">1</span>).argsort(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> analyse(pos, k):</span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>    <span class="co"># wins[a, b] = True if a majority ranks a above b</span></span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>    above <span class="op">=</span> (pos[:, :, <span class="va">None</span>] <span class="op">&lt;</span> pos[:, <span class="va">None</span>, :]).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>    wins <span class="op">=</span> above <span class="op">&gt;</span> N_VOTERS <span class="op">/</span> <span class="dv">2</span></span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>    cw <span class="op">=</span> [a <span class="cf">for</span> a <span class="kw">in</span> <span class="bu">range</span>(k) <span class="cf">if</span> <span class="bu">all</span>(wins[a, b] <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(k) <span class="cf">if</span> b <span class="op">!=</span> a)]</span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>    borda <span class="op">=</span> (k <span class="op">-</span> <span class="dv">1</span> <span class="op">-</span> pos).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (cw[<span class="dv">0</span>] <span class="cf">if</span> cw <span class="cf">else</span> <span class="va">None</span>), <span class="bu">int</span>(np.argmax(borda))</span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> {<span class="st">"rand"</span>: [], <span class="st">"sp"</span>: [], <span class="st">"borda_rand"</span>: [], <span class="st">"borda_sp"</span>: []}</span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k <span class="kw">in</span> KS:</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name, gen <span class="kw">in</span> [(<span class="st">"rand"</span>, random_rankings), (<span class="st">"sp"</span>, single_peaked)]:</span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>        none, disagree, have <span class="op">=</span> <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span></span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(TRIALS):</span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>            cw, bw <span class="op">=</span> analyse(gen(k), k)</span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> cw <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>                none <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>            <span class="cf">else</span>:</span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>                have <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>                disagree <span class="op">+=</span> (bw <span class="op">!=</span> cw)</span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>        res[name].append(none <span class="op">/</span> TRIALS)</span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>        res[<span class="st">"borda_"</span> <span class="op">+</span> name].append(disagree <span class="op">/</span> have)</span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">4.2</span>))</span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>ax.plot(KS, res[<span class="st">"rand"</span>], marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"random rankings"</span>)</span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>ax.plot(KS, res[<span class="st">"sp"</span>], marker<span class="op">=</span><span class="st">"s"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, label<span class="op">=</span><span class="st">"single-peaked on a line"</span>)</span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"number of options"</span>)</span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"share with no Condorcet winner"</span>)</span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) majority rule fails to pick a winner"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(KS)</span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>ax.plot(KS, res[<span class="st">"borda_rand"</span>], marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"random rankings"</span>)</span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>ax.plot(KS, res[<span class="st">"borda_sp"</span>], marker<span class="op">=</span><span class="st">"s"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, label<span class="op">=</span><span class="st">"single-peaked on a line"</span>)</span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"number of options"</span>)</span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"share where Borda winner differs"</span>)</span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) Borda overrules the Condorcet winner"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="va">None</span>)</span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(KS)</span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, k <span class="kw">in</span> <span class="bu">enumerate</span>(KS):</span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss"> options: no Condorcet winner </span><span class="sc">{</span>res[<span class="st">'rand'</span>][i]<span class="sc">:.1%}</span><span class="ss"> (random) vs </span><span class="sc">{</span>res[<span class="st">'sp'</span>][i]<span class="sc">:.1%}</span><span class="ss"> (single-peaked); "</span></span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"Borda differs from the Condorcet winner </span><span class="sc">{</span>res[<span class="st">'borda_rand'</span>][i]<span class="sc">:.1%}</span><span class="ss"> vs </span><span class="sc">{</span>res[<span class="st">'borda_sp'</span>][i]<span class="sc">:.1%}</span><span class="ss">."</span>)</span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>Reading it: panel (a) shows that the Condorcet paradox is not a curiosity of three hand-picked voters. With random</span>
+<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>rankings, a sizeable share of large electorates have no option that beats all others, and the share grows with the</span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>number of options. Single-peaked preferences remove the problem entirely, as Black's theorem says. Panel (b) shows</span>
+<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a>Arrow's trade-off from another side: the Borda count always returns a winner, but it often overrules an option that</span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>a majority prefers to every rival, and in this run it did so more often when preferences were single-peaked, where</span>
+<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a>a Condorcet winner always exists (my reading).</span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating the group as if it were a person with preferences.** Group preferences built by majority rule can be</span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>  intransitive even when every member is consistent. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring who sets the agenda.** With cyclic majorities, the order of pairwise votes decides the winner.</span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span> In committees, the person who orders the motions may hold more power than any voter (my</span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>  gloss).</span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assuming a scoring rule is neutral.** Adding or removing a weak option can change a Borda or plurality winner,</span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>  and voters can gain by misreporting. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span> Aggregated rankings in surveys and league tables carry</span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a>  the same risk (my application).</span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading Arrow's theorem as proof that voting is hopeless.** It says every system has trade-offs; choose one knowing</span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>  which pathologies it accepts. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Applying the median voter theorem beyond one dimension.** Single-peakedness on a line is what rules out</span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>  cycles; with two dimensions they can return. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assuming sincere votes.** Even voters with a shared goal may rationally vote against their own information,</span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a>  and rules such as unanimity can make that worse. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting the jury theorem to hold when votes are sequential or correlated.** Sequential voters can cascade,</span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>  and adding voters does not fix a cascade. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*, Ch 23 "Voting":** voting versus markets as aggregators;</span>
+<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>  the applications (juries, prize committees, critics' polls, sports rankings, meta-search, recommendation</span>
+<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>  systems); taste versus information; complete and transitive preferences as ranked lists; majority rule and the</span>
+<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>  Condorcet paradox, the college-choice example, agenda-setting by elimination tournament; positional voting and</span>
+<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>  the Borda count (1770; Heisman, MVP, AP and UPI rankings), the *Citizen Kane* / *Godfather* / *Pulp Fiction*</span>
+<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a>  spoiler and strategic misreporting (6, 7, 2; 8 versus 7); plurality voting, third parties and Lincoln in 1860;</span>
+<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a>  unanimity, IIA, dictatorship and Arrow's theorem as trade-offs; single-peaked preferences, Black (1948) and the</span>
+<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a>  median voter theorem with its proof; the two-dimensional exercise; Condorcet's jury theorem (1785) with private</span>
+<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>  signals; the urn experiment after Austen-Smith and Banks, insincere voting and the winner's curse; Feddersen and</span>
+<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>  Pesendorfer on unanimity juries, the $q^{k-2}$ posterior, mixed equilibrium and $f$-majority rules; sequential</span>
+<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>  voting and cascades; Geanakoplos's proof of Arrow's theorem.</span>
+<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Easley and Kleinberg's:** the survey, league-table and hiring-panel applications; the agenda-power</span>
+<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>  gloss on committees; the simulation in the figure and every number it prints.</span>
+<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
+<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>**Why the median favourite wins.** Order voters by their favourite option and let $X_m$ be the median favourite</span>
+<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a>among $k$ (odd) voters. For any option $X_t$ to the right of $X_m$, each of the first $(k+1)/2$ voters has her peak</span>
+<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a>at or left of $X_m$, so $X_m$ and $X_t$ are both on her right-hand downslope with $X_m$ nearer the peak; she</span>
+<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a>prefers $X_m$. That is a strict majority. The case $X_t$ to the left is symmetric. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>**The juror's posterior.** With an even prior and $k-1$ other jurors voting their signals, the event that my vote</span>
+<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>decides the verdict under unanimity is the event that the other $k-1$ signals all say guilty, so by Bayes' rule</span>
+<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a>\Pr(G \mid \text{pivotal}, I\text{-signal}) = \frac{\tfrac12 q^{k-1}(1-q)}{\tfrac12 q^{k-1}(1-q) + \tfrac12 (1-q)^{k-1}q}</span>
+<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a>= \frac{q^{k-2}}{q^{k-2} + (1-q)^{k-2}} \to 1 .</span>
+<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>**Arrow's theorem, in three steps** (the Geanakoplos proof as Easley and Kleinberg present it).</span>
+<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a>(1) A *polarizing* option, ranked first or last by everyone, must be first or last in the group ranking: otherwise</span>
+<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a>moving a third option, which IIA and unanimity allow, forces a cycle. (2) Start with option X last for everyone and</span>
+<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>move it to the top one voter at a time; by unanimity it ends first, so some voter $j$ is the first whose switch</span>
+<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>moves X from the bottom of the group ranking to the top. (3) Using IIA on profiles built from that sequence, $j$'s</span>
+<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>ordering of any pair decides the group's ordering of that pair, so $j$ is a dictator. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">Bayes' theorem</span><span class="co">](../01-foundations/bayes-theorem.qmd)</span> (the voter's and juror's posteriors) and</span>
+<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">information cascades</span><span class="co">](information-cascades.qmd)</span> (the jury theorem's curve and its sequential failure).</span>
+<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Related:** <span class="co">[</span><span class="ot">markets &amp; information</span><span class="co">](markets-and-information.qmd)</span> (prediction markets and the market for lemons, the other aggregator), <span class="co">[</span><span class="ot">markets without an auctioneer</span><span class="co">](markets-without-an-auctioneer.qmd)</span>,</span>
+<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">learning in games</span><span class="co">](../05-causal-inference/learning-in-games.qmd)</span> (strategic reasoning about others' choices)</span>
+<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a>  and <span class="co">[</span><span class="ot">models as maps</span><span class="co">](models-as-maps.qmd)</span> (micromotives and macrobehaviour).</span>
+<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**In measurement:** <span class="co">[</span><span class="ot">asking questions</span><span class="co">](../00-overture/asking-questions.qmd)</span> (ranking items in surveys).</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
