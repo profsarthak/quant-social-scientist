@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="Who gets which room, which house, which job? A market on a bipartite graph. Prices can sort people into different goods with no central planner, and the sorting they produce is the best one available. Why such prices always exist, and how an auction finds them.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/complexity/matching-markets_files/figure-html/fig-matching-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Panel (a): step plot of prices over four auction rounds in a three-buyer market. Seller a's price (orange) rises from 0 to 1, 2 and then 3; seller b's (black) rises to 1 only in the last round; seller c's (grey) stays at 0; the labels show the potential energy falling from 27 to 25, 24 and 23. Panel (b): scatter of rounds needed against starting potential energy for 2,000 random markets; every point lies far below the dashed bound line, with almost all markets clearing in under 15 rounds while starting energies run up to about 115.">
 <meta property="og:image:height" content="789">
 <meta property="og:image:width" content="1897">
 </head>
@@ -846,10 +847,10 @@ window.Quarto = {
 <span id="cb1-103"><a href="#cb1-103" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"most rounds </span><span class="sc">{</span>rounds<span class="sc">.</span><span class="bu">max</span>()<span class="sc">}</span><span class="ss">; rounds were on average </span><span class="sc">{</span>np<span class="sc">.</span>mean(rounds <span class="op">/</span> start_energy)<span class="sc">:.1%}</span><span class="ss"> of the bound."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-matching" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-matching" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Panel (a): step plot of prices over four auction rounds in a three-buyer market. Seller a's price (orange) rises from 0 to 1, 2 and then 3; seller b's (black) rises to 1 only in the last round; seller c's (grey) stays at 0; the labels show the potential energy falling from 27 to 25, 24 and 23. Panel (b): scatter of rounds needed against starting potential energy for 2,000 random markets; every point lies far below the dashed bound line, with almost all markets clearing in under 15 rounds while starting energies run up to about 115.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-matching-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="matching-markets_files/figure-html/fig-matching-output-1.png" width="949" height="395" class="figure-img">
+<img src="matching-markets_files/figure-html/fig-matching-output-1.png" alt="Panel (a): step plot of prices over four auction rounds in a three-buyer market. Seller a's price (orange) rises from 0 to 1, 2 and then 3; seller b's (black) rises to 1 only in the last round; seller c's (grey) stays at 0; the labels show the potential energy falling from 27 to 25, 24 and 23. Panel (b): scatter of rounds needed against starting potential energy for 2,000 random markets; every point lies far below the dashed bound line, with almost all markets clearing in under 15 rounds while starting energies run up to about 115." width="949" height="395" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-matching-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: The matching-market auction, run (my implementation of the procedure in Easley and Kleinberg). (a) Their three-buyer example: the price of seller a’s house (orange), which every buyer likes best, rises first; seller b’s (ink) follows once the contention spreads; seller c’s (grey) stays at 0. The auction stops with prices 3, 1, 0, and the labels give the potential energy at the start of each round, falling every round. (b) 2,000 random markets: rounds needed against the starting potential energy, the bound from the proof (dashed line). Every run stays under the bound, usually far under it, and every final assignment matched the brute-force optimum.
@@ -1750,196 +1751,197 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb3-136"><a href="#cb3-136" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-matching</span></span>
 <span id="cb3-137"><a href="#cb3-137" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "The matching-market auction, run (my implementation of the procedure in Easley and Kleinberg). (a) Their three-buyer example: the price of seller a's house (orange), which every buyer likes best, rises first; seller b's (ink) follows once the contention spreads; seller c's (grey) stays at 0. The auction stops with prices 3, 1, 0, and the labels give the potential energy at the start of each round, falling every round. (b) 2,000 random markets: rounds needed against the starting potential energy, the bound from the proof (dashed line). Every run stays under the bound, usually far under it, and every final assignment matched the brute-force optimum."</span></span>
-<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (numpy only)"</span></span>
-<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb3-141"><a href="#cb3-141" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> itertools <span class="im">import</span> permutations</span>
-<span id="cb3-143"><a href="#cb3-143" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> max_matching(adj, n):</span>
-<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Largest matching in the preferred-seller graph by augmenting paths; returns seller -&gt; buyer."""</span></span>
-<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a>    match <span class="op">=</span> [<span class="op">-</span><span class="dv">1</span>] <span class="op">*</span> n</span>
-<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> augment(b, seen):</span>
-<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> s <span class="kw">in</span> adj[b]:</span>
-<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="kw">not</span> seen[s]:</span>
-<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a>                seen[s] <span class="op">=</span> <span class="va">True</span></span>
-<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> match[s] <span class="op">&lt;</span> <span class="dv">0</span> <span class="kw">or</span> augment(match[s], seen):</span>
-<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a>                    match[s] <span class="op">=</span> b</span>
-<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">return</span> <span class="va">True</span></span>
-<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">False</span></span>
-<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(n):</span>
-<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a>        augment(b, [<span class="va">False</span>] <span class="op">*</span> n)</span>
-<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> match</span>
-<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> clearing_auction(V):</span>
-<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""V[b, s] = buyer b's valuation of seller s's house. Returns final prices, matching, price history, energies."""</span></span>
-<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> V.shape[<span class="dv">0</span>]</span>
-<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> np.zeros(n, dtype<span class="op">=</span><span class="bu">int</span>)</span>
-<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a>    history, energy <span class="op">=</span> [p.copy()], []</span>
-<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> <span class="va">True</span>:</span>
-<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a>        payoff <span class="op">=</span> V <span class="op">-</span> p</span>
-<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a>        best <span class="op">=</span> payoff.<span class="bu">max</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a>        energy.append(<span class="bu">int</span>(best.<span class="bu">sum</span>() <span class="op">+</span> p.<span class="bu">sum</span>()))            <span class="co"># buyers' potentials + sellers' prices</span></span>
-<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a>        adj <span class="op">=</span> [<span class="bu">list</span>(np.flatnonzero(payoff[b] <span class="op">==</span> best[b])) <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(n)]</span>
-<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a>        match <span class="op">=</span> max_matching(adj, n)</span>
-<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a>        matched <span class="op">=</span> {b <span class="cf">for</span> b <span class="kw">in</span> match <span class="cf">if</span> b <span class="op">&gt;=</span> <span class="dv">0</span>}</span>
-<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="bu">len</span>(matched) <span class="op">==</span> n:</span>
-<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> p, match, history, energy</span>
-<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>        <span class="co"># constricted set: buyers reachable from an unmatched buyer by alternating paths</span></span>
-<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a>        u <span class="op">=</span> <span class="bu">next</span>(b <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(n) <span class="cf">if</span> b <span class="kw">not</span> <span class="kw">in</span> matched)</span>
-<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>        S, NS, stack <span class="op">=</span> {u}, <span class="bu">set</span>(), [u]</span>
-<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>        <span class="cf">while</span> stack:</span>
-<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>            b <span class="op">=</span> stack.pop()</span>
-<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> s <span class="kw">in</span> adj[b]:</span>
-<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> s <span class="kw">not</span> <span class="kw">in</span> NS:</span>
-<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>                    NS.add(s)</span>
-<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> match[s] <span class="op">&gt;=</span> <span class="dv">0</span> <span class="kw">and</span> match[s] <span class="kw">not</span> <span class="kw">in</span> S:</span>
-<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>                        S.add(match[s])<span class="op">;</span> stack.append(match[s])</span>
-<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> s <span class="kw">in</span> NS:</span>
-<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>            p[s] <span class="op">+=</span> <span class="dv">1</span>                                     <span class="co"># over-demanded sellers raise prices</span></span>
-<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>        p <span class="op">-=</span> p.<span class="bu">min</span>()                                      <span class="co"># keep the lowest price at 0</span></span>
-<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>        history.append(p.copy())</span>
-<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a><span class="co"># (a) Easley and Kleinberg's example: buyers x, y, z; sellers a, b, c</span></span>
-<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a>V_book <span class="op">=</span> np.array([[<span class="dv">12</span>, <span class="dv">4</span>, <span class="dv">2</span>], [<span class="dv">8</span>, <span class="dv">7</span>, <span class="dv">6</span>], [<span class="dv">7</span>, <span class="dv">5</span>, <span class="dv">2</span>]])</span>
-<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>p_book, m_book, h_book, e_book <span class="op">=</span> clearing_auction(V_book)</span>
-<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>H <span class="op">=</span> np.array(h_book)</span>
-<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>welfare_book <span class="op">=</span> <span class="bu">sum</span>(V_book[m_book[s], s] <span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>))</span>
-<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a><span class="co"># (b) random markets, checked against brute force</span></span>
-<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">3</span>)</span>
-<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>rounds, start_energy, optimal <span class="op">=</span> [], [], <span class="dv">0</span></span>
-<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2000</span>):</span>
-<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">int</span>(rng.integers(<span class="dv">2</span>, <span class="dv">7</span>))</span>
-<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>    V <span class="op">=</span> rng.integers(<span class="dv">0</span>, <span class="dv">21</span>, size<span class="op">=</span>(n, n))</span>
-<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>    p, m, h, e <span class="op">=</span> clearing_auction(V)</span>
-<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>    welfare <span class="op">=</span> <span class="bu">sum</span>(V[m[s], s] <span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(n))</span>
-<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>    best <span class="op">=</span> <span class="bu">max</span>(<span class="bu">sum</span>(V[b, perm[b]] <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(n)) <span class="cf">for</span> perm <span class="kw">in</span> permutations(<span class="bu">range</span>(n)))</span>
-<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>    optimal <span class="op">+=</span> <span class="bu">int</span>(welfare <span class="op">==</span> best)</span>
-<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>    rounds.append(<span class="bu">len</span>(h) <span class="op">-</span> <span class="dv">1</span>)</span>
-<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>    start_energy.append(e[<span class="dv">0</span>])</span>
-<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>rounds, start_energy <span class="op">=</span> np.array(rounds), np.array(start_energy)</span>
-<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">4.2</span>))</span>
-<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
-<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> np.arange(<span class="bu">len</span>(H)) <span class="op">+</span> <span class="dv">1</span></span>
-<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>r_ext, H_ext <span class="op">=</span> np.r_[r, r[<span class="op">-</span><span class="dv">1</span>] <span class="op">+</span> <span class="fl">0.5</span>], np.vstack([H, H[<span class="op">-</span><span class="dv">1</span>]])   <span class="co"># draw the final prices as a last flat step</span></span>
-<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>ax.step(r_ext, H_ext[:, <span class="dv">0</span>], where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"seller a (everyone's favourite)"</span>)</span>
-<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>ax.step(r_ext, H_ext[:, <span class="dv">1</span>], where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"seller b"</span>)</span>
-<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>ax.step(r_ext, H_ext[:, <span class="dv">2</span>], where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, label<span class="op">=</span><span class="st">"seller c"</span>)</span>
-<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k, en <span class="kw">in</span> <span class="bu">enumerate</span>(e_book):</span>
-<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>    ax.annotate(<span class="ss">f"energy </span><span class="sc">{</span>en<span class="sc">}</span><span class="ss">"</span>, (r[k], H[k, <span class="dv">0</span>]), textcoords<span class="op">=</span><span class="st">"offset points"</span>, xytext<span class="op">=</span>(<span class="dv">4</span>, <span class="dv">8</span>), fontsize<span class="op">=</span><span class="dv">8</span>,</span>
-<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>                color<span class="op">=</span><span class="st">"#5e5e54"</span>)</span>
-<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(r)</span>
-<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="op">-</span><span class="fl">0.3</span>, <span class="fl">4.6</span>)</span>
-<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="fl">0.8</span>, <span class="fl">4.7</span>)</span>
-<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"round of the auction"</span>)</span>
-<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"price at the start of the round"</span>)</span>
-<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) the book's three-buyer market"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
-<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
-<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>ax.scatter(start_energy, rounds, s<span class="op">=</span><span class="dv">8</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, alpha<span class="op">=</span><span class="fl">0.35</span>, label<span class="op">=</span><span class="st">"random market"</span>)</span>
-<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>lim <span class="op">=</span> start_energy.<span class="bu">max</span>() <span class="op">+</span> <span class="dv">5</span></span>
-<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">0</span>, lim], [<span class="dv">0</span>, lim], color<span class="op">=</span><span class="st">"#8a8a7e"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="st">"bound: starting energy"</span>)</span>
-<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, lim)</span>
-<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="bu">max</span>(rounds.<span class="bu">max</span>() <span class="op">+</span> <span class="dv">5</span>, <span class="dv">30</span>))</span>
-<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"starting potential energy"</span>)</span>
-<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"rounds until prices clear the market"</span>)</span>
-<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) 2,000 random markets"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
-<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"(a) prices by round: </span><span class="sc">{</span>[<span class="bu">list</span>(<span class="bu">map</span>(<span class="bu">int</span>, x)) <span class="cf">for</span> x <span class="kw">in</span> h_book]<span class="sc">}</span><span class="ss">; energy </span><span class="sc">{</span>e_book<span class="sc">}</span><span class="ss">; "</span></span>
-<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"total valuation of the final matching </span><span class="sc">{</span>welfare_book<span class="sc">}</span><span class="ss">."</span>)</span>
-<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"(b) </span><span class="sc">{</span>optimal<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span><span class="bu">len</span>(rounds)<span class="sc">}</span><span class="ss"> final assignments equal the brute-force optimum; "</span></span>
-<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"most rounds </span><span class="sc">{</span>rounds<span class="sc">.</span><span class="bu">max</span>()<span class="sc">}</span><span class="ss">; rounds were on average </span><span class="sc">{</span>np<span class="sc">.</span>mean(rounds <span class="op">/</span> start_energy)<span class="sc">:.1%}</span><span class="ss"> of the bound."</span>)</span>
-<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>Reading it: in panel (a) the price of the house everyone wants rises first, and only when buying from $b$ becomes</span>
-<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>as attractive as buying from $a$ for two buyers does $b$'s price join in. The energy falls by at least one each</span>
-<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>round and ends at 23, which is the total valuation of the final assignment. That is no accident: at clearing</span>
-<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>prices each buyer gets her potential and each seller his price, so the energy is the total payoff, which equals</span>
-<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>the total valuation (my reading of their two results). In panel (b) the bound from the proof is valid but loose;</span>
-<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>the real auctions finish far sooner. The guarantee that matters for welfare held in every run.</span>
-<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
-<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Searching for a reason instead of a witness.** When no perfect matching exists, the reason is always a</span>
-<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>  constricted set; look for the group that asked for too little. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Confusing optimal with everyone's favourite.** The optimal assignment maximises total value; in the book's</span>
-<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>  example everyone prefers Room 1 and only one person gets it. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating clearing prices as unique.** The same valuations can be cleared by different prices (5,2,0 and</span>
-<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a>  3,1,0 in the example). The allocation's total value is pinned down; the division between buyers and sellers is</span>
-<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>  not. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting the assumptions behind optimality.** The result needs valuations that can be added across people</span>
-<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>  and buyers who face the posted prices. Where trades are bilateral and local, as in</span>
-<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">markets without an auctioneer</span><span class="co">](markets-without-an-auctioneer.qmd)</span>, the welfare guarantee goes away (my</span>
-<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>  contrast).</span>
-<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading the proof's bound as a running time.** The starting energy bounds the rounds; actual auctions usually</span>
-<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a>  finish much sooner (panel b, my simulation).</span>
-<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*, Ch 10 "Matching Markets":** markets as network-structured</span>
-<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a>  interaction; the three principles; the dormitory example and bipartite graphs; perfect matchings; constricted</span>
-<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a>  sets and neighbour sets; the Matching Theorem (König 1931, Hall 1935) and the administrators' explanation;</span>
-<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>  valuations, the 12/2/4 and 8/7/6 example and the optimal total 23; perfect matching as the 0/1 special case;</span>
-<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>  houses, prices, payoffs and preferred sellers; the 12/4/2, 8/7/6, 7/5/2 example with prices 5,2,0 / 2,1,0 /</span>
-<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>  3,1,0; existence and optimality of market-clearing prices and the transfer argument; the Demange–Gale–Sotomayor</span>
-<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>  (1986) auction and Egerváry (1916); the price-reduction step; the potential-energy proof; the single-item</span>
-<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>  auction with fake sellers as an English auction; alternating and augmenting paths and alternating BFS in the</span>
-<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a>  proof of the Matching Theorem.</span>
-<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Easley and Kleinberg's:** the contrast with markets without an auctioneer; the link to the</span>
-<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a>  potential argument in selfish routing; the implementation (an augmenting-path matching and an alternating</span>
-<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>  search for the constricted set), the random-market test against brute force, every number the code prints, and</span>
-<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>  the observation that the final energy equals the total valuation.</span>
-<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
-<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>**Constricted sets block perfect matchings.** If $|S| &gt; |N(S)|$, each node of $S$ needs a different partner in</span>
-<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>$N(S)$, which is impossible. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a>**Matching Theorem (sketch).** Take a maximum matching. An **alternating path** alternates between edges outside</span>
-<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a>and inside the matching; one whose two ends are unmatched is an **augmenting path**, and swapping its edges</span>
-<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a>enlarges the matching. So a maximum matching has no augmenting path. Run breadth-first search from an unmatched</span>
-<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a>node, using non-matching edges going out and matching edges coming back (**alternating BFS**). If no augmenting</span>
-<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a>path exists, every node reached on the far side is matched, and its partner is reached too; so the nodes reached</span>
-<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>on the starting side outnumber their neighbours by exactly one, the unmatched start. They form a constricted set.</span>
-<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>**Optimality of clearing prices.** For a matching $M$,</span>
-<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>\sum_{j} \bigl(v_{M(j)\,j} - p_{M(j)}\bigr) \;=\; \sum_j v_{M(j)\,j} \;-\; \sum_i p_i ,</span>
-<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a>and the last sum does not depend on $M$. A perfect matching in the preferred-seller graph maximises the left side</span>
-<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a>term by term, so it maximises total valuation. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** prices only move money between buyers and sellers, so they cannot change which assignment</span></span>
-<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; creates the most value; they only make buyers want that assignment.</span></span>
-<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a>**Termination.** Energy $= \sum_j \max_i (v_{ij} - p_i) + \sum_i p_i$. Subtracting $c$ from every price leaves it</span>
-<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a>unchanged. Raising the prices in $N(S)$ by one changes it by at most $|N(S)| - |S| \le -1$. It starts at</span>
-<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>$P_0 = \sum_j \max_i v_{ij}$ and stays $\ge 0$, so the auction stops within $P_0$ rounds. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
-<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Built on:** <span class="co">[</span><span class="ot">graphs, the language of connection</span><span class="co">](graphs-language-of-connection.qmd)</span> (bipartite graphs) and</span>
-<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">auctions</span><span class="co">](auctions.qmd)</span> (the single-item case and the English auction).</span>
-<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Markets compared:** <span class="co">[</span><span class="ot">markets without an auctioneer</span><span class="co">](markets-without-an-auctioneer.qmd)</span> (decentralised barter</span>
-<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a>  and its welfare losses), <span class="co">[</span><span class="ot">markets &amp; information</span><span class="co">](markets-and-information.qmd)</span> and</span>
-<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">property rights &amp; externalities</span><span class="co">](property-rights-and-externalities.qmd)</span>.</span>
-<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Where this goes next:** <span class="co">[</span><span class="ot">sponsored search</span><span class="co">](sponsored-search-auctions.qmd)</span> (ad slots as a matching market; VCG prices as the smallest clearing prices).</span>
-<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Power in exchange networks:** <span class="co">[</span><span class="ot">bargaining &amp; power in networks</span><span class="co">](bargaining-and-power-in-networks.qmd)</span> (when each person can make one deal, the matching decides who has power).</span>
-<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The same proof technique:** <span class="co">[</span><span class="ot">selfish routing</span><span class="co">](braess-paradox-and-selfish-routing.qmd)</span> (a potential function</span>
-<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a>  that falls with every move).</span>
+<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Panel (a): step plot of prices over four auction rounds in a three-buyer market. Seller a's price (orange) rises from 0 to 1, 2 and then 3; seller b's (black) rises to 1 only in the last round; seller c's (grey) stays at 0; the labels show the potential energy falling from 27 to 25, 24 and 23. Panel (b): scatter of rounds needed against starting potential energy for 2,000 random markets; every point lies far below the dashed bound line, with almost all markets clearing in under 15 rounds while starting energies run up to about 115."</span></span>
+<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (numpy only)"</span></span>
+<span id="cb3-141"><a href="#cb3-141" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb3-143"><a href="#cb3-143" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> itertools <span class="im">import</span> permutations</span>
+<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> max_matching(adj, n):</span>
+<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Largest matching in the preferred-seller graph by augmenting paths; returns seller -&gt; buyer."""</span></span>
+<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a>    match <span class="op">=</span> [<span class="op">-</span><span class="dv">1</span>] <span class="op">*</span> n</span>
+<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> augment(b, seen):</span>
+<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> s <span class="kw">in</span> adj[b]:</span>
+<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="kw">not</span> seen[s]:</span>
+<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a>                seen[s] <span class="op">=</span> <span class="va">True</span></span>
+<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> match[s] <span class="op">&lt;</span> <span class="dv">0</span> <span class="kw">or</span> augment(match[s], seen):</span>
+<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a>                    match[s] <span class="op">=</span> b</span>
+<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">return</span> <span class="va">True</span></span>
+<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">False</span></span>
+<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a>        augment(b, [<span class="va">False</span>] <span class="op">*</span> n)</span>
+<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> match</span>
+<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> clearing_auction(V):</span>
+<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""V[b, s] = buyer b's valuation of seller s's house. Returns final prices, matching, price history, energies."""</span></span>
+<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> V.shape[<span class="dv">0</span>]</span>
+<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> np.zeros(n, dtype<span class="op">=</span><span class="bu">int</span>)</span>
+<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a>    history, energy <span class="op">=</span> [p.copy()], []</span>
+<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> <span class="va">True</span>:</span>
+<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a>        payoff <span class="op">=</span> V <span class="op">-</span> p</span>
+<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a>        best <span class="op">=</span> payoff.<span class="bu">max</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a>        energy.append(<span class="bu">int</span>(best.<span class="bu">sum</span>() <span class="op">+</span> p.<span class="bu">sum</span>()))            <span class="co"># buyers' potentials + sellers' prices</span></span>
+<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a>        adj <span class="op">=</span> [<span class="bu">list</span>(np.flatnonzero(payoff[b] <span class="op">==</span> best[b])) <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(n)]</span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a>        match <span class="op">=</span> max_matching(adj, n)</span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a>        matched <span class="op">=</span> {b <span class="cf">for</span> b <span class="kw">in</span> match <span class="cf">if</span> b <span class="op">&gt;=</span> <span class="dv">0</span>}</span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="bu">len</span>(matched) <span class="op">==</span> n:</span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> p, match, history, energy</span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a>        <span class="co"># constricted set: buyers reachable from an unmatched buyer by alternating paths</span></span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>        u <span class="op">=</span> <span class="bu">next</span>(b <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(n) <span class="cf">if</span> b <span class="kw">not</span> <span class="kw">in</span> matched)</span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>        S, NS, stack <span class="op">=</span> {u}, <span class="bu">set</span>(), [u]</span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>        <span class="cf">while</span> stack:</span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a>            b <span class="op">=</span> stack.pop()</span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> s <span class="kw">in</span> adj[b]:</span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> s <span class="kw">not</span> <span class="kw">in</span> NS:</span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a>                    NS.add(s)</span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> match[s] <span class="op">&gt;=</span> <span class="dv">0</span> <span class="kw">and</span> match[s] <span class="kw">not</span> <span class="kw">in</span> S:</span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a>                        S.add(match[s])<span class="op">;</span> stack.append(match[s])</span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> s <span class="kw">in</span> NS:</span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>            p[s] <span class="op">+=</span> <span class="dv">1</span>                                     <span class="co"># over-demanded sellers raise prices</span></span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>        p <span class="op">-=</span> p.<span class="bu">min</span>()                                      <span class="co"># keep the lowest price at 0</span></span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a>        history.append(p.copy())</span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a><span class="co"># (a) Easley and Kleinberg's example: buyers x, y, z; sellers a, b, c</span></span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>V_book <span class="op">=</span> np.array([[<span class="dv">12</span>, <span class="dv">4</span>, <span class="dv">2</span>], [<span class="dv">8</span>, <span class="dv">7</span>, <span class="dv">6</span>], [<span class="dv">7</span>, <span class="dv">5</span>, <span class="dv">2</span>]])</span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>p_book, m_book, h_book, e_book <span class="op">=</span> clearing_auction(V_book)</span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>H <span class="op">=</span> np.array(h_book)</span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>welfare_book <span class="op">=</span> <span class="bu">sum</span>(V_book[m_book[s], s] <span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>))</span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a><span class="co"># (b) random markets, checked against brute force</span></span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">3</span>)</span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>rounds, start_energy, optimal <span class="op">=</span> [], [], <span class="dv">0</span></span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2000</span>):</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">int</span>(rng.integers(<span class="dv">2</span>, <span class="dv">7</span>))</span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>    V <span class="op">=</span> rng.integers(<span class="dv">0</span>, <span class="dv">21</span>, size<span class="op">=</span>(n, n))</span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>    p, m, h, e <span class="op">=</span> clearing_auction(V)</span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>    welfare <span class="op">=</span> <span class="bu">sum</span>(V[m[s], s] <span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(n))</span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>    best <span class="op">=</span> <span class="bu">max</span>(<span class="bu">sum</span>(V[b, perm[b]] <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(n)) <span class="cf">for</span> perm <span class="kw">in</span> permutations(<span class="bu">range</span>(n)))</span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>    optimal <span class="op">+=</span> <span class="bu">int</span>(welfare <span class="op">==</span> best)</span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>    rounds.append(<span class="bu">len</span>(h) <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>    start_energy.append(e[<span class="dv">0</span>])</span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>rounds, start_energy <span class="op">=</span> np.array(rounds), np.array(start_energy)</span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">4.2</span>))</span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> np.arange(<span class="bu">len</span>(H)) <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>r_ext, H_ext <span class="op">=</span> np.r_[r, r[<span class="op">-</span><span class="dv">1</span>] <span class="op">+</span> <span class="fl">0.5</span>], np.vstack([H, H[<span class="op">-</span><span class="dv">1</span>]])   <span class="co"># draw the final prices as a last flat step</span></span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>ax.step(r_ext, H_ext[:, <span class="dv">0</span>], where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"seller a (everyone's favourite)"</span>)</span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>ax.step(r_ext, H_ext[:, <span class="dv">1</span>], where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"seller b"</span>)</span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>ax.step(r_ext, H_ext[:, <span class="dv">2</span>], where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, label<span class="op">=</span><span class="st">"seller c"</span>)</span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k, en <span class="kw">in</span> <span class="bu">enumerate</span>(e_book):</span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>    ax.annotate(<span class="ss">f"energy </span><span class="sc">{</span>en<span class="sc">}</span><span class="ss">"</span>, (r[k], H[k, <span class="dv">0</span>]), textcoords<span class="op">=</span><span class="st">"offset points"</span>, xytext<span class="op">=</span>(<span class="dv">4</span>, <span class="dv">8</span>), fontsize<span class="op">=</span><span class="dv">8</span>,</span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>                color<span class="op">=</span><span class="st">"#5e5e54"</span>)</span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(r)</span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="op">-</span><span class="fl">0.3</span>, <span class="fl">4.6</span>)</span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="fl">0.8</span>, <span class="fl">4.7</span>)</span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"round of the auction"</span>)</span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"price at the start of the round"</span>)</span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) the book's three-buyer market"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>ax.scatter(start_energy, rounds, s<span class="op">=</span><span class="dv">8</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, alpha<span class="op">=</span><span class="fl">0.35</span>, label<span class="op">=</span><span class="st">"random market"</span>)</span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>lim <span class="op">=</span> start_energy.<span class="bu">max</span>() <span class="op">+</span> <span class="dv">5</span></span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">0</span>, lim], [<span class="dv">0</span>, lim], color<span class="op">=</span><span class="st">"#8a8a7e"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="st">"bound: starting energy"</span>)</span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, lim)</span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="bu">max</span>(rounds.<span class="bu">max</span>() <span class="op">+</span> <span class="dv">5</span>, <span class="dv">30</span>))</span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"starting potential energy"</span>)</span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"rounds until prices clear the market"</span>)</span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) 2,000 random markets"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"(a) prices by round: </span><span class="sc">{</span>[<span class="bu">list</span>(<span class="bu">map</span>(<span class="bu">int</span>, x)) <span class="cf">for</span> x <span class="kw">in</span> h_book]<span class="sc">}</span><span class="ss">; energy </span><span class="sc">{</span>e_book<span class="sc">}</span><span class="ss">; "</span></span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"total valuation of the final matching </span><span class="sc">{</span>welfare_book<span class="sc">}</span><span class="ss">."</span>)</span>
+<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"(b) </span><span class="sc">{</span>optimal<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span><span class="bu">len</span>(rounds)<span class="sc">}</span><span class="ss"> final assignments equal the brute-force optimum; "</span></span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"most rounds </span><span class="sc">{</span>rounds<span class="sc">.</span><span class="bu">max</span>()<span class="sc">}</span><span class="ss">; rounds were on average </span><span class="sc">{</span>np<span class="sc">.</span>mean(rounds <span class="op">/</span> start_energy)<span class="sc">:.1%}</span><span class="ss"> of the bound."</span>)</span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>Reading it: in panel (a) the price of the house everyone wants rises first, and only when buying from $b$ becomes</span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>as attractive as buying from $a$ for two buyers does $b$'s price join in. The energy falls by at least one each</span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>round and ends at 23, which is the total valuation of the final assignment. That is no accident: at clearing</span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>prices each buyer gets her potential and each seller his price, so the energy is the total payoff, which equals</span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>the total valuation (my reading of their two results). In panel (b) the bound from the proof is valid but loose;</span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>the real auctions finish far sooner. The guarantee that matters for welfare held in every run.</span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Searching for a reason instead of a witness.** When no perfect matching exists, the reason is always a</span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>  constricted set; look for the group that asked for too little. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Confusing optimal with everyone's favourite.** The optimal assignment maximises total value; in the book's</span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>  example everyone prefers Room 1 and only one person gets it. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Treating clearing prices as unique.** The same valuations can be cleared by different prices (5,2,0 and</span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>  3,1,0 in the example). The allocation's total value is pinned down; the division between buyers and sellers is</span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>  not. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting the assumptions behind optimality.** The result needs valuations that can be added across people</span>
+<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a>  and buyers who face the posted prices. Where trades are bilateral and local, as in</span>
+<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">markets without an auctioneer</span><span class="co">](markets-without-an-auctioneer.qmd)</span>, the welfare guarantee goes away (my</span>
+<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>  contrast).</span>
+<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading the proof's bound as a running time.** The starting energy bounds the rounds; actual auctions usually</span>
+<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>  finish much sooner (panel b, my simulation).</span>
+<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*, Ch 10 "Matching Markets":** markets as network-structured</span>
+<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a>  interaction; the three principles; the dormitory example and bipartite graphs; perfect matchings; constricted</span>
+<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>  sets and neighbour sets; the Matching Theorem (König 1931, Hall 1935) and the administrators' explanation;</span>
+<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>  valuations, the 12/2/4 and 8/7/6 example and the optimal total 23; perfect matching as the 0/1 special case;</span>
+<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>  houses, prices, payoffs and preferred sellers; the 12/4/2, 8/7/6, 7/5/2 example with prices 5,2,0 / 2,1,0 /</span>
+<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>  3,1,0; existence and optimality of market-clearing prices and the transfer argument; the Demange–Gale–Sotomayor</span>
+<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>  (1986) auction and Egerváry (1916); the price-reduction step; the potential-energy proof; the single-item</span>
+<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a>  auction with fake sellers as an English auction; alternating and augmenting paths and alternating BFS in the</span>
+<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a>  proof of the Matching Theorem.</span>
+<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Easley and Kleinberg's:** the contrast with markets without an auctioneer; the link to the</span>
+<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>  potential argument in selfish routing; the implementation (an augmenting-path matching and an alternating</span>
+<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>  search for the constricted set), the random-market test against brute force, every number the code prints, and</span>
+<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>  the observation that the final energy equals the total valuation.</span>
+<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
+<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>**Constricted sets block perfect matchings.** If $|S| &gt; |N(S)|$, each node of $S$ needs a different partner in</span>
+<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a>$N(S)$, which is impossible. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a>**Matching Theorem (sketch).** Take a maximum matching. An **alternating path** alternates between edges outside</span>
+<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a>and inside the matching; one whose two ends are unmatched is an **augmenting path**, and swapping its edges</span>
+<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a>enlarges the matching. So a maximum matching has no augmenting path. Run breadth-first search from an unmatched</span>
+<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a>node, using non-matching edges going out and matching edges coming back (**alternating BFS**). If no augmenting</span>
+<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>path exists, every node reached on the far side is matched, and its partner is reached too; so the nodes reached</span>
+<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a>on the starting side outnumber their neighbours by exactly one, the unmatched start. They form a constricted set.</span>
+<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>**Optimality of clearing prices.** For a matching $M$,</span>
+<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a>\sum_{j} \bigl(v_{M(j)\,j} - p_{M(j)}\bigr) \;=\; \sum_j v_{M(j)\,j} \;-\; \sum_i p_i ,</span>
+<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a>and the last sum does not depend on $M$. A perfect matching in the preferred-seller graph maximises the left side</span>
+<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a>term by term, so it maximises total valuation. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** prices only move money between buyers and sellers, so they cannot change which assignment</span></span>
+<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; creates the most value; they only make buyers want that assignment.</span></span>
+<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a>**Termination.** Energy $= \sum_j \max_i (v_{ij} - p_i) + \sum_i p_i$. Subtracting $c$ from every price leaves it</span>
+<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>unchanged. Raising the prices in $N(S)$ by one changes it by at most $|N(S)| - |S| \le -1$. It starts at</span>
+<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>$P_0 = \sum_j \max_i v_{ij}$ and stays $\ge 0$, so the auction stops within $P_0$ rounds. <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span></span>
+<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Built on:** <span class="co">[</span><span class="ot">graphs, the language of connection</span><span class="co">](graphs-language-of-connection.qmd)</span> (bipartite graphs) and</span>
+<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">auctions</span><span class="co">](auctions.qmd)</span> (the single-item case and the English auction).</span>
+<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Markets compared:** <span class="co">[</span><span class="ot">markets without an auctioneer</span><span class="co">](markets-without-an-auctioneer.qmd)</span> (decentralised barter</span>
+<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a>  and its welfare losses), <span class="co">[</span><span class="ot">markets &amp; information</span><span class="co">](markets-and-information.qmd)</span> and</span>
+<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">property rights &amp; externalities</span><span class="co">](property-rights-and-externalities.qmd)</span>.</span>
+<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Where this goes next:** <span class="co">[</span><span class="ot">sponsored search</span><span class="co">](sponsored-search-auctions.qmd)</span> (ad slots as a matching market; VCG prices as the smallest clearing prices).</span>
+<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Power in exchange networks:** <span class="co">[</span><span class="ot">bargaining &amp; power in networks</span><span class="co">](bargaining-and-power-in-networks.qmd)</span> (when each person can make one deal, the matching decides who has power).</span>
+<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The same proof technique:** <span class="co">[</span><span class="ot">selfish routing</span><span class="co">](braess-paradox-and-selfish-routing.qmd)</span> (a potential function</span>
+<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a>  that falls with every move).</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
