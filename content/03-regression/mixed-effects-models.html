@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="When your data is nested (students in schools, measures within people), ordinary regression quietly lies about its precision. Model the grouping itself, and let small groups borrow strength from the whole.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/03-regression/mixed-effects-models_files/figure-html/fig-shrinkage-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Scatter plot of estimated group means against group size from about 3 to 53, with a dashed global mean at 50. Orange dots are raw group means and black dots the partial-pooled estimates, joined by short grey arrows pointing toward the global mean. The arrows are long for small groups, such as about 60 moving to 56 at size 3, and barely visible for large groups.">
 <meta property="og:image:height" content="785">
 <meta property="og:image:width" content="1400">
 </head>
@@ -1394,10 +1395,10 @@ y_{ij} = \underbrace{\beta_0 + \beta_1 x_{ij}}_{\text{fixed}} + \underbrace{u_{j
 <span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-shrinkage" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-shrinkage" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Scatter plot of estimated group means against group size from about 3 to 53, with a dashed global mean at 50. Orange dots are raw group means and black dots the partial-pooled estimates, joined by short grey arrows pointing toward the global mean. The arrows are long for small groups, such as about 60 moving to 56 at size 3, and barely visible for large groups.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-shrinkage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="mixed-effects-models_files/figure-html/fig-shrinkage-output-1.png" width="700" height="393" class="figure-img">
+<img src="mixed-effects-models_files/figure-html/fig-shrinkage-output-1.png" alt="Scatter plot of estimated group means against group size from about 3 to 53, with a dashed global mean at 50. Orange dots are raw group means and black dots the partial-pooled estimates, joined by short grey arrows pointing toward the global mean. The arrows are long for small groups, such as about 60 moving to 56 at size 3, and barely visible for large groups." width="700" height="393" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-shrinkage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: Partial pooling and shrinkage. Each point is a group’s raw mean (no pooling), plotted against group size; the dashed line is the global mean (complete pooling). The partial-pooled estimates (arrows’ heads) pull every group toward the global mean, and SMALL groups (left) shrink far more than large ones (right), because they carry less information of their own. Multilevel modelling is this compromise, done optimally.
@@ -2290,194 +2291,195 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-shrinkage</span></span>
 <span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Partial pooling and shrinkage. Each point is a group's raw mean (no pooling), plotted against group size; the dashed line is the global mean (complete pooling). The partial-pooled estimates (arrows' heads) pull every group toward the global mean, and SMALL groups (left) shrink far more than large ones (right), because they carry less information of their own. Multilevel modelling is this compromise, done optimally."</span></span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">3</span>)</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>grand <span class="op">=</span> <span class="fl">50.0</span>          <span class="co"># true global mean</span></span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>tau   <span class="op">=</span> <span class="fl">8.0</span>           <span class="co"># between-group SD (true spread of group means)</span></span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>sigma <span class="op">=</span> <span class="fl">12.0</span>          <span class="co"># within-group SD (noise per observation)</span></span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>n_groups <span class="op">=</span> <span class="dv">30</span></span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>sizes <span class="op">=</span> rng.integers(<span class="dv">2</span>, <span class="dv">60</span>, n_groups)                 <span class="co"># group sizes vary a lot</span></span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>true_means <span class="op">=</span> grand <span class="op">+</span> rng.normal(<span class="dv">0</span>, tau, n_groups)</span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>raw_means <span class="op">=</span> true_means <span class="op">+</span> rng.normal(<span class="dv">0</span>, sigma <span class="op">/</span> np.sqrt(sizes))   <span class="co"># noisy group means</span></span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a><span class="co"># Partial-pooling (shrinkage) weight: reliability of each group's own mean</span></span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a><span class="co">#   w_j = tau^2 / (tau^2 + sigma^2/n_j)  -&gt; small groups get small w (shrink more)</span></span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> tau<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> (tau<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> sigma<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> sizes)</span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>pooled <span class="op">=</span> w <span class="op">*</span> raw_means <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> w) <span class="op">*</span> grand</span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.4</span>, <span class="fl">4.2</span>))</span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>ax.axhline(grand, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.4</span>, label<span class="op">=</span><span class="st">"complete pooling (global mean)"</span>)</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s, r, p <span class="kw">in</span> <span class="bu">zip</span>(sizes, raw_means, pooled):</span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>    ax.annotate(<span class="st">""</span>, xy<span class="op">=</span>(s, p), xytext<span class="op">=</span>(s, r),</span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>                arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-&gt;"</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">1.0</span>))</span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>ax.scatter(sizes, raw_means, s<span class="op">=</span><span class="dv">22</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, label<span class="op">=</span><span class="st">"raw group mean (no pooling)"</span>, zorder<span class="op">=</span><span class="dv">3</span>)</span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>ax.scatter(sizes, pooled, s<span class="op">=</span><span class="dv">22</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"partial-pooled estimate"</span>, zorder<span class="op">=</span><span class="dv">3</span>)</span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"group size $n_j$"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"estimated group mean"</span>)</span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Small, noisy groups shrink toward the global mean"</span>)</span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>, loc<span class="op">=</span><span class="st">"upper right"</span>)</span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a><span class="fu">## Variance components and the ICC</span></span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>Because the model separates group-level from individual-level randomness, it **decomposes the total</span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>variance** into a **between-group** part $\sigma_u^2$ and a **within-group** part $\sigma_e^2$.</span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span> The correlation between two members of the same group is the **intraclass correlation</span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>coefficient (ICC)**: <span class="co">[</span><span class="ot">@dongli_panel; @angrist_mostly_harmless</span><span class="co">]</span></span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>\rho = \frac{\sigma_u^2}{\sigma_u^2 + \sigma_e^2},</span>
-<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>which you can also read as the share of the total variance that sits between groups. A high $\rho$ means</span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>group members behave very similarly, so sampling *more* individuals from the same group adds little new</span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>information; at $\rho = 1$, copying a small data set $n$ times generates no new information at all.</span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>Conventional standard errors become more misleading as group size and $\rho$ grow.</span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@angrist_mostly_harmless</span><span class="co">]</span> The ICC is both a substantive finding (how much of the variation is about the</span>
-<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>school?) and a diagnostic for how much clustering matters.</span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a><span class="fu">## Random effects vs fixed effects: the Hausman choice</span></span>
-<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>Econometrics frames the same structure as a choice of estimator, and it comes with a famous test:</span>
-<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span></span>
-<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **random-effects (RE)** estimator is **more efficient**: it models the group effects as draws with a</span>
-<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>  variance, while fixed effects lose $N-1$ degrees of freedom. But it is **consistent only if the group effect</span>
-<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a>  is uncorrelated with the regressors.** <span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span></span>
-<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **fixed-effects (FE)** estimator (the <span class="co">[</span><span class="ot">panel workhorse</span><span class="co">](../05-causal-inference/panel-and-fixed-effects.qmd)</span>)</span>
-<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>  makes no such assumption, sweeping the group effect away by within-group differencing, at the cost of</span>
-<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>  efficiency and of any time-invariant variable (to estimate those you need RE). <span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span></span>
-<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>The **Hausman test** decides between them: it compares the FE and RE estimates, and if their difference is</span>
-<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>**systematic** (significant), the RE exogeneity assumption has failed and you should trust the **FE**</span>
-<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>within-group variation instead. <span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span> In causal language (my gloss): RE is a modelling</span>
-<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>convenience; FE is the one that defends against a confounded grouping.</span>
-<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a><span class="fu">## The Bayesian view: hierarchy all the way up</span></span>
-<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>In the Bayesian framework a hierarchical model is a <span class="co">[</span><span class="ot">prior</span><span class="co">](../02-inference/bayesian-machinery.qmd)</span></span>
-<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>**extended to a number of different levels.** <span class="co">[</span><span class="ot">@lambert_bayes</span><span class="co">]</span> Instead of fixing the group distribution's</span>
-<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>parameters, you give *them* their own priors (**hyperpriors**) and infer them from the data. The data, not</span>
-<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>the analyst, decide how similar the groups are, and therefore how much to shrink. <span class="co">[</span><span class="ot">@lambert_bayes</span><span class="co">]</span> The reward</span>
-<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>is honest uncertainty: unlike the fully pooled estimate, the hierarchical posterior reflects the *true*</span>
-<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>uncertainty across all the groups. <span class="co">[</span><span class="ot">@lambert_bayes</span><span class="co">]</span> Partial pooling, from this angle (my reading), isn't a</span>
-<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>trick; it's what Bayes *does* when you admit the groups are related draws from a population.</span>
-<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a><span class="fu">## The social-science bridge</span></span>
-<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="Mixed models in the wild"}</span>
-<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Education.** Pupils nested in classes nested in schools within states, the canonical case: teaching,</span>
-<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>  peers, school quality and state policy induce exactly the dependence multilevel models are built for</span>
-<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>  (SAT and test-score examples). <span class="co">[</span><span class="ot">@lambert_bayes; @jacobucci_ml</span><span class="co">]</span></span>
-<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Tennessee STAR.** The class-size experiment is the standard cautionary tale: class size varies only at</span>
-<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>  the **classroom** level and classmates' scores are correlated, so honest inference *must* account for</span>
-<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>  clustering there. <span class="co">[</span><span class="ot">@angrist_mostly_harmless</span><span class="co">]</span></span>
-<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Labour economics.** Wage equations where unobserved **ability** is a person-level effect $u_i$, the same</span>
-<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>  object panel <span class="co">[</span><span class="ot">fixed effects</span><span class="co">](../05-causal-inference/panel-and-fixed-effects.qmd)</span> sweep away. <span class="co">[</span><span class="ot">@wooldridge_intro; @dongli_panel</span><span class="co">]</span></span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Repeated measures / growth.** Spinal bone-mineral density measured repeatedly on people across ages and</span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>  four ethnic groups, with a random effect per person <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>; Jacobucci and colleagues fit mixed-effects</span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>  models to repeated measures with person-specific intercepts and slopes. <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span> (The classical</span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>  ANOVA version of this, with its sphericity assumption, is <span class="co">[</span><span class="ot">repeated-measures ANOVA</span><span class="co">](repeated-measures-anova.qmd)</span>.)</span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring clustering entirely.** Pooled OLS standard errors on nested data underestimate the true standard</span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>  errors <span class="co">[</span><span class="ot">@wooldridge_intro</span><span class="co">]</span>, and more so the larger the clusters and the ICC. Cluster, or model the levels.</span>
-<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@angrist_mostly_harmless</span><span class="co">]</span></span>
-<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**No pooling on small groups.** A dummy per group overfits tiny groups into noise; partial pooling shrinks</span>
-<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>  them sensibly. <span class="co">[</span><span class="ot">@lambert_bayes; @murphy_ml</span><span class="co">]</span></span>
-<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using RE without checking exogeneity.** RE is inconsistent if the group effect correlates with a</span>
-<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>  regressor; run the **Hausman test** and fall back to FE when it rejects. <span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span></span>
-<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting random *slopes*.** If an effect plausibly varies by group, a random-intercept-only model</span>
-<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>  forces one slope on every group and understates uncertainty in that effect (my note). Jacobucci and</span>
-<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>  colleagues add that there is much lower power to detect effects on random slopes than on random</span>
-<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>  intercepts. <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
-<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading shrinkage as a bug.** Lambert calls shrinkage a desirable by-product: hierarchical models give</span>
-<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>  more precise group-level estimates and are less likely to overfit. <span class="co">[</span><span class="ot">@lambert_bayes</span><span class="co">]</span> A shrunken small-group</span>
-<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>  estimate is not censored; it's the bias–variance trade working for you.</span>
-<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dong Li, *Panel Data Econometrics*** (lecture slides, Kansas State, 2009; one-way models and the</span>
-<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>  Hausman test): non-independent panel data; with random individual effects OLS is unbiased but not</span>
-<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>  efficient and its standard errors are misleading; the error components $\sigma_\mu^2$, $\sigma_\nu^2$ and</span>
-<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>  the within-individual correlation $\sigma_\mu^2/(\sigma_\mu^2+\sigma_\nu^2)$; the **RE estimator** (efficient;</span>
-<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>  consistent only if effects are uncorrelated with regressors), FE's lost $N-1$ degrees of freedom and</span>
-<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>  time-invariant variables; the **Hausman test** (FE vs RE); ability as the individual effect in an earnings</span>
-<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>  equation.</span>
-<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Angrist &amp; Pischke, *Mostly Harmless Econometrics*** (§8.2.1, the Moulton factor): classmates share a</span>
-<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>  teacher and environment; the intraclass correlation; conventional SEs worsen with group size and $\rho$;</span>
-<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>  data independent across clusters but not within; Tennessee STAR.</span>
-<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lambert, *A Student's Guide to Bayesian Statistics*** (Part V intro; Ch 17, §17.3): **fully pooled /</span>
-<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>  heterogeneous / hierarchical** models; the pooled estimate's insufficient uncertainty; overfitting by the</span>
-<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>  heterogeneous model; **shrinkage towards the mean**, most for the most extreme estimates; priors extended over</span>
-<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>  levels with **hyper-priors**; the data decide the degree of similarity; SAT, school quality and state policy.</span>
-<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*** (§5.5, §9.5–9.6, §24.2): data-poor groups</span>
-<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>  *borrow statistical strength*; extreme fits come from small schools; the spinal bone-mineral density mixed</span>
-<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>  model.</span>
-<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Jacobucci, Grimm &amp; Zhang, *ML for Social and Behavioral Research*** (Ch 9, §9.1–9.2): clustered data and</span>
-<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>  proper SEs; fixed and random effects defined; **random intercepts/slopes** in the maths–externalising</span>
-<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>  example; person-specific repeated-measures effects; low power for random slopes.</span>
-<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wooldridge, *Introductory Econometrics*** (Ch 13–14): unobserved ability in wage equations and fixed</span>
-<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>  effects; pooled OLS SEs underestimate the true SEs.</span>
-<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the shrinkage figure and its simulation; the parallel-lines picture; reading the ICC as a</span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>  variance share; the causal gloss on RE vs FE; the random-slopes uncertainty note; the links to</span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>  bias–variance and regularisation.</span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>**The variance-components model.** With $y_{ij}=\mathbf x_{ij}^\top\beta + u_j + \varepsilon_{ij}$,</span>
-<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a>$u_j\sim\mathcal N(0,\sigma_u^2)$, $\varepsilon_{ij}\sim\mathcal N(0,\sigma_e^2)$, two observations in the</span>
-<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>same group $j$ have covariance $\operatorname{Cov}(y_{ij},y_{i'j})=\sigma_u^2$, so their **correlation** is</span>
-<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>$\rho=\sigma_u^2/(\sigma_u^2+\sigma_e^2)$, the ICC. OLS ignores this nonzero off-diagonal covariance, which</span>
-<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>is precisely why its SEs are wrong; GLS/REML weights by it.</span>
-<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>**Shrinkage, exactly.** The partial-pooled estimate of group $j$'s mean is the precision-weighted average of</span>
-<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>its own mean $\bar y_j$ and the grand mean $\mu$:</span>
-<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>\hat\theta_j = w_j\,\bar y_j + (1-w_j)\,\mu,\qquad</span>
-<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>w_j=\frac{\sigma_u^2}{\sigma_u^2+\sigma_e^2/n_j}.</span>
-<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>$w_j\to 1$ for large $n_j$ (trust the group) and $w_j\to 0$ for small $n_j$ (trust the crowd). That is the</span>
-<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>algebra of small groups shrinking most, and the curve drawn in the figure.</span>
-<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a>**RE vs FE.** FE estimates $\beta$ from within-group deviations $y_{ij}-\bar y_j$, eliminating $u_j$ and so</span>
-<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>needing **no** assumption about $\operatorname{Cov}(u_j,\mathbf x)$. RE (FGLS) uses both within- and</span>
-<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>between-group variation, gaining efficiency but requiring $\operatorname{Cov}(u_j,\mathbf x)=0$. Hausman</span>
-<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>compares $\hat\beta_{FE}-\hat\beta_{RE}$ to its variance; a large gap rejects RE.</span>
-<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Spatial track:** <span class="co">[</span><span class="ot">Bayesian small-area estimation</span><span class="co">](../spatial/bayesian-small-area-estimation.qmd)</span>, where the variance partition coefficient and shrinkage reappear for areas, and neighbours can share information too.</span>
-<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">multiple regression</span><span class="co">](multiple-regression.qmd)</span>, <span class="co">[</span><span class="ot">diagnostics &amp; clustered SEs</span><span class="co">](regression-diagnostics.qmd)</span></span>
-<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>  (the patch this entry upgrades to a model), and <span class="co">[</span><span class="ot">the Normal/variance machinery</span><span class="co">](../01-foundations/expectation-and-variance.qmd)</span>.</span>
-<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bridges to:** <span class="co">[</span><span class="ot">panel data &amp; fixed effects</span><span class="co">](../05-causal-inference/panel-and-fixed-effects.qmd)</span> (FE is the</span>
-<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a>  causal sibling; Hausman chooses) and <span class="co">[</span><span class="ot">Bayesian machinery</span><span class="co">](../02-inference/bayesian-machinery.qmd)</span></span>
-<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a>  (hierarchical priors).</span>
-<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">ML with clustered data</span><span class="co">](../ml-track/ml-with-clustered-data.qmd)</span>: mixed-effects trees, the</span>
-<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>  lasso inside a mixed model, and cross-validation that holds out whole clusters.</span>
-<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Echoes:** <span class="co">[</span><span class="ot">regularization</span><span class="co">](../04-predictive/regularization.qmd)</span>: shrinkage as variance reduction, here</span>
-<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>  earned from the grouping rather than imposed by a penalty.</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Scatter plot of estimated group means against group size from about 3 to 53, with a dashed global mean at 50. Orange dots are raw group means and black dots the partial-pooled estimates, joined by short grey arrows pointing toward the global mean. The arrows are long for small groups, such as about 60 moving to 56 at size 3, and barely visible for large groups."</span></span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">3</span>)</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>grand <span class="op">=</span> <span class="fl">50.0</span>          <span class="co"># true global mean</span></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>tau   <span class="op">=</span> <span class="fl">8.0</span>           <span class="co"># between-group SD (true spread of group means)</span></span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>sigma <span class="op">=</span> <span class="fl">12.0</span>          <span class="co"># within-group SD (noise per observation)</span></span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>n_groups <span class="op">=</span> <span class="dv">30</span></span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>sizes <span class="op">=</span> rng.integers(<span class="dv">2</span>, <span class="dv">60</span>, n_groups)                 <span class="co"># group sizes vary a lot</span></span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>true_means <span class="op">=</span> grand <span class="op">+</span> rng.normal(<span class="dv">0</span>, tau, n_groups)</span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>raw_means <span class="op">=</span> true_means <span class="op">+</span> rng.normal(<span class="dv">0</span>, sigma <span class="op">/</span> np.sqrt(sizes))   <span class="co"># noisy group means</span></span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a><span class="co"># Partial-pooling (shrinkage) weight: reliability of each group's own mean</span></span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a><span class="co">#   w_j = tau^2 / (tau^2 + sigma^2/n_j)  -&gt; small groups get small w (shrink more)</span></span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> tau<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> (tau<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> sigma<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> sizes)</span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>pooled <span class="op">=</span> w <span class="op">*</span> raw_means <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> w) <span class="op">*</span> grand</span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.4</span>, <span class="fl">4.2</span>))</span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>ax.axhline(grand, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.4</span>, label<span class="op">=</span><span class="st">"complete pooling (global mean)"</span>)</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s, r, p <span class="kw">in</span> <span class="bu">zip</span>(sizes, raw_means, pooled):</span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>    ax.annotate(<span class="st">""</span>, xy<span class="op">=</span>(s, p), xytext<span class="op">=</span>(s, r),</span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>                arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-&gt;"</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, lw<span class="op">=</span><span class="fl">1.0</span>))</span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>ax.scatter(sizes, raw_means, s<span class="op">=</span><span class="dv">22</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, label<span class="op">=</span><span class="st">"raw group mean (no pooling)"</span>, zorder<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>ax.scatter(sizes, pooled, s<span class="op">=</span><span class="dv">22</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"partial-pooled estimate"</span>, zorder<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"group size $n_j$"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"estimated group mean"</span>)</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Small, noisy groups shrink toward the global mean"</span>)</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>, loc<span class="op">=</span><span class="st">"upper right"</span>)</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a><span class="fu">## Variance components and the ICC</span></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>Because the model separates group-level from individual-level randomness, it **decomposes the total</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>variance** into a **between-group** part $\sigma_u^2$ and a **within-group** part $\sigma_e^2$.</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span> The correlation between two members of the same group is the **intraclass correlation</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>coefficient (ICC)**: <span class="co">[</span><span class="ot">@dongli_panel; @angrist_mostly_harmless</span><span class="co">]</span></span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>\rho = \frac{\sigma_u^2}{\sigma_u^2 + \sigma_e^2},</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>which you can also read as the share of the total variance that sits between groups. A high $\rho$ means</span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>group members behave very similarly, so sampling *more* individuals from the same group adds little new</span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>information; at $\rho = 1$, copying a small data set $n$ times generates no new information at all.</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>Conventional standard errors become more misleading as group size and $\rho$ grow.</span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@angrist_mostly_harmless</span><span class="co">]</span> The ICC is both a substantive finding (how much of the variation is about the</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>school?) and a diagnostic for how much clustering matters.</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a><span class="fu">## Random effects vs fixed effects: the Hausman choice</span></span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>Econometrics frames the same structure as a choice of estimator, and it comes with a famous test:</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **random-effects (RE)** estimator is **more efficient**: it models the group effects as draws with a</span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a>  variance, while fixed effects lose $N-1$ degrees of freedom. But it is **consistent only if the group effect</span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>  is uncorrelated with the regressors.** <span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span></span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **fixed-effects (FE)** estimator (the <span class="co">[</span><span class="ot">panel workhorse</span><span class="co">](../05-causal-inference/panel-and-fixed-effects.qmd)</span>)</span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>  makes no such assumption, sweeping the group effect away by within-group differencing, at the cost of</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>  efficiency and of any time-invariant variable (to estimate those you need RE). <span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span></span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>The **Hausman test** decides between them: it compares the FE and RE estimates, and if their difference is</span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>**systematic** (significant), the RE exogeneity assumption has failed and you should trust the **FE**</span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>within-group variation instead. <span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span> In causal language (my gloss): RE is a modelling</span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>convenience; FE is the one that defends against a confounded grouping.</span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a><span class="fu">## The Bayesian view: hierarchy all the way up</span></span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>In the Bayesian framework a hierarchical model is a <span class="co">[</span><span class="ot">prior</span><span class="co">](../02-inference/bayesian-machinery.qmd)</span></span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>**extended to a number of different levels.** <span class="co">[</span><span class="ot">@lambert_bayes</span><span class="co">]</span> Instead of fixing the group distribution's</span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>parameters, you give *them* their own priors (**hyperpriors**) and infer them from the data. The data, not</span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>the analyst, decide how similar the groups are, and therefore how much to shrink. <span class="co">[</span><span class="ot">@lambert_bayes</span><span class="co">]</span> The reward</span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>is honest uncertainty: unlike the fully pooled estimate, the hierarchical posterior reflects the *true*</span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>uncertainty across all the groups. <span class="co">[</span><span class="ot">@lambert_bayes</span><span class="co">]</span> Partial pooling, from this angle (my reading), isn't a</span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>trick; it's what Bayes *does* when you admit the groups are related draws from a population.</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a><span class="fu">## The social-science bridge</span></span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>::: {.callout-note title="Mixed models in the wild"}</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Education.** Pupils nested in classes nested in schools within states, the canonical case: teaching,</span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>  peers, school quality and state policy induce exactly the dependence multilevel models are built for</span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>  (SAT and test-score examples). <span class="co">[</span><span class="ot">@lambert_bayes; @jacobucci_ml</span><span class="co">]</span></span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Tennessee STAR.** The class-size experiment is the standard cautionary tale: class size varies only at</span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>  the **classroom** level and classmates' scores are correlated, so honest inference *must* account for</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>  clustering there. <span class="co">[</span><span class="ot">@angrist_mostly_harmless</span><span class="co">]</span></span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Labour economics.** Wage equations where unobserved **ability** is a person-level effect $u_i$, the same</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a>  object panel <span class="co">[</span><span class="ot">fixed effects</span><span class="co">](../05-causal-inference/panel-and-fixed-effects.qmd)</span> sweep away. <span class="co">[</span><span class="ot">@wooldridge_intro; @dongli_panel</span><span class="co">]</span></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Repeated measures / growth.** Spinal bone-mineral density measured repeatedly on people across ages and</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>  four ethnic groups, with a random effect per person <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span>; Jacobucci and colleagues fit mixed-effects</span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>  models to repeated measures with person-specific intercepts and slopes. <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span> (The classical</span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>  ANOVA version of this, with its sphericity assumption, is <span class="co">[</span><span class="ot">repeated-measures ANOVA</span><span class="co">](repeated-measures-anova.qmd)</span>.)</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring clustering entirely.** Pooled OLS standard errors on nested data underestimate the true standard</span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>  errors <span class="co">[</span><span class="ot">@wooldridge_intro</span><span class="co">]</span>, and more so the larger the clusters and the ICC. Cluster, or model the levels.</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@angrist_mostly_harmless</span><span class="co">]</span></span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**No pooling on small groups.** A dummy per group overfits tiny groups into noise; partial pooling shrinks</span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>  them sensibly. <span class="co">[</span><span class="ot">@lambert_bayes; @murphy_ml</span><span class="co">]</span></span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using RE without checking exogeneity.** RE is inconsistent if the group effect correlates with a</span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>  regressor; run the **Hausman test** and fall back to FE when it rejects. <span class="co">[</span><span class="ot">@dongli_panel</span><span class="co">]</span></span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting random *slopes*.** If an effect plausibly varies by group, a random-intercept-only model</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>  forces one slope on every group and understates uncertainty in that effect (my note). Jacobucci and</span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>  colleagues add that there is much lower power to detect effects on random slopes than on random</span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>  intercepts. <span class="co">[</span><span class="ot">@jacobucci_ml</span><span class="co">]</span></span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading shrinkage as a bug.** Lambert calls shrinkage a desirable by-product: hierarchical models give</span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>  more precise group-level estimates and are less likely to overfit. <span class="co">[</span><span class="ot">@lambert_bayes</span><span class="co">]</span> A shrunken small-group</span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>  estimate is not censored; it's the bias–variance trade working for you.</span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dong Li, *Panel Data Econometrics*** (lecture slides, Kansas State, 2009; one-way models and the</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>  Hausman test): non-independent panel data; with random individual effects OLS is unbiased but not</span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>  efficient and its standard errors are misleading; the error components $\sigma_\mu^2$, $\sigma_\nu^2$ and</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>  the within-individual correlation $\sigma_\mu^2/(\sigma_\mu^2+\sigma_\nu^2)$; the **RE estimator** (efficient;</span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>  consistent only if effects are uncorrelated with regressors), FE's lost $N-1$ degrees of freedom and</span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>  time-invariant variables; the **Hausman test** (FE vs RE); ability as the individual effect in an earnings</span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>  equation.</span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Angrist &amp; Pischke, *Mostly Harmless Econometrics*** (§8.2.1, the Moulton factor): classmates share a</span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>  teacher and environment; the intraclass correlation; conventional SEs worsen with group size and $\rho$;</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>  data independent across clusters but not within; Tennessee STAR.</span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lambert, *A Student's Guide to Bayesian Statistics*** (Part V intro; Ch 17, §17.3): **fully pooled /</span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>  heterogeneous / hierarchical** models; the pooled estimate's insufficient uncertainty; overfitting by the</span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>  heterogeneous model; **shrinkage towards the mean**, most for the most extreme estimates; priors extended over</span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>  levels with **hyper-priors**; the data decide the degree of similarity; SAT, school quality and state policy.</span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*** (§5.5, §9.5–9.6, §24.2): data-poor groups</span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>  *borrow statistical strength*; extreme fits come from small schools; the spinal bone-mineral density mixed</span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>  model.</span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Jacobucci, Grimm &amp; Zhang, *ML for Social and Behavioral Research*** (Ch 9, §9.1–9.2): clustered data and</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>  proper SEs; fixed and random effects defined; **random intercepts/slopes** in the maths–externalising</span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>  example; person-specific repeated-measures effects; low power for random slopes.</span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wooldridge, *Introductory Econometrics*** (Ch 13–14): unobserved ability in wage equations and fixed</span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>  effects; pooled OLS SEs underestimate the true SEs.</span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the shrinkage figure and its simulation; the parallel-lines picture; reading the ICC as a</span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>  variance share; the causal gloss on RE vs FE; the random-slopes uncertainty note; the links to</span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>  bias–variance and regularisation.</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a>**The variance-components model.** With $y_{ij}=\mathbf x_{ij}^\top\beta + u_j + \varepsilon_{ij}$,</span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>$u_j\sim\mathcal N(0,\sigma_u^2)$, $\varepsilon_{ij}\sim\mathcal N(0,\sigma_e^2)$, two observations in the</span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>same group $j$ have covariance $\operatorname{Cov}(y_{ij},y_{i'j})=\sigma_u^2$, so their **correlation** is</span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>$\rho=\sigma_u^2/(\sigma_u^2+\sigma_e^2)$, the ICC. OLS ignores this nonzero off-diagonal covariance, which</span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a>is precisely why its SEs are wrong; GLS/REML weights by it.</span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>**Shrinkage, exactly.** The partial-pooled estimate of group $j$'s mean is the precision-weighted average of</span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>its own mean $\bar y_j$ and the grand mean $\mu$:</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>\hat\theta_j = w_j\,\bar y_j + (1-w_j)\,\mu,\qquad</span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>w_j=\frac{\sigma_u^2}{\sigma_u^2+\sigma_e^2/n_j}.</span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>$w_j\to 1$ for large $n_j$ (trust the group) and $w_j\to 0$ for small $n_j$ (trust the crowd). That is the</span>
+<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a>algebra of small groups shrinking most, and the curve drawn in the figure.</span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>**RE vs FE.** FE estimates $\beta$ from within-group deviations $y_{ij}-\bar y_j$, eliminating $u_j$ and so</span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>needing **no** assumption about $\operatorname{Cov}(u_j,\mathbf x)$. RE (FGLS) uses both within- and</span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>between-group variation, gaining efficiency but requiring $\operatorname{Cov}(u_j,\mathbf x)=0$. Hausman</span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>compares $\hat\beta_{FE}-\hat\beta_{RE}$ to its variance; a large gap rejects RE.</span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Spatial track:** <span class="co">[</span><span class="ot">Bayesian small-area estimation</span><span class="co">](../spatial/bayesian-small-area-estimation.qmd)</span>, where the variance partition coefficient and shrinkage reappear for areas, and neighbours can share information too.</span>
+<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">multiple regression</span><span class="co">](multiple-regression.qmd)</span>, <span class="co">[</span><span class="ot">diagnostics &amp; clustered SEs</span><span class="co">](regression-diagnostics.qmd)</span></span>
+<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a>  (the patch this entry upgrades to a model), and <span class="co">[</span><span class="ot">the Normal/variance machinery</span><span class="co">](../01-foundations/expectation-and-variance.qmd)</span>.</span>
+<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bridges to:** <span class="co">[</span><span class="ot">panel data &amp; fixed effects</span><span class="co">](../05-causal-inference/panel-and-fixed-effects.qmd)</span> (FE is the</span>
+<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a>  causal sibling; Hausman chooses) and <span class="co">[</span><span class="ot">Bayesian machinery</span><span class="co">](../02-inference/bayesian-machinery.qmd)</span></span>
+<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a>  (hierarchical priors).</span>
+<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">ML with clustered data</span><span class="co">](../ml-track/ml-with-clustered-data.qmd)</span>: mixed-effects trees, the</span>
+<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>  lasso inside a mixed model, and cross-validation that holds out whole clusters.</span>
+<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Echoes:** <span class="co">[</span><span class="ot">regularization</span><span class="co">](../04-predictive/regularization.qmd)</span>: shrinkage as variance reduction, here</span>
+<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a>  earned from the grouping rather than imposed by a penalty.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
