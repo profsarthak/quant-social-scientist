@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="When is a shuffled deck really random? The answer turns on what ‘random’ means (a property of the process, not of the outcome) and on a way to measure how far a process is from random. For a 52-card deck, nothing much happens for five riffle shuffles, then the distance from random roughly halves with each one.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/appendices/advanced-probability/shuffling-and-mixing_files/figure-html/fig-shuffling-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Two panels of variation distance from a random deck against the number of riffle shuffles. (a) For 52 cards the black line stays at 1.0 for four shuffles, then drops steeply, with an orange dot at 7 shuffles labelled 0.334, and nears 0 by 12. (b) For 6 cards a black exact line falls from about 0.92 at one shuffle toward 0, with grey simulated dots on it, and a dotted sampling floor near 0.017. Takeaway: a deck stays far from random for several shuffles and then mixes quickly, and simulation confirms the exact formula.">
 <meta property="og:image:height" content="788">
 <meta property="og:image:width" content="2091">
 </head>
@@ -734,10 +735,10 @@ window.Quarto = {
 <span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-shuffling" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-shuffling" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two panels of variation distance from a random deck against the number of riffle shuffles. (a) For 52 cards the black line stays at 1.0 for four shuffles, then drops steeply, with an orange dot at 7 shuffles labelled 0.334, and nears 0 by 12. (b) For 6 cards a black exact line falls from about 0.92 at one shuffle toward 0, with grey simulated dots on it, and a dotted sampling floor near 0.017. Takeaway: a deck stays far from random for several shuffles and then mixes quickly, and simulation confirms the exact formula.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-shuffling-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="shuffling-and-mixing_files/figure-html/fig-shuffling-output-1.png" width="1046" height="394" class="figure-img">
+<img src="shuffling-and-mixing_files/figure-html/fig-shuffling-output-1.png" alt="Two panels of variation distance from a random deck against the number of riffle shuffles. (a) For 52 cards the black line stays at 1.0 for four shuffles, then drops steeply, with an orange dot at 7 shuffles labelled 0.334, and nears 0 by 12. (b) For 6 cards a black exact line falls from about 0.92 at one shuffle toward 0, with grey simulated dots on it, and a dotted sampling floor near 0.017. Takeaway: a deck stays far from random for several shuffles and then mixes quickly, and simulation confirms the exact formula." width="1046" height="394" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-shuffling-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: How many riffle shuffles? (a) The exact variation distance from a random deck after s riffle shuffles of 52 cards, computed from the rising-sequence formula and the Eulerian numbers (my computation of Grinstead and Snell’s formula; it reproduces their Table 3.14, and the value after seven shuffles is marked). (b) A check on a 6-card deck: exact distances (line) against distances estimated from 400,000 simulated shuffles per point (dots), simulated by repeated random unshuffles as in Grinstead and Snell’s proof. The simulated values sit slightly above the exact ones once the deck is nearly random, because a finite sample of a uniform distribution is never perfectly flat; the size of that floor is printed in the title.
@@ -1663,146 +1664,147 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-shuffling</span></span>
 <span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "How many riffle shuffles? (a) The exact variation distance from a random deck after s riffle shuffles of 52 cards, computed from the rising-sequence formula and the Eulerian numbers (my computation of Grinstead and Snell's formula; it reproduces their Table 3.14, and the value after seven shuffles is marked). (b) A check on a 6-card deck: exact distances (line) against distances estimated from 400,000 simulated shuffles per point (dots), simulated by repeated random unshuffles as in Grinstead and Snell's proof. The simulated values sit slightly above the exact ones once the deck is nearly random, because a finite sample of a uniform distribution is never perfectly flat; the size of that floor is printed in the title."</span></span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (numpy and the standard library)"</span></span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> comb, factorial</span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> fractions <span class="im">import</span> Fraction</span>
-<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> eulerian(n):</span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""A(n, r) from Grinstead &amp; Snell's recursion a^n = sum_r C(n+a-r, n) A(n, r)."""</span></span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>    A <span class="op">=</span> [<span class="dv">0</span>] <span class="op">*</span> (n <span class="op">+</span> <span class="dv">1</span>)</span>
-<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> a <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, n <span class="op">+</span> <span class="dv">1</span>):</span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>        A[a] <span class="op">=</span> a <span class="op">**</span> n <span class="op">-</span> <span class="bu">sum</span>(comb(n <span class="op">+</span> a <span class="op">-</span> r, n) <span class="op">*</span> A[r] <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, a))</span>
-<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> A</span>
-<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> variation_distance(n, s):</span>
-<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>    A, a, N <span class="op">=</span> eulerian(n), <span class="dv">2</span> <span class="op">**</span> s, factorial(n)</span>
-<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> Fraction(<span class="dv">0</span>)</span>
-<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, n <span class="op">+</span> <span class="dv">1</span>):</span>
-<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>        p <span class="op">=</span> Fraction(comb(a <span class="op">+</span> n <span class="op">-</span> r, n), a <span class="op">**</span> n) <span class="cf">if</span> r <span class="op">&lt;=</span> a <span class="cf">else</span> Fraction(<span class="dv">0</span>)</span>
-<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>        total <span class="op">+=</span> A[r] <span class="op">*</span> <span class="bu">abs</span>(p <span class="op">-</span> Fraction(<span class="dv">1</span>, N))</span>
-<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">float</span>(total <span class="op">/</span> <span class="dv">2</span>)</span>
-<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>S <span class="op">=</span> <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">15</span>))</span>
-<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>d52 <span class="op">=</span> [variation_distance(<span class="dv">52</span>, s) <span class="cf">for</span> s <span class="kw">in</span> S]</span>
-<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- (b) simulate a 6-card deck by random a-unshuffles (a = 2^s), then compare ----</span></span>
-<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">2</span>)</span>
-<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>n, M <span class="op">=</span> <span class="dv">6</span>, <span class="dv">400_000</span></span>
-<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>S6 <span class="op">=</span> <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">9</span>))</span>
-<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>exact6 <span class="op">=</span> [variation_distance(n, s) <span class="cf">for</span> s <span class="kw">in</span> S6]</span>
-<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>weights <span class="op">=</span> n <span class="op">**</span> np.arange(n)[::<span class="op">-</span><span class="dv">1</span>]</span>
-<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>sim6 <span class="op">=</span> []</span>
-<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> S6:</span>
-<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>    labels <span class="op">=</span> rng.integers(<span class="dv">2</span> <span class="op">**</span> s, size<span class="op">=</span>(M, n))          <span class="co"># each card gets a random pile label</span></span>
-<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>    perm <span class="op">=</span> np.argsort(labels, axis<span class="op">=</span><span class="dv">1</span>, kind<span class="op">=</span><span class="st">"stable"</span>)    <span class="co"># stable sort by label = the unshuffle</span></span>
-<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>    code <span class="op">=</span> (perm <span class="op">*</span> weights).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)                 <span class="co"># encode each ordering as an integer</span></span>
-<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>    counts <span class="op">=</span> np.unique(code, return_counts<span class="op">=</span><span class="va">True</span>)[<span class="dv">1</span>]</span>
-<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>    freq <span class="op">=</span> np.zeros(factorial(n))<span class="op">;</span> freq[:counts.size] <span class="op">=</span> counts <span class="op">/</span> M</span>
-<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>    sim6.append(<span class="fl">0.5</span> <span class="op">*</span> np.<span class="bu">abs</span>(freq <span class="op">-</span> <span class="dv">1</span> <span class="op">/</span> factorial(n)).<span class="bu">sum</span>())</span>
-<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> rng.integers(<span class="dv">2</span> <span class="op">**</span> <span class="dv">40</span>, size<span class="op">=</span>(M, n))</span>
-<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>code <span class="op">=</span> (np.argsort(labels, axis<span class="op">=</span><span class="dv">1</span>, kind<span class="op">=</span><span class="st">"stable"</span>) <span class="op">*</span> weights).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>counts <span class="op">=</span> np.unique(code, return_counts<span class="op">=</span><span class="va">True</span>)[<span class="dv">1</span>]</span>
-<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>floor <span class="op">=</span> <span class="fl">0.5</span> <span class="op">*</span> np.<span class="bu">abs</span>(counts <span class="op">/</span> M <span class="op">-</span> <span class="dv">1</span> <span class="op">/</span> factorial(n)).<span class="bu">sum</span>()</span>
-<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="fl">4.2</span>))</span>
-<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
-<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>ax.plot(S, d52, <span class="st">"o-"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, ms<span class="op">=</span><span class="dv">4</span>)</span>
-<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">7</span>], [d52[<span class="dv">6</span>]], <span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, ms<span class="op">=</span><span class="dv">9</span>)</span>
-<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>ax.annotate(<span class="ss">f"7 shuffles: </span><span class="sc">{</span>d52[<span class="dv">6</span>]<span class="sc">:.3f}</span><span class="ss">"</span>, (<span class="dv">7</span>, d52[<span class="dv">6</span>]), xytext<span class="op">=</span>(<span class="fl">8.3</span>, <span class="fl">0.55</span>),</span>
-<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>            arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-"</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>))</span>
-<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"riffle shuffles, s"</span>)</span>
-<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"variation distance from random"</span>)</span>
-<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="fl">1.05</span>)</span>
-<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) 52 cards: nothing, then a fast drop"</span>, loc<span class="op">=</span><span class="st">"left"</span>)</span>
-<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
-<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>ax.plot(S6, exact6, <span class="st">"-"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"exact"</span>)</span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>ax.plot(S6, sim6, <span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, ms<span class="op">=</span><span class="dv">5</span>, label<span class="op">=</span><span class="st">"simulated (400,000 decks each)"</span>)</span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>ax.axhline(floor, ls<span class="op">=</span><span class="st">":"</span>, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"riffle shuffles, s"</span>)</span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"variation distance from random"</span>)</span>
-<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>ax.legend(frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="ss">f"(b) 6 cards: simulation agrees (sampling floor ≈ </span><span class="sc">{</span>floor<span class="sc">:.3f}</span><span class="ss">)"</span>, loc<span class="op">=</span><span class="st">"left"</span>)</span>
-<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Judging randomness from the outcome.** A shuffled deck, a treatment assignment or a sample cannot be certified random</span>
-<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>  by looking at it. Randomness is a property of the procedure that produced it.</span>
-<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting a process because it looks mixed.** Five riffles make a deck look thoroughly scrambled, yet the variation</span>
-<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>  distance is still above 0.9; a well-chosen bet, like New-Age Solitaire, exploits what the eye misses.</span>
-<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting gradual improvement.** The distance does not fall steadily from the first shuffle. It sits near its maximum</span>
-<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>  and then drops sharply. Stopping one step too early can leave a process almost as far from random as no shuffling</span>
-<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>  at all.</span>
-<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting the model.** The numbers assume the binomial-cut, proportional-drop model of a riffle. Real shufflers who</span>
-<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>  drop clumps of cards, or casual overhand shuffles, mix more slowly (this caution is mine).</span>
-<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading one diagnostic as proof of mixing.** For MCMC, a trace plot or a single statistic can look settled long</span>
-<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a>  before the whole distribution is; variation distance is about *every* event at once (the analogy is mine).</span>
-<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Grinstead &amp; Snell, *Introduction to Probability*, §3.3 "Card Shuffling":** the question and its dependence on method</span>
-<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a>  and on the meaning of random; the basis in Mann's exposition of Bayer and Diaconis; the riffle model (binomial cut,</span>
-<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a>  uniform interleavings, proportional dropping) and its equivalence; rising sequences and the (2, 3, 5, 1, 4, 7, 6)</span>
-<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a>  example; orderings after one riffle, probabilities $1/2^n$ and $(n + 1)/2^n$; at most $2^s$ rising sequences;</span>
-<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a>  $a$-shuffles, unshuffles, and the composition theorem; the birthday-problem bound and its mean of about 11.7 for 52</span>
-<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>  cards; the $\binom{n + a - r}{n}/a^n$ formula; Eulerian numbers and their recursion; random as a property of a process;</span>
-<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a>  variation distance, its range and its event-based reading; Table 3.14 and the halving after five shuffles; Doyle's</span>
-<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a>  New-Age Solitaire, the new-deck suit order and the 75% / 33.4% figures.</span>
-<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Grinstead and Snell's:** the 3-card worked example and its distance of 1/3; the run-counting intuition</span>
-<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a>  (about 26 runs in a random deck); the links to random assignment, sampling and MCMC; both panels' computations and</span>
-<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>  simulations (panel (a) reproduces their table); the pitfalls about other shuffling methods and MCMC diagnostics.</span>
-<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a>**One riffle.** An ordering with two rising sequences arises from exactly one cut-interleaving pair, with probability</span>
-<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a>$b(n, \tfrac12, k)/\binom{n}{k} = \binom{n}{k}2^{-n}/\binom{n}{k} = 2^{-n}$; the identity arises from all $n + 1$ cuts, so</span>
-<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a>it has probability $(n + 1)/2^n$ <span class="co">[</span><span class="ot">@grinstead_snell</span><span class="co">]</span>.</span>
-<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a>**Counting $a$-shuffles.** Labelling each card by its pile gives $a^n$ equally likely cut-interleaving pairs. An ordering</span>
-<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a>with $r$ rising sequences fixes $r - 1$ of the $a - 1$ division points; the other $a - r$ can go in any of $n + 1$ gaps</span>
-<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a>with repetition, in $\binom{n + a - r}{n}$ ways <span class="co">[</span><span class="ot">@grinstead_snell</span><span class="co">]</span>. Counting all $a$-shuffles two ways gives</span>
-<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a>a^n = \sum_{r=1}^{a} \binom{n + a - r}{n} A(n, r), \qquad A(n, 1) = 1 .</span>
-<span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a>**Distance after $s$ riffles.** With $a = 2^s$,</span>
-<span id="cb2-284"><a href="#cb2-284" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a>\lVert f_X - u \rVert = \frac12 \sum_{r=1}^{n} A(n, r)\,\Bigl| \frac{\binom{2^s + n - r}{n}}{2^{ns}} - \frac{1}{n!} \Bigr| .</span>
-<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@grinstead_snell</span><span class="co">]</span></span>
-<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a>**Event form.** For any set of orderings $T$, $\bigl|f_X(T) - u(T)\bigr| \le \lVert f_X - u \rVert$, with equality for</span>
-<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a>$T = <span class="sc">\{</span>\pi : f_X(\pi) &gt; u(\pi)<span class="sc">\}</span>$, because the positive and negative differences each sum to the distance</span>
-<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@grinstead_snell</span><span class="co">]</span>.</span>
-<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a>**The birthday bound.** After $s$ unshuffles the labels are $s$-bit numbers, so</span>
-<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a>P(T &gt; s) = 1 - \frac{2^s (2^s - 1) \cdots (2^s - n + 1)}{2^{sn}},</span>
-<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a>and summing $P(T &gt; s)$ over $s \ge 0$ gives $E<span class="co">[</span><span class="ot">T</span><span class="co">]</span> \approx 11.7$ for $n = 52$ <span class="co">[</span><span class="ot">@grinstead_snell</span><span class="co">]</span>.</span>
-<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-301"><a href="#cb2-301" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-302"><a href="#cb2-302" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">counting</span><span class="co">](../../content/01-foundations/counting.qmd)</span> (permutations, binomial coefficients, the</span>
-<span id="cb2-303"><a href="#cb2-303" aria-hidden="true" tabindex="-1"></a>  birthday problem) and <span class="co">[</span><span class="ot">Markov chains</span><span class="co">](markov-chains.qmd)</span> (shuffling is a chain on orderings, converging to uniform).</span>
-<span id="cb2-304"><a href="#cb2-304" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mixing elsewhere:** <span class="co">[</span><span class="ot">MCMC in depth</span><span class="co">](../../content/02-inference/mcmc-in-depth.qmd)</span> (how long a sampler must run) and</span>
-<span id="cb2-305"><a href="#cb2-305" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">continuous-time Markov chains</span><span class="co">](continuous-time-markov-chains.qmd)</span> (how fast the start is forgotten).</span>
-<span id="cb2-306"><a href="#cb2-306" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Randomness as a procedure:** <span class="co">[</span><span class="ot">randomized experiments</span><span class="co">](../../content/05-causal-inference/randomized-experiments.qmd)</span></span>
-<span id="cb2-307"><a href="#cb2-307" aria-hidden="true" tabindex="-1"></a>  and <span class="co">[</span><span class="ot">sampling &amp; survey design</span><span class="co">](../../content/02-inference/sampling-and-survey-design.qmd)</span>.</span>
-<span id="cb2-308"><a href="#cb2-308" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Simulation:** <span class="co">[</span><span class="ot">simulation &amp; Monte Carlo</span><span class="co">](../../content/01-foundations/simulation-and-monte-carlo.qmd)</span> (panel (b) is a</span>
-<span id="cb2-309"><a href="#cb2-309" aria-hidden="true" tabindex="-1"></a>  Monte Carlo check of an exact formula).</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Two panels of variation distance from a random deck against the number of riffle shuffles. (a) For 52 cards the black line stays at 1.0 for four shuffles, then drops steeply, with an orange dot at 7 shuffles labelled 0.334, and nears 0 by 12. (b) For 6 cards a black exact line falls from about 0.92 at one shuffle toward 0, with grey simulated dots on it, and a dotted sampling floor near 0.017. Takeaway: a deck stays far from random for several shuffles and then mixes quickly, and simulation confirms the exact formula."</span></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (numpy and the standard library)"</span></span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> comb, factorial</span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> fractions <span class="im">import</span> Fraction</span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> eulerian(n):</span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""A(n, r) from Grinstead &amp; Snell's recursion a^n = sum_r C(n+a-r, n) A(n, r)."""</span></span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>    A <span class="op">=</span> [<span class="dv">0</span>] <span class="op">*</span> (n <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> a <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, n <span class="op">+</span> <span class="dv">1</span>):</span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>        A[a] <span class="op">=</span> a <span class="op">**</span> n <span class="op">-</span> <span class="bu">sum</span>(comb(n <span class="op">+</span> a <span class="op">-</span> r, n) <span class="op">*</span> A[r] <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, a))</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> A</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> variation_distance(n, s):</span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>    A, a, N <span class="op">=</span> eulerian(n), <span class="dv">2</span> <span class="op">**</span> s, factorial(n)</span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> Fraction(<span class="dv">0</span>)</span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, n <span class="op">+</span> <span class="dv">1</span>):</span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>        p <span class="op">=</span> Fraction(comb(a <span class="op">+</span> n <span class="op">-</span> r, n), a <span class="op">**</span> n) <span class="cf">if</span> r <span class="op">&lt;=</span> a <span class="cf">else</span> Fraction(<span class="dv">0</span>)</span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>        total <span class="op">+=</span> A[r] <span class="op">*</span> <span class="bu">abs</span>(p <span class="op">-</span> Fraction(<span class="dv">1</span>, N))</span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">float</span>(total <span class="op">/</span> <span class="dv">2</span>)</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>S <span class="op">=</span> <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">15</span>))</span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>d52 <span class="op">=</span> [variation_distance(<span class="dv">52</span>, s) <span class="cf">for</span> s <span class="kw">in</span> S]</span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- (b) simulate a 6-card deck by random a-unshuffles (a = 2^s), then compare ----</span></span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">2</span>)</span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>n, M <span class="op">=</span> <span class="dv">6</span>, <span class="dv">400_000</span></span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>S6 <span class="op">=</span> <span class="bu">list</span>(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">9</span>))</span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>exact6 <span class="op">=</span> [variation_distance(n, s) <span class="cf">for</span> s <span class="kw">in</span> S6]</span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>weights <span class="op">=</span> n <span class="op">**</span> np.arange(n)[::<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>sim6 <span class="op">=</span> []</span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> S6:</span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>    labels <span class="op">=</span> rng.integers(<span class="dv">2</span> <span class="op">**</span> s, size<span class="op">=</span>(M, n))          <span class="co"># each card gets a random pile label</span></span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>    perm <span class="op">=</span> np.argsort(labels, axis<span class="op">=</span><span class="dv">1</span>, kind<span class="op">=</span><span class="st">"stable"</span>)    <span class="co"># stable sort by label = the unshuffle</span></span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>    code <span class="op">=</span> (perm <span class="op">*</span> weights).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)                 <span class="co"># encode each ordering as an integer</span></span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>    counts <span class="op">=</span> np.unique(code, return_counts<span class="op">=</span><span class="va">True</span>)[<span class="dv">1</span>]</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>    freq <span class="op">=</span> np.zeros(factorial(n))<span class="op">;</span> freq[:counts.size] <span class="op">=</span> counts <span class="op">/</span> M</span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>    sim6.append(<span class="fl">0.5</span> <span class="op">*</span> np.<span class="bu">abs</span>(freq <span class="op">-</span> <span class="dv">1</span> <span class="op">/</span> factorial(n)).<span class="bu">sum</span>())</span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> rng.integers(<span class="dv">2</span> <span class="op">**</span> <span class="dv">40</span>, size<span class="op">=</span>(M, n))</span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>code <span class="op">=</span> (np.argsort(labels, axis<span class="op">=</span><span class="dv">1</span>, kind<span class="op">=</span><span class="st">"stable"</span>) <span class="op">*</span> weights).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>counts <span class="op">=</span> np.unique(code, return_counts<span class="op">=</span><span class="va">True</span>)[<span class="dv">1</span>]</span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>floor <span class="op">=</span> <span class="fl">0.5</span> <span class="op">*</span> np.<span class="bu">abs</span>(counts <span class="op">/</span> M <span class="op">-</span> <span class="dv">1</span> <span class="op">/</span> factorial(n)).<span class="bu">sum</span>()</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="fl">4.2</span>))</span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>ax.plot(S, d52, <span class="st">"o-"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, ms<span class="op">=</span><span class="dv">4</span>)</span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">7</span>], [d52[<span class="dv">6</span>]], <span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, ms<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>ax.annotate(<span class="ss">f"7 shuffles: </span><span class="sc">{</span>d52[<span class="dv">6</span>]<span class="sc">:.3f}</span><span class="ss">"</span>, (<span class="dv">7</span>, d52[<span class="dv">6</span>]), xytext<span class="op">=</span>(<span class="fl">8.3</span>, <span class="fl">0.55</span>),</span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>            arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-"</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>))</span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"riffle shuffles, s"</span>)</span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"variation distance from random"</span>)</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="fl">1.05</span>)</span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) 52 cards: nothing, then a fast drop"</span>, loc<span class="op">=</span><span class="st">"left"</span>)</span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>ax.plot(S6, exact6, <span class="st">"-"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, label<span class="op">=</span><span class="st">"exact"</span>)</span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a>ax.plot(S6, sim6, <span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#5e5e54"</span>, ms<span class="op">=</span><span class="dv">5</span>, label<span class="op">=</span><span class="st">"simulated (400,000 decks each)"</span>)</span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>ax.axhline(floor, ls<span class="op">=</span><span class="st">":"</span>, color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"riffle shuffles, s"</span>)</span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"variation distance from random"</span>)</span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a>ax.legend(frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="ss">f"(b) 6 cards: simulation agrees (sampling floor ≈ </span><span class="sc">{</span>floor<span class="sc">:.3f}</span><span class="ss">)"</span>, loc<span class="op">=</span><span class="st">"left"</span>)</span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Judging randomness from the outcome.** A shuffled deck, a treatment assignment or a sample cannot be certified random</span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>  by looking at it. Randomness is a property of the procedure that produced it.</span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting a process because it looks mixed.** Five riffles make a deck look thoroughly scrambled, yet the variation</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>  distance is still above 0.9; a well-chosen bet, like New-Age Solitaire, exploits what the eye misses.</span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting gradual improvement.** The distance does not fall steadily from the first shuffle. It sits near its maximum</span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>  and then drops sharply. Stopping one step too early can leave a process almost as far from random as no shuffling</span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>  at all.</span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting the model.** The numbers assume the binomial-cut, proportional-drop model of a riffle. Real shufflers who</span>
+<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a>  drop clumps of cards, or casual overhand shuffles, mix more slowly (this caution is mine).</span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading one diagnostic as proof of mixing.** For MCMC, a trace plot or a single statistic can look settled long</span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>  before the whole distribution is; variation distance is about *every* event at once (the analogy is mine).</span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Grinstead &amp; Snell, *Introduction to Probability*, §3.3 "Card Shuffling":** the question and its dependence on method</span>
+<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a>  and on the meaning of random; the basis in Mann's exposition of Bayer and Diaconis; the riffle model (binomial cut,</span>
+<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a>  uniform interleavings, proportional dropping) and its equivalence; rising sequences and the (2, 3, 5, 1, 4, 7, 6)</span>
+<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a>  example; orderings after one riffle, probabilities $1/2^n$ and $(n + 1)/2^n$; at most $2^s$ rising sequences;</span>
+<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>  $a$-shuffles, unshuffles, and the composition theorem; the birthday-problem bound and its mean of about 11.7 for 52</span>
+<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a>  cards; the $\binom{n + a - r}{n}/a^n$ formula; Eulerian numbers and their recursion; random as a property of a process;</span>
+<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a>  variation distance, its range and its event-based reading; Table 3.14 and the halving after five shuffles; Doyle's</span>
+<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a>  New-Age Solitaire, the new-deck suit order and the 75% / 33.4% figures.</span>
+<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Grinstead and Snell's:** the 3-card worked example and its distance of 1/3; the run-counting intuition</span>
+<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>  (about 26 runs in a random deck); the links to random assignment, sampling and MCMC; both panels' computations and</span>
+<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>  simulations (panel (a) reproduces their table); the pitfalls about other shuffling methods and MCMC diagnostics.</span>
+<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a>**One riffle.** An ordering with two rising sequences arises from exactly one cut-interleaving pair, with probability</span>
+<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a>$b(n, \tfrac12, k)/\binom{n}{k} = \binom{n}{k}2^{-n}/\binom{n}{k} = 2^{-n}$; the identity arises from all $n + 1$ cuts, so</span>
+<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a>it has probability $(n + 1)/2^n$ <span class="co">[</span><span class="ot">@grinstead_snell</span><span class="co">]</span>.</span>
+<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a>**Counting $a$-shuffles.** Labelling each card by its pile gives $a^n$ equally likely cut-interleaving pairs. An ordering</span>
+<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a>with $r$ rising sequences fixes $r - 1$ of the $a - 1$ division points; the other $a - r$ can go in any of $n + 1$ gaps</span>
+<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a>with repetition, in $\binom{n + a - r}{n}$ ways <span class="co">[</span><span class="ot">@grinstead_snell</span><span class="co">]</span>. Counting all $a$-shuffles two ways gives</span>
+<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a>a^n = \sum_{r=1}^{a} \binom{n + a - r}{n} A(n, r), \qquad A(n, 1) = 1 .</span>
+<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-284"><a href="#cb2-284" aria-hidden="true" tabindex="-1"></a>**Distance after $s$ riffles.** With $a = 2^s$,</span>
+<span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a>\lVert f_X - u \rVert = \frac12 \sum_{r=1}^{n} A(n, r)\,\Bigl| \frac{\binom{2^s + n - r}{n}}{2^{ns}} - \frac{1}{n!} \Bigr| .</span>
+<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@grinstead_snell</span><span class="co">]</span></span>
+<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a>**Event form.** For any set of orderings $T$, $\bigl|f_X(T) - u(T)\bigr| \le \lVert f_X - u \rVert$, with equality for</span>
+<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a>$T = <span class="sc">\{</span>\pi : f_X(\pi) &gt; u(\pi)<span class="sc">\}</span>$, because the positive and negative differences each sum to the distance</span>
+<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@grinstead_snell</span><span class="co">]</span>.</span>
+<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a>**The birthday bound.** After $s$ unshuffles the labels are $s$-bit numbers, so</span>
+<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a>P(T &gt; s) = 1 - \frac{2^s (2^s - 1) \cdots (2^s - n + 1)}{2^{sn}},</span>
+<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a>and summing $P(T &gt; s)$ over $s \ge 0$ gives $E<span class="co">[</span><span class="ot">T</span><span class="co">]</span> \approx 11.7$ for $n = 52$ <span class="co">[</span><span class="ot">@grinstead_snell</span><span class="co">]</span>.</span>
+<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-301"><a href="#cb2-301" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-302"><a href="#cb2-302" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-303"><a href="#cb2-303" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">counting</span><span class="co">](../../content/01-foundations/counting.qmd)</span> (permutations, binomial coefficients, the</span>
+<span id="cb2-304"><a href="#cb2-304" aria-hidden="true" tabindex="-1"></a>  birthday problem) and <span class="co">[</span><span class="ot">Markov chains</span><span class="co">](markov-chains.qmd)</span> (shuffling is a chain on orderings, converging to uniform).</span>
+<span id="cb2-305"><a href="#cb2-305" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mixing elsewhere:** <span class="co">[</span><span class="ot">MCMC in depth</span><span class="co">](../../content/02-inference/mcmc-in-depth.qmd)</span> (how long a sampler must run) and</span>
+<span id="cb2-306"><a href="#cb2-306" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">continuous-time Markov chains</span><span class="co">](continuous-time-markov-chains.qmd)</span> (how fast the start is forgotten).</span>
+<span id="cb2-307"><a href="#cb2-307" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Randomness as a procedure:** <span class="co">[</span><span class="ot">randomized experiments</span><span class="co">](../../content/05-causal-inference/randomized-experiments.qmd)</span></span>
+<span id="cb2-308"><a href="#cb2-308" aria-hidden="true" tabindex="-1"></a>  and <span class="co">[</span><span class="ot">sampling &amp; survey design</span><span class="co">](../../content/02-inference/sampling-and-survey-design.qmd)</span>.</span>
+<span id="cb2-309"><a href="#cb2-309" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Simulation:** <span class="co">[</span><span class="ot">simulation &amp; Monte Carlo</span><span class="co">](../../content/01-foundations/simulation-and-monte-carlo.qmd)</span> (panel (b) is a</span>
+<span id="cb2-310"><a href="#cb2-310" aria-hidden="true" tabindex="-1"></a>  Monte Carlo check of an exact formula).</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
