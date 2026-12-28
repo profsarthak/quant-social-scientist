@@ -174,6 +174,7 @@ window.Quarto = {
 <meta property="og:description" content="Some posteriors have several peaks separated by valleys a sampler almost never crosses. Two old tricks help: add an extra variable that makes each step easy, or heat the distribution until the valleys flatten. The same heating idea also gives the best routine way to compute a model’s evidence.">
 <meta property="og:image" content="https://profsarthak.github.io/quant-social-scientist/content/02-inference/auxiliary-variables-and-tempering_files/figure-html/fig-tempering-output-1.png">
 <meta property="og:site_name" content="The Quantitative Social Scientist">
+<meta property="og:image:alt" content="Left, trace plots of x over 4,000 iterations: the grey random-walk chain stays around −4, while the orange parallel-tempering chain jumps repeatedly between about −4 and +4. Right, histograms of all draws against the two-humped target curve (a small hump at −4, a larger one at +4): the tempering draws (orange outline) follow the target, while the random-walk draws (grey bars) pile into the left hump and underfill the right one.">
 <meta property="og:image:height" content="712">
 <meta property="og:image:width" content="1899">
 </head>
@@ -1491,10 +1492,10 @@ window.Quarto = {
 <span id="cb1-99"><a href="#cb1-99" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"(range </span><span class="sc">{</span>est<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:.2f}</span><span class="ss"> to </span><span class="sc">{</span>est<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="ss">)."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-tempering" class="quarto-float quarto-figure quarto-figure-center anchored">
+<div id="fig-tempering" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Left, trace plots of x over 4,000 iterations: the grey random-walk chain stays around −4, while the orange parallel-tempering chain jumps repeatedly between about −4 and +4. Right, histograms of all draws against the two-humped target curve (a small hump at −4, a larger one at +4): the tempering draws (orange outline) follow the target, while the random-walk draws (grey bars) pile into the left hump and underfill the right one.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-tempering-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="auxiliary-variables-and-tempering_files/figure-html/fig-tempering-output-1.png" width="950" height="356" class="figure-img">
+<img src="auxiliary-variables-and-tempering_files/figure-html/fig-tempering-output-1.png" alt="Left, trace plots of x over 4,000 iterations: the grey random-walk chain stays around −4, while the orange parallel-tempering chain jumps repeatedly between about −4 and +4. Right, histograms of all draws against the two-humped target curve (a small hump at −4, a larger one at +4): the tempering draws (orange outline) follow the target, while the random-walk draws (grey bars) pile into the left hump and underfill the right one." width="950" height="356" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-tempering-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: Random-walk Metropolis against parallel tempering on a two-humped target (my simulation). (a) The first 4,000 iterations of each sampler, both started in the small left-hand hump at x = −4. The random walk (grey) stays near where it started; the T = 1 chain of parallel tempering (orange) moves between the humps because states found by the hotter chains are swapped down to it. (b) All 20,000 draws of each sampler against the target (ink): the random walk misrepresents the mass in each hump; tempering recovers it. The printed numbers below the figure come from this run.
@@ -2458,291 +2459,292 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
 <span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-tempering</span></span>
 <span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Random-walk Metropolis against parallel tempering on a two-humped target (my simulation). (a) The first 4,000 iterations of each sampler, both started in the small left-hand hump at x = −4. The random walk (grey) stays near where it started; the T = 1 chain of parallel tempering (orange) moves between the humps because states found by the hotter chains are swapped down to it. (b) All 20,000 draws of each sampler against the target (ink): the random walk misrepresents the mass in each hump; tempering recovers it. The printed numbers below the figure come from this run."</span></span>
-<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (both samplers by hand with numpy)"</span></span>
-<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
-<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">7</span>)</span>
-<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a><span class="co"># Target: a two-humped posterior, 30% of its mass near -4 and 70% near +4.</span></span>
-<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>w, mu, sd <span class="op">=</span> np.array([<span class="fl">0.3</span>, <span class="fl">0.7</span>]), np.array([<span class="op">-</span><span class="fl">4.0</span>, <span class="fl">4.0</span>]), <span class="fl">1.0</span></span>
-<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> log_target(x):</span>
-<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>    comps <span class="op">=</span> np.log(w) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> ((x <span class="op">-</span> mu) <span class="op">/</span> sd) <span class="op">**</span> <span class="dv">2</span></span>
-<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> comps.<span class="bu">max</span>()</span>
-<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> m <span class="op">+</span> math.log(np.exp(comps <span class="op">-</span> m).<span class="bu">sum</span>())</span>
-<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>n_iter, step <span class="op">=</span> <span class="dv">20_000</span>, <span class="fl">1.0</span></span>
-<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a><span class="co"># (1) random-walk Metropolis at temperature 1, started in the small mode</span></span>
-<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a>x, lp <span class="op">=</span> <span class="op">-</span><span class="fl">4.0</span>, log_target(<span class="op">-</span><span class="fl">4.0</span>)</span>
-<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>rw <span class="op">=</span> np.empty(n_iter)</span>
-<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(n_iter):</span>
-<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>    prop <span class="op">=</span> x <span class="op">+</span> step <span class="op">*</span> rng.normal()</span>
-<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>    lp_prop <span class="op">=</span> log_target(prop)</span>
-<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> math.log(rng.uniform()) <span class="op">&lt;</span> lp_prop <span class="op">-</span> lp:</span>
-<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>        x, lp <span class="op">=</span> prop, lp_prop</span>
-<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>    rw[t] <span class="op">=</span> x</span>
-<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a><span class="co"># (2) parallel tempering: chain k targets p(x)^(1/T_k); neighbours propose swaps</span></span>
-<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>temps <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">2.5</span>, <span class="fl">6.0</span>, <span class="fl">15.0</span>])</span>
-<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>K <span class="op">=</span> <span class="bu">len</span>(temps)</span>
-<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.full(K, <span class="op">-</span><span class="fl">4.0</span>)</span>
-<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>lps <span class="op">=</span> np.array([log_target(v) <span class="cf">for</span> v <span class="kw">in</span> xs])</span>
-<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>pt <span class="op">=</span> np.empty(n_iter)</span>
-<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>n_swap_try <span class="op">=</span> n_swap_ok <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(n_iter):</span>
-<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K):</span>
-<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>        prop <span class="op">=</span> xs[k] <span class="op">+</span> step <span class="op">*</span> math.sqrt(temps[k]) <span class="op">*</span> rng.normal()</span>
-<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>        lp_prop <span class="op">=</span> log_target(prop)</span>
-<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> math.log(rng.uniform()) <span class="op">&lt;</span> (lp_prop <span class="op">-</span> lps[k]) <span class="op">/</span> temps[k]:</span>
-<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>            xs[k], lps[k] <span class="op">=</span> prop, lp_prop</span>
-<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> rng.integers(K <span class="op">-</span> <span class="dv">1</span>)</span>
-<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>    n_swap_try <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>    a <span class="op">=</span> (lps[k <span class="op">+</span> <span class="dv">1</span>] <span class="op">-</span> lps[k]) <span class="op">*</span> (<span class="dv">1</span> <span class="op">/</span> temps[k] <span class="op">-</span> <span class="dv">1</span> <span class="op">/</span> temps[k <span class="op">+</span> <span class="dv">1</span>])</span>
-<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> math.log(rng.uniform()) <span class="op">&lt;</span> a:</span>
-<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>        xs[[k, k <span class="op">+</span> <span class="dv">1</span>]] <span class="op">=</span> xs[[k <span class="op">+</span> <span class="dv">1</span>, k]]</span>
-<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>        lps[[k, k <span class="op">+</span> <span class="dv">1</span>]] <span class="op">=</span> lps[[k <span class="op">+</span> <span class="dv">1</span>, k]]</span>
-<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>        n_swap_ok <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>    pt[t] <span class="op">=</span> xs[<span class="dv">0</span>]</span>
-<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> hops(chain):</span>
-<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>    side <span class="op">=</span> chain <span class="op">&gt;</span> <span class="dv">0</span></span>
-<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(side[<span class="dv">1</span>:] <span class="op">!=</span> side[:<span class="op">-</span><span class="dv">1</span>]))</span>
-<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a><span class="co"># (3) the evidence of a conjugate normal-mean model: exact vs harmonic mean of the likelihood</span></span>
-<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>n_obs <span class="op">=</span> <span class="dv">20</span></span>
-<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> rng.normal(<span class="fl">1.0</span>, <span class="fl">1.0</span>, n_obs)</span>
-<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> evidence_check(prior_sd, runs<span class="op">=</span><span class="dv">20</span>, draws<span class="op">=</span><span class="dv">5_000</span>):</span>
-<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>    prec <span class="op">=</span> n_obs <span class="op">+</span> <span class="dv">1</span> <span class="op">/</span> prior_sd<span class="op">**</span><span class="dv">2</span></span>
-<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>    post_mean, post_sd <span class="op">=</span> y.<span class="bu">sum</span>() <span class="op">/</span> prec, <span class="dv">1</span> <span class="op">/</span> math.sqrt(prec)</span>
-<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>    exact <span class="op">=</span> (<span class="op">-</span><span class="fl">0.5</span> <span class="op">*</span> n_obs <span class="op">*</span> math.log(<span class="dv">2</span> <span class="op">*</span> math.pi) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> (y<span class="op">**</span><span class="dv">2</span>).<span class="bu">sum</span>()</span>
-<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a>             <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> y.<span class="bu">sum</span>()<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> prec <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> math.log(prior_sd<span class="op">**</span><span class="dv">2</span> <span class="op">*</span> prec))</span>
-<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>    est <span class="op">=</span> []</span>
-<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(runs):</span>
-<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>        th <span class="op">=</span> rng.normal(post_mean, post_sd, draws)</span>
-<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>        neg_ll <span class="op">=</span> <span class="fl">0.5</span> <span class="op">*</span> n_obs <span class="op">*</span> math.log(<span class="dv">2</span> <span class="op">*</span> math.pi) <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> ((y[<span class="va">None</span>, :] <span class="op">-</span> th[:, <span class="va">None</span>]) <span class="op">**</span> <span class="dv">2</span>).<span class="bu">sum</span>(<span class="dv">1</span>)</span>
-<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> neg_ll.<span class="bu">max</span>()</span>
-<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>        est.append(<span class="op">-</span>(m <span class="op">+</span> math.log(np.mean(np.exp(neg_ll <span class="op">-</span> m)))))</span>
-<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> exact, np.array(est)</span>
-<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>ev <span class="op">=</span> {s: evidence_check(s) <span class="cf">for</span> s <span class="kw">in</span> (<span class="fl">10.0</span>, <span class="fl">100.0</span>)}</span>
-<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.8</span>), gridspec_kw<span class="op">=</span>{<span class="st">"width_ratios"</span>: [<span class="fl">1.6</span>, <span class="dv">1</span>]})</span>
-<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
-<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a>show <span class="op">=</span> <span class="dv">4_000</span></span>
-<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a>ax.plot(rw[:show], color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">0.6</span>, label<span class="op">=</span><span class="st">"random-walk Metropolis"</span>)</span>
-<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>ax.plot(pt[:show], color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">0.6</span>, label<span class="op">=</span><span class="st">"parallel tempering (T = 1 chain)"</span>)</span>
-<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"iteration"</span>)</span>
-<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"x"</span>)</span>
-<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) traces: one chain is stuck, one hops"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
-<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> np.linspace(<span class="op">-</span><span class="dv">8</span>, <span class="dv">8</span>, <span class="dv">400</span>)</span>
-<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>dens <span class="op">=</span> np.exp([log_target(g) <span class="cf">for</span> g <span class="kw">in</span> grid]) <span class="op">/</span> math.sqrt(<span class="dv">2</span> <span class="op">*</span> math.pi)</span>
-<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a>bins <span class="op">=</span> np.linspace(<span class="op">-</span><span class="dv">8</span>, <span class="dv">8</span>, <span class="dv">50</span>)</span>
-<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a>ax.hist(rw, bins<span class="op">=</span>bins, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, label<span class="op">=</span><span class="st">"random-walk draws"</span>)</span>
-<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>ax.hist(pt, bins<span class="op">=</span>bins, density<span class="op">=</span><span class="va">True</span>, histtype<span class="op">=</span><span class="st">"step"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"tempering draws"</span>)</span>
-<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>ax.plot(grid, dens, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">1.2</span>, label<span class="op">=</span><span class="st">"target"</span>)</span>
-<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"x"</span>)</span>
-<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) where the draws land"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
-<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Share of draws in the right-hand mode (true share 70%): random-walk Metropolis </span><span class="sc">{</span>np<span class="sc">.</span>mean(rw <span class="op">&gt;</span> <span class="dv">0</span>)<span class="sc">:.0%}</span><span class="ss">, "</span></span>
-<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"parallel tempering </span><span class="sc">{</span>np<span class="sc">.</span>mean(pt <span class="op">&gt;</span> <span class="dv">0</span>)<span class="sc">:.0%}</span><span class="ss">."</span>)</span>
-<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Crossings between the modes in </span><span class="sc">{</span>n_iter<span class="sc">:,}</span><span class="ss"> iterations: random walk </span><span class="sc">{</span>hops(rw)<span class="sc">}</span><span class="ss">, tempering </span><span class="sc">{</span>hops(pt)<span class="sc">}</span><span class="ss">; "</span></span>
-<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span>n_swap_ok <span class="op">/</span> n_swap_try<span class="sc">:.0%}</span><span class="ss"> of proposed swaps between neighbouring temperatures were accepted."</span>)</span>
-<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s_, (exact, est) <span class="kw">in</span> ev.items():</span>
-<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Log evidence with a N(0, </span><span class="sc">{</span>s_<span class="sc">:.0f}</span><span class="ss">²) prior on the mean: exact </span><span class="sc">{</span>exact<span class="sc">:.2f}</span><span class="ss">; harmonic-mean "</span></span>
-<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"estimate over </span><span class="sc">{</span><span class="bu">len</span>(est)<span class="sc">}</span><span class="ss"> runs of 5,000 posterior draws: mean </span><span class="sc">{</span>est<span class="sc">.</span>mean()<span class="sc">:.2f}</span><span class="ss"> "</span></span>
-<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"(range </span><span class="sc">{</span>est<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:.2f}</span><span class="ss"> to </span><span class="sc">{</span>est<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="ss">)."</span>)</span>
-<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a>Three things to read off it.</span>
-<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a>**A stuck chain looks calm.** The random walk's trace in panel (a) is a tidy band around $-4$. Nothing about it</span>
-<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>suggests a problem; it simply never learns that most of the mass is elsewhere. A step of size 1 would have to</span>
-<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>string together many unlikely moves to cross a valley several units wide, so crossings are rare (the printed</span>
-<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>count shows how rare). Any summary from this chain, a mean, an interval, a probability that $x &gt; 0$, would be</span>
-<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>badly wrong.</span>
-<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a>**Hot chains do the travelling.** At temperature 15 the valley is shallow and that chain crosses it easily.</span>
-<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a>Swaps pass its positions down the ladder, so the $T = 1$ chain keeps arriving in the other hump. The printed share</span>
-<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>of draws in the right-hand hump comes close to the true 70%, and a large fraction of proposed swaps are</span>
-<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>accepted, which is the sign of a well-spaced ladder (my reading; with temperatures too far apart, swaps would</span>
-<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>almost all be refused and the ladder would stop working).</span>
-<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a>**The harmonic mean is confidently wrong.** The last printed lines come from a simple normal-mean model whose</span>
-<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a>log evidence has a formula. The harmonic-mean estimate misses the exact value by several log units, and its</span>
-<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a>twenty runs agree closely with each other, so the error would not show up as noise. Widening the prior tenfold</span>
-<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>lowers the exact log evidence by about $\log 10 \approx 2.3$; the harmonic-mean estimate barely moves. The next</span>
-<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>section explains why.</span>
-<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a><span class="fu">## Estimating the evidence {#sec-evidence}</span></span>
-<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a>The marginal likelihood $p(D \mid M) = \int p(D \mid \theta, M)\, p(\theta \mid M)\, d\theta$ is, in Murphy's</span>
-<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a>words, "a key quantity for Bayesian model selection", and it is often intractable, for example with</span>
-<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a>non-conjugate priors or hidden variables. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> He reviews three Monte Carlo approaches and refers to</span>
-<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>Gelman and Meng (1998) for more. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a>**The candidate method** (Chib 1995) uses an identity that holds at any parameter value: the evidence equals</span>
-<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>likelihood times prior divided by posterior, all evaluated at that value. The likelihood and prior are easy to</span>
-<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>evaluate; the posterior density at the chosen point is estimated from MCMC output. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Murphy's</span>
-<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>objection is that the estimate assumes the posterior approximation has covered all of the posterior's modes,</span>
-<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a>which is rarely possible, so the method can be very inaccurate in practice (Neal 1998). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> That</span>
-<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a>links it straight back to the stuck chain above.</span>
-<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a>**The harmonic-mean estimate** (Newton and Raftery 1994) takes the posterior draws you already have and</span>
-<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a>averages the reciprocal of the likelihood at each; the reciprocal of that average estimates the evidence. The</span>
-<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a>identity behind it is correct. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Murphy reports that the method "works very poorly", quotes Radford</span>
-<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a>Neal calling it "the worst Monte Carlo method ever", and says "We only mention this method in order to warn</span>
-<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a>against its use". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> His reason is the one the figure shows: the estimate uses only posterior draws,</span>
-<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a>and "the posterior is often very insensitive to the prior, whereas the marginal likelihood is not". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>A wider prior barely changes where the posterior draws fall, so it barely changes the estimate, even though it</span>
-<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>changes the evidence a great deal. In my reading there is a second problem: the average is dominated by the</span>
-<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a>rare draws with very low likelihood, which posterior sampling almost never produces, so the estimate is stable</span>
-<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a>across runs and still wrong.</span>
-<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a>**Annealed importance sampling** estimates a ratio of normalising constants directly. If the easy end of the</span>
-<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a>ladder is the prior, whose normalising constant is known, the average of the AIS weights estimates the</span>
-<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a>evidence. Murphy writes that this "is generally considered the method of choice for evaluating difficult</span>
-<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a>partition functions". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a>For routine model comparison the <span class="co">[</span><span class="ot">model-comparison entry</span><span class="co">](bayesian-model-comparison.qmd)</span> recommends predictive</span>
-<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a>criteria such as LOO-CV over Bayes factors. When you do need the evidence itself, compute it with a method</span>
-<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a>that visits the prior as well as the posterior, never from posterior draws alone (my summary).</span>
-<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
-<span id="cb3-329"><a href="#cb3-329" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-330"><a href="#cb3-330" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb3-331"><a href="#cb3-331" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting a quiet trace plot.** A chain stuck in one mode mixes well *within* that mode, so its trace,</span>
-<span id="cb3-332"><a href="#cb3-332" aria-hidden="true" tabindex="-1"></a>  autocorrelation and even within-chain diagnostics can look fine. Several chains started far apart are the</span>
-<span id="cb3-333"><a href="#cb3-333" aria-hidden="true" tabindex="-1"></a>  cheapest check (my advice; Murphy's practical default is a medium number of chains, say 3, of medium length,</span>
-<span id="cb3-334"><a href="#cb3-334" aria-hidden="true" tabindex="-1"></a>  with the first half of each discarded). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-335"><a href="#cb3-335" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting that the auxiliary variables must marginalise correctly.** The trick is valid only if</span>
-<span id="cb3-336"><a href="#cb3-336" aria-hidden="true" tabindex="-1"></a>  integrating $z$ out of the joint gives back exactly $p(x)$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> An auxiliary scheme built by</span>
-<span id="cb3-337"><a href="#cb3-337" aria-hidden="true" tabindex="-1"></a>  intuition, without checking that identity, samples the wrong distribution with no warning.</span>
-<span id="cb3-338"><a href="#cb3-338" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading simulated annealing's output as a posterior.** Annealing is a search for one point. The draws</span>
-<span id="cb3-339"><a href="#cb3-339" aria-hidden="true" tabindex="-1"></a>  it makes on the way are from cooled distributions, not from the posterior (my gloss). Use it to find a mode;</span>
-<span id="cb3-340"><a href="#cb3-340" aria-hidden="true" tabindex="-1"></a>  use tempering or another sampler to describe uncertainty.</span>
-<span id="cb3-341"><a href="#cb3-341" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cooling or spacing badly.** Cooling too fast leaves simulated annealing in a local optimum, and cooling</span>
-<span id="cb3-342"><a href="#cb3-342" aria-hidden="true" tabindex="-1"></a>  too slowly wastes time; Murphy calls the choice of schedule one of the method's main drawbacks.</span>
-<span id="cb3-343"><a href="#cb3-343" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The tempering analogue (my gloss) is a ladder with gaps so large that swaps are almost never</span>
-<span id="cb3-344"><a href="#cb3-344" aria-hidden="true" tabindex="-1"></a>  accepted: check the swap acceptance rate.</span>
-<span id="cb3-345"><a href="#cb3-345" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting cluster moves to fix every lattice.** Swendsen–Wang's speed-up is for attractive couplings.</span>
-<span id="cb3-346"><a href="#cb3-346" aria-hidden="true" tabindex="-1"></a>  With negative couplings the model is frustrated, has exponentially many modes, and is hard for any</span>
-<span id="cb3-347"><a href="#cb3-347" aria-hidden="true" tabindex="-1"></a>  algorithm. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-348"><a href="#cb3-348" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reporting a harmonic-mean Bayes factor.** Its answer barely depends on the prior, which is exactly the</span>
-<span id="cb3-349"><a href="#cb3-349" aria-hidden="true" tabindex="-1"></a>  thing a Bayes factor is sensitive to. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Recompute with AIS or another method that uses the prior,</span>
-<span id="cb3-350"><a href="#cb3-350" aria-hidden="true" tabindex="-1"></a>  or compare models predictively.</span>
-<span id="cb3-351"><a href="#cb3-351" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using the candidate method on a multimodal posterior.** Its estimate of the posterior density at one</span>
-<span id="cb3-352"><a href="#cb3-352" aria-hidden="true" tabindex="-1"></a>  point assumes every mode has been found. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-353"><a href="#cb3-353" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-354"><a href="#cb3-354" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-355"><a href="#cb3-355" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb3-356"><a href="#cb3-356" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-357"><a href="#cb3-357" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb3-358"><a href="#cb3-358" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*, §24.4.5 "How many chains?":** one long chain</span>
-<span id="cb3-359"><a href="#cb3-359" aria-hidden="true" tabindex="-1"></a>  against many short ones; the practical default of about 3 chains of medium length with the first half</span>
-<span id="cb3-360"><a href="#cb3-360" aria-hidden="true" tabindex="-1"></a>  discarded.</span>
-<span id="cb3-361"><a href="#cb3-361" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §24.5 "Auxiliary variable MCMC":** the two conditions on the joint; **§24.5.1** the latent-score</span>
-<span id="cb3-362"><a href="#cb3-362" aria-hidden="true" tabindex="-1"></a>  probit Gibbs sampler (Exercise 24.6), logistic regression via the Kolmogorov–Smirnov mixture (Holmes and Held</span>
-<span id="cb3-363"><a href="#cb3-363" aria-hidden="true" tabindex="-1"></a>  2006) or the Student-$t$ approximation with about 8 degrees of freedom (Albert and Chib 1993), sampling the</span>
-<span id="cb3-364"><a href="#cb3-364" aria-hidden="true" tabindex="-1"></a>  degrees of freedom over a grid and the prior variance as a Bayesian alternative to cross-validation,</span>
-<span id="cb3-365"><a href="#cb3-365" aria-hidden="true" tabindex="-1"></a>  Table 24.1 of probit and logit algorithms; **§24.5.2** slice sampling (Neal 2003a), stepping out and</span>
-<span id="cb3-366"><a href="#cb3-366" aria-hidden="true" tabindex="-1"></a>  shrinkage, the comparison with Gibbs and MH; **§24.5.3** Swendsen–Wang (Swendsen and Wang 1987), bond</span>
-<span id="cb3-367"><a href="#cb3-367" aria-hidden="true" tabindex="-1"></a>  variables, cluster flips, fast mixing near and below the critical temperature, the failure for frustrated</span>
-<span id="cb3-368"><a href="#cb3-368" aria-hidden="true" tabindex="-1"></a>  systems (Jerrum and Sinclair 1993, 1996); **§24.5.4** hybrid/Hamiltonian MCMC as momentum auxiliary</span>
-<span id="cb3-369"><a href="#cb3-369" aria-hidden="true" tabindex="-1"></a>  variables, leapfrog settings and Hoffman and Gelman (2011).</span>
-<span id="cb3-370"><a href="#cb3-370" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §24.6 "Annealing methods":** the Boltzmann distribution and computational temperature;</span>
-<span id="cb3-371"><a href="#cb3-371" aria-hidden="true" tabindex="-1"></a>  **§24.6.1** simulated annealing (Kirkpatrick et al. 1983), the acceptance rule, exponential cooling and</span>
-<span id="cb3-372"><a href="#cb3-372" aria-hidden="true" tabindex="-1"></a>  its drawbacks; **§24.6.2** annealed importance sampling (Neal 2001), the geometric ladder and the weights;</span>
-<span id="cb3-373"><a href="#cb3-373" aria-hidden="true" tabindex="-1"></a>  **§24.6.3** parallel tempering (Earl and Deem 2005).</span>
-<span id="cb3-374"><a href="#cb3-374" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §24.7 "Approximating the marginal likelihood":** the candidate method (Chib 1995) and its</span>
-<span id="cb3-375"><a href="#cb3-375" aria-hidden="true" tabindex="-1"></a>  failure with several modes (Neal 1998); the harmonic-mean estimate (Newton and Raftery 1994), Neal's verdict</span>
-<span id="cb3-376"><a href="#cb3-376" aria-hidden="true" tabindex="-1"></a>  and the insensitivity argument; AIS as the method of choice. Review: Gelman and Meng (1998).</span>
-<span id="cb3-377"><a href="#cb3-377" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Murphy's:** the social-science examples (turnout propensity, ideal points, label switching);</span>
-<span id="cb3-378"><a href="#cb3-378" aria-hidden="true" tabindex="-1"></a>  the simulation and every number in the figure; the swap-acceptance rule for parallel tempering in the</span>
-<span id="cb3-379"><a href="#cb3-379" aria-hidden="true" tabindex="-1"></a>  appendix (standard, but not written out in Murphy's one-paragraph section); the reading of slice sampling as a</span>
-<span id="cb3-380"><a href="#cb3-380" aria-hidden="true" tabindex="-1"></a>  default inside Gibbs; the low-likelihood-draws explanation of the harmonic mean's failure.</span>
-<span id="cb3-381"><a href="#cb3-381" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-382"><a href="#cb3-382" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-383"><a href="#cb3-383" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
-<span id="cb3-384"><a href="#cb3-384" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-385"><a href="#cb3-385" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb3-386"><a href="#cb3-386" aria-hidden="true" tabindex="-1"></a>**Auxiliary variables.** Choose $p(x, z)$ with $\sum_z p(x, z) = p(x)$ (or the integral). Any valid MCMC</span>
-<span id="cb3-387"><a href="#cb3-387" aria-hidden="true" tabindex="-1"></a>sampler on $(x, z)$ yields, after discarding $z$, draws from $p(x)$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-388"><a href="#cb3-388" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-389"><a href="#cb3-389" aria-hidden="true" tabindex="-1"></a>**Probit data augmentation.** With $z_i = \mathbf{w}^\top\mathbf{x}_i + \epsilon_i$, $\epsilon_i \sim N(0, 1)$ and</span>
-<span id="cb3-390"><a href="#cb3-390" aria-hidden="true" tabindex="-1"></a>$y_i = \mathbb{I}(z_i \ge 0)$, the full conditionals are $p(\mathbf{w} \mid \mathbf{z}, D)$ Gaussian (under a</span>
-<span id="cb3-391"><a href="#cb3-391" aria-hidden="true" tabindex="-1"></a>Gaussian prior) and $p(z_i \mid \mathbf{x}_i, y_i, \mathbf{w})$ a normal truncated to $[0, \infty)$ if $y_i = 1$ and</span>
-<span id="cb3-392"><a href="#cb3-392" aria-hidden="true" tabindex="-1"></a>to $(-\infty, 0)$ if $y_i = 0$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> For the logit, Albert and Chib's approximation uses</span>
-<span id="cb3-393"><a href="#cb3-393" aria-hidden="true" tabindex="-1"></a>$\lambda_i \sim \text{Ga}(\nu/2, \nu/2)$, $\epsilon_i \sim N(0, \lambda_i^{-1})$, which makes $\epsilon_i$ Student-$t$</span>
-<span id="cb3-394"><a href="#cb3-394" aria-hidden="true" tabindex="-1"></a>with $\nu \approx 8$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-395"><a href="#cb3-395" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-396"><a href="#cb3-396" aria-hidden="true" tabindex="-1"></a>**Slice sampling.** Define $\hat p(x, u) = 1/Z_p$ when $0 \le u \le \tilde p(x)$ and 0 otherwise, with</span>
-<span id="cb3-397"><a href="#cb3-397" aria-hidden="true" tabindex="-1"></a>$Z_p = \int \tilde p(x)\,dx$. Then $\int \hat p(x, u)\,du = \tilde p(x)/Z_p = p(x)$, and the full conditionals are</span>
-<span id="cb3-398"><a href="#cb3-398" aria-hidden="true" tabindex="-1"></a>$u \mid x \sim U<span class="co">[</span><span class="ot">0, \tilde p(x)</span><span class="co">]</span>$ and $x \mid u \sim U(A)$ with $A = <span class="sc">\{</span>x : \tilde p(x) \ge u<span class="sc">\}</span>$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-399"><a href="#cb3-399" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-400"><a href="#cb3-400" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** pick a height under the curve at your current point, then pick a new point anywhere the</span></span>
-<span id="cb3-401"><a href="#cb3-401" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; curve is at least that high.</span></span>
-<span id="cb3-402"><a href="#cb3-402" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-403"><a href="#cb3-403" aria-hidden="true" tabindex="-1"></a>**Swendsen–Wang.** For an edge between agreeing sites, the bond is switched on with probability</span>
-<span id="cb3-404"><a href="#cb3-404" aria-hidden="true" tabindex="-1"></a>$1 - e^{-2J}$; otherwise it is off. One connected component of switched-on bonds is then picked uniformly at random and</span>
-<span id="cb3-405"><a href="#cb3-405" aria-hidden="true" tabindex="-1"></a>all its sites are set to a common state, $\pm 1$ with equal probability. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-406"><a href="#cb3-406" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-407"><a href="#cb3-407" aria-hidden="true" tabindex="-1"></a>**Simulated annealing.** Propose $x' \sim q(\cdot \mid x_k)$ and accept with probability</span>
-<span id="cb3-408"><a href="#cb3-408" aria-hidden="true" tabindex="-1"></a>$\min<span class="sc">\{</span>1, \exp((f(x_k) - f(x'))/T_k)<span class="sc">\}</span>$, with $T_k = T_0 C^k$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-409"><a href="#cb3-409" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-410"><a href="#cb3-410" aria-hidden="true" tabindex="-1"></a>**Parallel tempering swap (standard; not written out by Murphy).** Chains at temperatures $T_k &lt; T_{k+1}$ target</span>
-<span id="cb3-411"><a href="#cb3-411" aria-hidden="true" tabindex="-1"></a>$\pi(x)^{1/T_k}$ and $\pi(x)^{1/T_{k+1}}$. Proposing to exchange their states $x_k$ and $x_{k+1}$ is a Metropolis move</span>
-<span id="cb3-412"><a href="#cb3-412" aria-hidden="true" tabindex="-1"></a>on the product distribution, accepted with probability</span>
-<span id="cb3-413"><a href="#cb3-413" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-414"><a href="#cb3-414" aria-hidden="true" tabindex="-1"></a>\min\left<span class="sc">\{</span>1,\ \exp\big<span class="co">[</span><span class="ot">(\log\pi(x_{k+1}) - \log\pi(x_k))\,(1/T_k - 1/T_{k+1})\big</span><span class="co">]</span>\right<span class="sc">\}</span>.</span>
-<span id="cb3-415"><a href="#cb3-415" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-416"><a href="#cb3-416" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-417"><a href="#cb3-417" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** a swap that hands the colder chain a more probable state is always accepted; the reverse</span></span>
-<span id="cb3-418"><a href="#cb3-418" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; is accepted only sometimes, so each chain keeps its own target.</span></span>
-<span id="cb3-419"><a href="#cb3-419" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-420"><a href="#cb3-420" aria-hidden="true" tabindex="-1"></a>**Annealed importance sampling.** With $f_j(x) = f_0(x)^{\beta_j} f_n(x)^{1-\beta_j}$, $1 = \beta_0 &gt; \dots &gt; \beta_n = 0$,</span>
-<span id="cb3-421"><a href="#cb3-421" aria-hidden="true" tabindex="-1"></a>and transitions $T_j$ that leave $p_j$ invariant, draw $z_{n-1} \sim p_n$, then $z_{j-1} \sim T_j(z_j, \cdot)$ down to</span>
-<span id="cb3-422"><a href="#cb3-422" aria-hidden="true" tabindex="-1"></a>$z_0$, and weight</span>
-<span id="cb3-423"><a href="#cb3-423" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-424"><a href="#cb3-424" aria-hidden="true" tabindex="-1"></a>w = \frac{f_{n-1}(z_{n-1})}{f_n(z_{n-1})}\,\frac{f_{n-2}(z_{n-2})}{f_{n-1}(z_{n-2})} \cdots \frac{f_0(z_0)}{f_1(z_0)}.</span>
-<span id="cb3-425"><a href="#cb3-425" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-426"><a href="#cb3-426" aria-hidden="true" tabindex="-1"></a>Correctness follows by viewing the procedure as importance sampling on the extended space</span>
-<span id="cb3-427"><a href="#cb3-427" aria-hidden="true" tabindex="-1"></a>$(z_0, \dots, z_{n-1})$, using the reversed transitions $\tilde T_j(z, z') = T_j(z', z) f_j(z')/f_j(z)$. The average</span>
-<span id="cb3-428"><a href="#cb3-428" aria-hidden="true" tabindex="-1"></a>weight estimates the ratio of normalising constants $Z_0/Z_n$; with the prior at the easy end, that ratio is the</span>
-<span id="cb3-429"><a href="#cb3-429" aria-hidden="true" tabindex="-1"></a>evidence. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-430"><a href="#cb3-430" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-431"><a href="#cb3-431" aria-hidden="true" tabindex="-1"></a>**Candidate method.** For any $\theta$,</span>
-<span id="cb3-432"><a href="#cb3-432" aria-hidden="true" tabindex="-1"></a>$p(D \mid M) = p(D \mid \theta, M)\,p(\theta \mid M) / p(\theta \mid D, M)$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
-<span id="cb3-433"><a href="#cb3-433" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-434"><a href="#cb3-434" aria-hidden="true" tabindex="-1"></a>**Harmonic mean.** Since $\int \frac{1}{p(D \mid \theta)}\, p(\theta \mid D)\, d\theta = \frac{1}{p(D)}$,</span>
-<span id="cb3-435"><a href="#cb3-435" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-436"><a href="#cb3-436" aria-hidden="true" tabindex="-1"></a>\frac{1}{p(D)} \approx \frac{1}{S}\sum_{s=1}^{S} \frac{1}{p(D \mid \theta_s)}, \qquad \theta_s \sim p(\theta \mid D).</span>
-<span id="cb3-437"><a href="#cb3-437" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb3-438"><a href="#cb3-438" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The identity is exact; the estimator's variance is the problem, since the terms are largest</span>
-<span id="cb3-439"><a href="#cb3-439" aria-hidden="true" tabindex="-1"></a>exactly where posterior draws are rarest (my gloss).</span>
-<span id="cb3-440"><a href="#cb3-440" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb3-441"><a href="#cb3-441" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-442"><a href="#cb3-442" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb3-443"><a href="#cb3-443" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-444"><a href="#cb3-444" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">MCMC in depth</span><span class="co">](mcmc-in-depth.qmd)</span> (Metropolis–Hastings, Gibbs, HMC and the diagnostics</span>
-<span id="cb3-445"><a href="#cb3-445" aria-hidden="true" tabindex="-1"></a>  that cannot see a missing mode) and <span class="co">[</span><span class="ot">credible intervals &amp; computation</span><span class="co">](credible-intervals-and-computation.qmd)</span>.</span>
-<span id="cb3-446"><a href="#cb3-446" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Uses:** the latent-score view of <span class="co">[</span><span class="ot">limited dependent variables</span><span class="co">](../03-regression/limited-dependent-variables.qmd)</span></span>
-<span id="cb3-447"><a href="#cb3-447" aria-hidden="true" tabindex="-1"></a>  and the importance weights of <span class="co">[</span><span class="ot">particle filtering</span><span class="co">](../04-predictive/particle-filtering.qmd#sec-is)</span>.</span>
-<span id="cb3-448"><a href="#cb3-448" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">Bayesian model comparison</span><span class="co">](bayesian-model-comparison.qmd)</span>, which needs the evidence this entry</span>
-<span id="cb3-449"><a href="#cb3-449" aria-hidden="true" tabindex="-1"></a>  shows how to compute, and <span class="co">[</span><span class="ot">hierarchical Bayesian models</span><span class="co">](hierarchical-bayesian-models.qmd)</span>.</span>
-<span id="cb3-450"><a href="#cb3-450" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Multimodal posteriors in practice:** <span class="co">[</span><span class="ot">mixture models &amp; EM</span><span class="co">](../ml-track/mixture-models-and-em.qmd)</span> and</span>
-<span id="cb3-451"><a href="#cb3-451" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">Dirichlet process mixtures</span><span class="co">](../ml-track/dirichlet-process-mixtures.qmd)</span>; the Ising model behind Swendsen–Wang is</span>
-<span id="cb3-452"><a href="#cb3-452" aria-hidden="true" tabindex="-1"></a>  in <span class="co">[</span><span class="ot">Markov random fields</span><span class="co">](../ml-track/markov-random-fields.qmd)</span>.</span>
-<span id="cb3-453"><a href="#cb3-453" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Same physics, other tracks:** simulated annealing in</span>
-<span id="cb3-454"><a href="#cb3-454" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">complex adaptive systems</span><span class="co">](../complexity/complex-adaptive-systems.qmd)</span>; the fast alternative to sampling is</span>
-<span id="cb3-455"><a href="#cb3-455" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">variational inference</span><span class="co">](../ml-track/variational-inference.qmd)</span>.</span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Left, trace plots of x over 4,000 iterations: the grey random-walk chain stays around −4, while the orange parallel-tempering chain jumps repeatedly between about −4 and +4. Right, histograms of all draws against the two-humped target curve (a small hump at −4, a larger one at +4): the tempering draws (orange outline) follow the target, while the random-walk draws (grey bars) pile into the left hump and underfill the right one."</span></span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (both samplers by hand with numpy)"</span></span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">7</span>)</span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a><span class="co"># Target: a two-humped posterior, 30% of its mass near -4 and 70% near +4.</span></span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a>w, mu, sd <span class="op">=</span> np.array([<span class="fl">0.3</span>, <span class="fl">0.7</span>]), np.array([<span class="op">-</span><span class="fl">4.0</span>, <span class="fl">4.0</span>]), <span class="fl">1.0</span></span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> log_target(x):</span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a>    comps <span class="op">=</span> np.log(w) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> ((x <span class="op">-</span> mu) <span class="op">/</span> sd) <span class="op">**</span> <span class="dv">2</span></span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> comps.<span class="bu">max</span>()</span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> m <span class="op">+</span> math.log(np.exp(comps <span class="op">-</span> m).<span class="bu">sum</span>())</span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a>n_iter, step <span class="op">=</span> <span class="dv">20_000</span>, <span class="fl">1.0</span></span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a><span class="co"># (1) random-walk Metropolis at temperature 1, started in the small mode</span></span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>x, lp <span class="op">=</span> <span class="op">-</span><span class="fl">4.0</span>, log_target(<span class="op">-</span><span class="fl">4.0</span>)</span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>rw <span class="op">=</span> np.empty(n_iter)</span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(n_iter):</span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>    prop <span class="op">=</span> x <span class="op">+</span> step <span class="op">*</span> rng.normal()</span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>    lp_prop <span class="op">=</span> log_target(prop)</span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> math.log(rng.uniform()) <span class="op">&lt;</span> lp_prop <span class="op">-</span> lp:</span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>        x, lp <span class="op">=</span> prop, lp_prop</span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>    rw[t] <span class="op">=</span> x</span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a><span class="co"># (2) parallel tempering: chain k targets p(x)^(1/T_k); neighbours propose swaps</span></span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>temps <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">2.5</span>, <span class="fl">6.0</span>, <span class="fl">15.0</span>])</span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>K <span class="op">=</span> <span class="bu">len</span>(temps)</span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.full(K, <span class="op">-</span><span class="fl">4.0</span>)</span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>lps <span class="op">=</span> np.array([log_target(v) <span class="cf">for</span> v <span class="kw">in</span> xs])</span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>pt <span class="op">=</span> np.empty(n_iter)</span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>n_swap_try <span class="op">=</span> n_swap_ok <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(n_iter):</span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K):</span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>        prop <span class="op">=</span> xs[k] <span class="op">+</span> step <span class="op">*</span> math.sqrt(temps[k]) <span class="op">*</span> rng.normal()</span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>        lp_prop <span class="op">=</span> log_target(prop)</span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> math.log(rng.uniform()) <span class="op">&lt;</span> (lp_prop <span class="op">-</span> lps[k]) <span class="op">/</span> temps[k]:</span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>            xs[k], lps[k] <span class="op">=</span> prop, lp_prop</span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> rng.integers(K <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>    n_swap_try <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>    a <span class="op">=</span> (lps[k <span class="op">+</span> <span class="dv">1</span>] <span class="op">-</span> lps[k]) <span class="op">*</span> (<span class="dv">1</span> <span class="op">/</span> temps[k] <span class="op">-</span> <span class="dv">1</span> <span class="op">/</span> temps[k <span class="op">+</span> <span class="dv">1</span>])</span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> math.log(rng.uniform()) <span class="op">&lt;</span> a:</span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>        xs[[k, k <span class="op">+</span> <span class="dv">1</span>]] <span class="op">=</span> xs[[k <span class="op">+</span> <span class="dv">1</span>, k]]</span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>        lps[[k, k <span class="op">+</span> <span class="dv">1</span>]] <span class="op">=</span> lps[[k <span class="op">+</span> <span class="dv">1</span>, k]]</span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a>        n_swap_ok <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>    pt[t] <span class="op">=</span> xs[<span class="dv">0</span>]</span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> hops(chain):</span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>    side <span class="op">=</span> chain <span class="op">&gt;</span> <span class="dv">0</span></span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(side[<span class="dv">1</span>:] <span class="op">!=</span> side[:<span class="op">-</span><span class="dv">1</span>]))</span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a><span class="co"># (3) the evidence of a conjugate normal-mean model: exact vs harmonic mean of the likelihood</span></span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>n_obs <span class="op">=</span> <span class="dv">20</span></span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> rng.normal(<span class="fl">1.0</span>, <span class="fl">1.0</span>, n_obs)</span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> evidence_check(prior_sd, runs<span class="op">=</span><span class="dv">20</span>, draws<span class="op">=</span><span class="dv">5_000</span>):</span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>    prec <span class="op">=</span> n_obs <span class="op">+</span> <span class="dv">1</span> <span class="op">/</span> prior_sd<span class="op">**</span><span class="dv">2</span></span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>    post_mean, post_sd <span class="op">=</span> y.<span class="bu">sum</span>() <span class="op">/</span> prec, <span class="dv">1</span> <span class="op">/</span> math.sqrt(prec)</span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a>    exact <span class="op">=</span> (<span class="op">-</span><span class="fl">0.5</span> <span class="op">*</span> n_obs <span class="op">*</span> math.log(<span class="dv">2</span> <span class="op">*</span> math.pi) <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> (y<span class="op">**</span><span class="dv">2</span>).<span class="bu">sum</span>()</span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>             <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> y.<span class="bu">sum</span>()<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> prec <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> math.log(prior_sd<span class="op">**</span><span class="dv">2</span> <span class="op">*</span> prec))</span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>    est <span class="op">=</span> []</span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(runs):</span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>        th <span class="op">=</span> rng.normal(post_mean, post_sd, draws)</span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>        neg_ll <span class="op">=</span> <span class="fl">0.5</span> <span class="op">*</span> n_obs <span class="op">*</span> math.log(<span class="dv">2</span> <span class="op">*</span> math.pi) <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> ((y[<span class="va">None</span>, :] <span class="op">-</span> th[:, <span class="va">None</span>]) <span class="op">**</span> <span class="dv">2</span>).<span class="bu">sum</span>(<span class="dv">1</span>)</span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> neg_ll.<span class="bu">max</span>()</span>
+<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>        est.append(<span class="op">-</span>(m <span class="op">+</span> math.log(np.mean(np.exp(neg_ll <span class="op">-</span> m)))))</span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> exact, np.array(est)</span>
+<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a>ev <span class="op">=</span> {s: evidence_check(s) <span class="cf">for</span> s <span class="kw">in</span> (<span class="fl">10.0</span>, <span class="fl">100.0</span>)}</span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.8</span>), gridspec_kw<span class="op">=</span>{<span class="st">"width_ratios"</span>: [<span class="fl">1.6</span>, <span class="dv">1</span>]})</span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">0</span>]</span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a>show <span class="op">=</span> <span class="dv">4_000</span></span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>ax.plot(rw[:show], color<span class="op">=</span><span class="st">"#8a8a7e"</span>, lw<span class="op">=</span><span class="fl">0.6</span>, label<span class="op">=</span><span class="st">"random-walk Metropolis"</span>)</span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>ax.plot(pt[:show], color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">0.6</span>, label<span class="op">=</span><span class="st">"parallel tempering (T = 1 chain)"</span>)</span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"iteration"</span>)</span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"x"</span>)</span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(a) traces: one chain is stuck, one hops"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> axes[<span class="dv">1</span>]</span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> np.linspace(<span class="op">-</span><span class="dv">8</span>, <span class="dv">8</span>, <span class="dv">400</span>)</span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a>dens <span class="op">=</span> np.exp([log_target(g) <span class="cf">for</span> g <span class="kw">in</span> grid]) <span class="op">/</span> math.sqrt(<span class="dv">2</span> <span class="op">*</span> math.pi)</span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a>bins <span class="op">=</span> np.linspace(<span class="op">-</span><span class="dv">8</span>, <span class="dv">8</span>, <span class="dv">50</span>)</span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a>ax.hist(rw, bins<span class="op">=</span>bins, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span><span class="st">"#b7b6a8"</span>, label<span class="op">=</span><span class="st">"random-walk draws"</span>)</span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>ax.hist(pt, bins<span class="op">=</span>bins, density<span class="op">=</span><span class="va">True</span>, histtype<span class="op">=</span><span class="st">"step"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"tempering draws"</span>)</span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>ax.plot(grid, dens, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="fl">1.2</span>, label<span class="op">=</span><span class="st">"target"</span>)</span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"x"</span>)</span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"(b) where the draws land"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, fontsize<span class="op">=</span><span class="dv">8</span>, frameon<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Share of draws in the right-hand mode (true share 70%): random-walk Metropolis </span><span class="sc">{</span>np<span class="sc">.</span>mean(rw <span class="op">&gt;</span> <span class="dv">0</span>)<span class="sc">:.0%}</span><span class="ss">, "</span></span>
+<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"parallel tempering </span><span class="sc">{</span>np<span class="sc">.</span>mean(pt <span class="op">&gt;</span> <span class="dv">0</span>)<span class="sc">:.0%}</span><span class="ss">."</span>)</span>
+<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Crossings between the modes in </span><span class="sc">{</span>n_iter<span class="sc">:,}</span><span class="ss"> iterations: random walk </span><span class="sc">{</span>hops(rw)<span class="sc">}</span><span class="ss">, tempering </span><span class="sc">{</span>hops(pt)<span class="sc">}</span><span class="ss">; "</span></span>
+<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span>n_swap_ok <span class="op">/</span> n_swap_try<span class="sc">:.0%}</span><span class="ss"> of proposed swaps between neighbouring temperatures were accepted."</span>)</span>
+<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s_, (exact, est) <span class="kw">in</span> ev.items():</span>
+<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Log evidence with a N(0, </span><span class="sc">{</span>s_<span class="sc">:.0f}</span><span class="ss">²) prior on the mean: exact </span><span class="sc">{</span>exact<span class="sc">:.2f}</span><span class="ss">; harmonic-mean "</span></span>
+<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"estimate over </span><span class="sc">{</span><span class="bu">len</span>(est)<span class="sc">}</span><span class="ss"> runs of 5,000 posterior draws: mean </span><span class="sc">{</span>est<span class="sc">.</span>mean()<span class="sc">:.2f}</span><span class="ss"> "</span></span>
+<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"(range </span><span class="sc">{</span>est<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:.2f}</span><span class="ss"> to </span><span class="sc">{</span>est<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="ss">)."</span>)</span>
+<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a>Three things to read off it.</span>
+<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>**A stuck chain looks calm.** The random walk's trace in panel (a) is a tidy band around $-4$. Nothing about it</span>
+<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>suggests a problem; it simply never learns that most of the mass is elsewhere. A step of size 1 would have to</span>
+<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>string together many unlikely moves to cross a valley several units wide, so crossings are rare (the printed</span>
+<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a>count shows how rare). Any summary from this chain, a mean, an interval, a probability that $x &gt; 0$, would be</span>
+<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a>badly wrong.</span>
+<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a>**Hot chains do the travelling.** At temperature 15 the valley is shallow and that chain crosses it easily.</span>
+<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>Swaps pass its positions down the ladder, so the $T = 1$ chain keeps arriving in the other hump. The printed share</span>
+<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>of draws in the right-hand hump comes close to the true 70%, and a large fraction of proposed swaps are</span>
+<span id="cb3-286"><a href="#cb3-286" aria-hidden="true" tabindex="-1"></a>accepted, which is the sign of a well-spaced ladder (my reading; with temperatures too far apart, swaps would</span>
+<span id="cb3-287"><a href="#cb3-287" aria-hidden="true" tabindex="-1"></a>almost all be refused and the ladder would stop working).</span>
+<span id="cb3-288"><a href="#cb3-288" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-289"><a href="#cb3-289" aria-hidden="true" tabindex="-1"></a>**The harmonic mean is confidently wrong.** The last printed lines come from a simple normal-mean model whose</span>
+<span id="cb3-290"><a href="#cb3-290" aria-hidden="true" tabindex="-1"></a>log evidence has a formula. The harmonic-mean estimate misses the exact value by several log units, and its</span>
+<span id="cb3-291"><a href="#cb3-291" aria-hidden="true" tabindex="-1"></a>twenty runs agree closely with each other, so the error would not show up as noise. Widening the prior tenfold</span>
+<span id="cb3-292"><a href="#cb3-292" aria-hidden="true" tabindex="-1"></a>lowers the exact log evidence by about $\log 10 \approx 2.3$; the harmonic-mean estimate barely moves. The next</span>
+<span id="cb3-293"><a href="#cb3-293" aria-hidden="true" tabindex="-1"></a>section explains why.</span>
+<span id="cb3-294"><a href="#cb3-294" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-295"><a href="#cb3-295" aria-hidden="true" tabindex="-1"></a><span class="fu">## Estimating the evidence {#sec-evidence}</span></span>
+<span id="cb3-296"><a href="#cb3-296" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-297"><a href="#cb3-297" aria-hidden="true" tabindex="-1"></a>The marginal likelihood $p(D \mid M) = \int p(D \mid \theta, M)\, p(\theta \mid M)\, d\theta$ is, in Murphy's</span>
+<span id="cb3-298"><a href="#cb3-298" aria-hidden="true" tabindex="-1"></a>words, "a key quantity for Bayesian model selection", and it is often intractable, for example with</span>
+<span id="cb3-299"><a href="#cb3-299" aria-hidden="true" tabindex="-1"></a>non-conjugate priors or hidden variables. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> He reviews three Monte Carlo approaches and refers to</span>
+<span id="cb3-300"><a href="#cb3-300" aria-hidden="true" tabindex="-1"></a>Gelman and Meng (1998) for more. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-301"><a href="#cb3-301" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-302"><a href="#cb3-302" aria-hidden="true" tabindex="-1"></a>**The candidate method** (Chib 1995) uses an identity that holds at any parameter value: the evidence equals</span>
+<span id="cb3-303"><a href="#cb3-303" aria-hidden="true" tabindex="-1"></a>likelihood times prior divided by posterior, all evaluated at that value. The likelihood and prior are easy to</span>
+<span id="cb3-304"><a href="#cb3-304" aria-hidden="true" tabindex="-1"></a>evaluate; the posterior density at the chosen point is estimated from MCMC output. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Murphy's</span>
+<span id="cb3-305"><a href="#cb3-305" aria-hidden="true" tabindex="-1"></a>objection is that the estimate assumes the posterior approximation has covered all of the posterior's modes,</span>
+<span id="cb3-306"><a href="#cb3-306" aria-hidden="true" tabindex="-1"></a>which is rarely possible, so the method can be very inaccurate in practice (Neal 1998). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> That</span>
+<span id="cb3-307"><a href="#cb3-307" aria-hidden="true" tabindex="-1"></a>links it straight back to the stuck chain above.</span>
+<span id="cb3-308"><a href="#cb3-308" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-309"><a href="#cb3-309" aria-hidden="true" tabindex="-1"></a>**The harmonic-mean estimate** (Newton and Raftery 1994) takes the posterior draws you already have and</span>
+<span id="cb3-310"><a href="#cb3-310" aria-hidden="true" tabindex="-1"></a>averages the reciprocal of the likelihood at each; the reciprocal of that average estimates the evidence. The</span>
+<span id="cb3-311"><a href="#cb3-311" aria-hidden="true" tabindex="-1"></a>identity behind it is correct. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Murphy reports that the method "works very poorly", quotes Radford</span>
+<span id="cb3-312"><a href="#cb3-312" aria-hidden="true" tabindex="-1"></a>Neal calling it "the worst Monte Carlo method ever", and says "We only mention this method in order to warn</span>
+<span id="cb3-313"><a href="#cb3-313" aria-hidden="true" tabindex="-1"></a>against its use". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> His reason is the one the figure shows: the estimate uses only posterior draws,</span>
+<span id="cb3-314"><a href="#cb3-314" aria-hidden="true" tabindex="-1"></a>and "the posterior is often very insensitive to the prior, whereas the marginal likelihood is not". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-315"><a href="#cb3-315" aria-hidden="true" tabindex="-1"></a>A wider prior barely changes where the posterior draws fall, so it barely changes the estimate, even though it</span>
+<span id="cb3-316"><a href="#cb3-316" aria-hidden="true" tabindex="-1"></a>changes the evidence a great deal. In my reading there is a second problem: the average is dominated by the</span>
+<span id="cb3-317"><a href="#cb3-317" aria-hidden="true" tabindex="-1"></a>rare draws with very low likelihood, which posterior sampling almost never produces, so the estimate is stable</span>
+<span id="cb3-318"><a href="#cb3-318" aria-hidden="true" tabindex="-1"></a>across runs and still wrong.</span>
+<span id="cb3-319"><a href="#cb3-319" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-320"><a href="#cb3-320" aria-hidden="true" tabindex="-1"></a>**Annealed importance sampling** estimates a ratio of normalising constants directly. If the easy end of the</span>
+<span id="cb3-321"><a href="#cb3-321" aria-hidden="true" tabindex="-1"></a>ladder is the prior, whose normalising constant is known, the average of the AIS weights estimates the</span>
+<span id="cb3-322"><a href="#cb3-322" aria-hidden="true" tabindex="-1"></a>evidence. Murphy writes that this "is generally considered the method of choice for evaluating difficult</span>
+<span id="cb3-323"><a href="#cb3-323" aria-hidden="true" tabindex="-1"></a>partition functions". <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-324"><a href="#cb3-324" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-325"><a href="#cb3-325" aria-hidden="true" tabindex="-1"></a>For routine model comparison the <span class="co">[</span><span class="ot">model-comparison entry</span><span class="co">](bayesian-model-comparison.qmd)</span> recommends predictive</span>
+<span id="cb3-326"><a href="#cb3-326" aria-hidden="true" tabindex="-1"></a>criteria such as LOO-CV over Bayes factors. When you do need the evidence itself, compute it with a method</span>
+<span id="cb3-327"><a href="#cb3-327" aria-hidden="true" tabindex="-1"></a>that visits the prior as well as the posterior, never from posterior draws alone (my summary).</span>
+<span id="cb3-328"><a href="#cb3-328" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-329"><a href="#cb3-329" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls {#sec-pitfalls}</span></span>
+<span id="cb3-330"><a href="#cb3-330" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-331"><a href="#cb3-331" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb3-332"><a href="#cb3-332" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting a quiet trace plot.** A chain stuck in one mode mixes well *within* that mode, so its trace,</span>
+<span id="cb3-333"><a href="#cb3-333" aria-hidden="true" tabindex="-1"></a>  autocorrelation and even within-chain diagnostics can look fine. Several chains started far apart are the</span>
+<span id="cb3-334"><a href="#cb3-334" aria-hidden="true" tabindex="-1"></a>  cheapest check (my advice; Murphy's practical default is a medium number of chains, say 3, of medium length,</span>
+<span id="cb3-335"><a href="#cb3-335" aria-hidden="true" tabindex="-1"></a>  with the first half of each discarded). <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-336"><a href="#cb3-336" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Forgetting that the auxiliary variables must marginalise correctly.** The trick is valid only if</span>
+<span id="cb3-337"><a href="#cb3-337" aria-hidden="true" tabindex="-1"></a>  integrating $z$ out of the joint gives back exactly $p(x)$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> An auxiliary scheme built by</span>
+<span id="cb3-338"><a href="#cb3-338" aria-hidden="true" tabindex="-1"></a>  intuition, without checking that identity, samples the wrong distribution with no warning.</span>
+<span id="cb3-339"><a href="#cb3-339" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading simulated annealing's output as a posterior.** Annealing is a search for one point. The draws</span>
+<span id="cb3-340"><a href="#cb3-340" aria-hidden="true" tabindex="-1"></a>  it makes on the way are from cooled distributions, not from the posterior (my gloss). Use it to find a mode;</span>
+<span id="cb3-341"><a href="#cb3-341" aria-hidden="true" tabindex="-1"></a>  use tempering or another sampler to describe uncertainty.</span>
+<span id="cb3-342"><a href="#cb3-342" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cooling or spacing badly.** Cooling too fast leaves simulated annealing in a local optimum, and cooling</span>
+<span id="cb3-343"><a href="#cb3-343" aria-hidden="true" tabindex="-1"></a>  too slowly wastes time; Murphy calls the choice of schedule one of the method's main drawbacks.</span>
+<span id="cb3-344"><a href="#cb3-344" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The tempering analogue (my gloss) is a ladder with gaps so large that swaps are almost never</span>
+<span id="cb3-345"><a href="#cb3-345" aria-hidden="true" tabindex="-1"></a>  accepted: check the swap acceptance rate.</span>
+<span id="cb3-346"><a href="#cb3-346" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting cluster moves to fix every lattice.** Swendsen–Wang's speed-up is for attractive couplings.</span>
+<span id="cb3-347"><a href="#cb3-347" aria-hidden="true" tabindex="-1"></a>  With negative couplings the model is frustrated, has exponentially many modes, and is hard for any</span>
+<span id="cb3-348"><a href="#cb3-348" aria-hidden="true" tabindex="-1"></a>  algorithm. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-349"><a href="#cb3-349" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reporting a harmonic-mean Bayes factor.** Its answer barely depends on the prior, which is exactly the</span>
+<span id="cb3-350"><a href="#cb3-350" aria-hidden="true" tabindex="-1"></a>  thing a Bayes factor is sensitive to. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> Recompute with AIS or another method that uses the prior,</span>
+<span id="cb3-351"><a href="#cb3-351" aria-hidden="true" tabindex="-1"></a>  or compare models predictively.</span>
+<span id="cb3-352"><a href="#cb3-352" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using the candidate method on a multimodal posterior.** Its estimate of the posterior density at one</span>
+<span id="cb3-353"><a href="#cb3-353" aria-hidden="true" tabindex="-1"></a>  point assumes every mode has been found. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-354"><a href="#cb3-354" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-355"><a href="#cb3-355" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-356"><a href="#cb3-356" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb3-357"><a href="#cb3-357" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-358"><a href="#cb3-358" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb3-359"><a href="#cb3-359" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, *Machine Learning: A Probabilistic Perspective*, §24.4.5 "How many chains?":** one long chain</span>
+<span id="cb3-360"><a href="#cb3-360" aria-hidden="true" tabindex="-1"></a>  against many short ones; the practical default of about 3 chains of medium length with the first half</span>
+<span id="cb3-361"><a href="#cb3-361" aria-hidden="true" tabindex="-1"></a>  discarded.</span>
+<span id="cb3-362"><a href="#cb3-362" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §24.5 "Auxiliary variable MCMC":** the two conditions on the joint; **§24.5.1** the latent-score</span>
+<span id="cb3-363"><a href="#cb3-363" aria-hidden="true" tabindex="-1"></a>  probit Gibbs sampler (Exercise 24.6), logistic regression via the Kolmogorov–Smirnov mixture (Holmes and Held</span>
+<span id="cb3-364"><a href="#cb3-364" aria-hidden="true" tabindex="-1"></a>  2006) or the Student-$t$ approximation with about 8 degrees of freedom (Albert and Chib 1993), sampling the</span>
+<span id="cb3-365"><a href="#cb3-365" aria-hidden="true" tabindex="-1"></a>  degrees of freedom over a grid and the prior variance as a Bayesian alternative to cross-validation,</span>
+<span id="cb3-366"><a href="#cb3-366" aria-hidden="true" tabindex="-1"></a>  Table 24.1 of probit and logit algorithms; **§24.5.2** slice sampling (Neal 2003a), stepping out and</span>
+<span id="cb3-367"><a href="#cb3-367" aria-hidden="true" tabindex="-1"></a>  shrinkage, the comparison with Gibbs and MH; **§24.5.3** Swendsen–Wang (Swendsen and Wang 1987), bond</span>
+<span id="cb3-368"><a href="#cb3-368" aria-hidden="true" tabindex="-1"></a>  variables, cluster flips, fast mixing near and below the critical temperature, the failure for frustrated</span>
+<span id="cb3-369"><a href="#cb3-369" aria-hidden="true" tabindex="-1"></a>  systems (Jerrum and Sinclair 1993, 1996); **§24.5.4** hybrid/Hamiltonian MCMC as momentum auxiliary</span>
+<span id="cb3-370"><a href="#cb3-370" aria-hidden="true" tabindex="-1"></a>  variables, leapfrog settings and Hoffman and Gelman (2011).</span>
+<span id="cb3-371"><a href="#cb3-371" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §24.6 "Annealing methods":** the Boltzmann distribution and computational temperature;</span>
+<span id="cb3-372"><a href="#cb3-372" aria-hidden="true" tabindex="-1"></a>  **§24.6.1** simulated annealing (Kirkpatrick et al. 1983), the acceptance rule, exponential cooling and</span>
+<span id="cb3-373"><a href="#cb3-373" aria-hidden="true" tabindex="-1"></a>  its drawbacks; **§24.6.2** annealed importance sampling (Neal 2001), the geometric ladder and the weights;</span>
+<span id="cb3-374"><a href="#cb3-374" aria-hidden="true" tabindex="-1"></a>  **§24.6.3** parallel tempering (Earl and Deem 2005).</span>
+<span id="cb3-375"><a href="#cb3-375" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Murphy, §24.7 "Approximating the marginal likelihood":** the candidate method (Chib 1995) and its</span>
+<span id="cb3-376"><a href="#cb3-376" aria-hidden="true" tabindex="-1"></a>  failure with several modes (Neal 1998); the harmonic-mean estimate (Newton and Raftery 1994), Neal's verdict</span>
+<span id="cb3-377"><a href="#cb3-377" aria-hidden="true" tabindex="-1"></a>  and the insensitivity argument; AIS as the method of choice. Review: Gelman and Meng (1998).</span>
+<span id="cb3-378"><a href="#cb3-378" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mine, not Murphy's:** the social-science examples (turnout propensity, ideal points, label switching);</span>
+<span id="cb3-379"><a href="#cb3-379" aria-hidden="true" tabindex="-1"></a>  the simulation and every number in the figure; the swap-acceptance rule for parallel tempering in the</span>
+<span id="cb3-380"><a href="#cb3-380" aria-hidden="true" tabindex="-1"></a>  appendix (standard, but not written out in Murphy's one-paragraph section); the reading of slice sampling as a</span>
+<span id="cb3-381"><a href="#cb3-381" aria-hidden="true" tabindex="-1"></a>  default inside Gibbs; the low-likelihood-draws explanation of the harmonic mean's failure.</span>
+<span id="cb3-382"><a href="#cb3-382" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-383"><a href="#cb3-383" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-384"><a href="#cb3-384" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {#sec-math .unnumbered}</span></span>
+<span id="cb3-385"><a href="#cb3-385" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-386"><a href="#cb3-386" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb3-387"><a href="#cb3-387" aria-hidden="true" tabindex="-1"></a>**Auxiliary variables.** Choose $p(x, z)$ with $\sum_z p(x, z) = p(x)$ (or the integral). Any valid MCMC</span>
+<span id="cb3-388"><a href="#cb3-388" aria-hidden="true" tabindex="-1"></a>sampler on $(x, z)$ yields, after discarding $z$, draws from $p(x)$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-389"><a href="#cb3-389" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-390"><a href="#cb3-390" aria-hidden="true" tabindex="-1"></a>**Probit data augmentation.** With $z_i = \mathbf{w}^\top\mathbf{x}_i + \epsilon_i$, $\epsilon_i \sim N(0, 1)$ and</span>
+<span id="cb3-391"><a href="#cb3-391" aria-hidden="true" tabindex="-1"></a>$y_i = \mathbb{I}(z_i \ge 0)$, the full conditionals are $p(\mathbf{w} \mid \mathbf{z}, D)$ Gaussian (under a</span>
+<span id="cb3-392"><a href="#cb3-392" aria-hidden="true" tabindex="-1"></a>Gaussian prior) and $p(z_i \mid \mathbf{x}_i, y_i, \mathbf{w})$ a normal truncated to $[0, \infty)$ if $y_i = 1$ and</span>
+<span id="cb3-393"><a href="#cb3-393" aria-hidden="true" tabindex="-1"></a>to $(-\infty, 0)$ if $y_i = 0$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> For the logit, Albert and Chib's approximation uses</span>
+<span id="cb3-394"><a href="#cb3-394" aria-hidden="true" tabindex="-1"></a>$\lambda_i \sim \text{Ga}(\nu/2, \nu/2)$, $\epsilon_i \sim N(0, \lambda_i^{-1})$, which makes $\epsilon_i$ Student-$t$</span>
+<span id="cb3-395"><a href="#cb3-395" aria-hidden="true" tabindex="-1"></a>with $\nu \approx 8$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-396"><a href="#cb3-396" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-397"><a href="#cb3-397" aria-hidden="true" tabindex="-1"></a>**Slice sampling.** Define $\hat p(x, u) = 1/Z_p$ when $0 \le u \le \tilde p(x)$ and 0 otherwise, with</span>
+<span id="cb3-398"><a href="#cb3-398" aria-hidden="true" tabindex="-1"></a>$Z_p = \int \tilde p(x)\,dx$. Then $\int \hat p(x, u)\,du = \tilde p(x)/Z_p = p(x)$, and the full conditionals are</span>
+<span id="cb3-399"><a href="#cb3-399" aria-hidden="true" tabindex="-1"></a>$u \mid x \sim U<span class="co">[</span><span class="ot">0, \tilde p(x)</span><span class="co">]</span>$ and $x \mid u \sim U(A)$ with $A = <span class="sc">\{</span>x : \tilde p(x) \ge u<span class="sc">\}</span>$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-400"><a href="#cb3-400" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-401"><a href="#cb3-401" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** pick a height under the curve at your current point, then pick a new point anywhere the</span></span>
+<span id="cb3-402"><a href="#cb3-402" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; curve is at least that high.</span></span>
+<span id="cb3-403"><a href="#cb3-403" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-404"><a href="#cb3-404" aria-hidden="true" tabindex="-1"></a>**Swendsen–Wang.** For an edge between agreeing sites, the bond is switched on with probability</span>
+<span id="cb3-405"><a href="#cb3-405" aria-hidden="true" tabindex="-1"></a>$1 - e^{-2J}$; otherwise it is off. One connected component of switched-on bonds is then picked uniformly at random and</span>
+<span id="cb3-406"><a href="#cb3-406" aria-hidden="true" tabindex="-1"></a>all its sites are set to a common state, $\pm 1$ with equal probability. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-407"><a href="#cb3-407" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-408"><a href="#cb3-408" aria-hidden="true" tabindex="-1"></a>**Simulated annealing.** Propose $x' \sim q(\cdot \mid x_k)$ and accept with probability</span>
+<span id="cb3-409"><a href="#cb3-409" aria-hidden="true" tabindex="-1"></a>$\min<span class="sc">\{</span>1, \exp((f(x_k) - f(x'))/T_k)<span class="sc">\}</span>$, with $T_k = T_0 C^k$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-410"><a href="#cb3-410" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-411"><a href="#cb3-411" aria-hidden="true" tabindex="-1"></a>**Parallel tempering swap (standard; not written out by Murphy).** Chains at temperatures $T_k &lt; T_{k+1}$ target</span>
+<span id="cb3-412"><a href="#cb3-412" aria-hidden="true" tabindex="-1"></a>$\pi(x)^{1/T_k}$ and $\pi(x)^{1/T_{k+1}}$. Proposing to exchange their states $x_k$ and $x_{k+1}$ is a Metropolis move</span>
+<span id="cb3-413"><a href="#cb3-413" aria-hidden="true" tabindex="-1"></a>on the product distribution, accepted with probability</span>
+<span id="cb3-414"><a href="#cb3-414" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-415"><a href="#cb3-415" aria-hidden="true" tabindex="-1"></a>\min\left<span class="sc">\{</span>1,\ \exp\big<span class="co">[</span><span class="ot">(\log\pi(x_{k+1}) - \log\pi(x_k))\,(1/T_k - 1/T_{k+1})\big</span><span class="co">]</span>\right<span class="sc">\}</span>.</span>
+<span id="cb3-416"><a href="#cb3-416" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-417"><a href="#cb3-417" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-418"><a href="#cb3-418" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **In plain words:** a swap that hands the colder chain a more probable state is always accepted; the reverse</span></span>
+<span id="cb3-419"><a href="#cb3-419" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; is accepted only sometimes, so each chain keeps its own target.</span></span>
+<span id="cb3-420"><a href="#cb3-420" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-421"><a href="#cb3-421" aria-hidden="true" tabindex="-1"></a>**Annealed importance sampling.** With $f_j(x) = f_0(x)^{\beta_j} f_n(x)^{1-\beta_j}$, $1 = \beta_0 &gt; \dots &gt; \beta_n = 0$,</span>
+<span id="cb3-422"><a href="#cb3-422" aria-hidden="true" tabindex="-1"></a>and transitions $T_j$ that leave $p_j$ invariant, draw $z_{n-1} \sim p_n$, then $z_{j-1} \sim T_j(z_j, \cdot)$ down to</span>
+<span id="cb3-423"><a href="#cb3-423" aria-hidden="true" tabindex="-1"></a>$z_0$, and weight</span>
+<span id="cb3-424"><a href="#cb3-424" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-425"><a href="#cb3-425" aria-hidden="true" tabindex="-1"></a>w = \frac{f_{n-1}(z_{n-1})}{f_n(z_{n-1})}\,\frac{f_{n-2}(z_{n-2})}{f_{n-1}(z_{n-2})} \cdots \frac{f_0(z_0)}{f_1(z_0)}.</span>
+<span id="cb3-426"><a href="#cb3-426" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-427"><a href="#cb3-427" aria-hidden="true" tabindex="-1"></a>Correctness follows by viewing the procedure as importance sampling on the extended space</span>
+<span id="cb3-428"><a href="#cb3-428" aria-hidden="true" tabindex="-1"></a>$(z_0, \dots, z_{n-1})$, using the reversed transitions $\tilde T_j(z, z') = T_j(z', z) f_j(z')/f_j(z)$. The average</span>
+<span id="cb3-429"><a href="#cb3-429" aria-hidden="true" tabindex="-1"></a>weight estimates the ratio of normalising constants $Z_0/Z_n$; with the prior at the easy end, that ratio is the</span>
+<span id="cb3-430"><a href="#cb3-430" aria-hidden="true" tabindex="-1"></a>evidence. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-431"><a href="#cb3-431" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-432"><a href="#cb3-432" aria-hidden="true" tabindex="-1"></a>**Candidate method.** For any $\theta$,</span>
+<span id="cb3-433"><a href="#cb3-433" aria-hidden="true" tabindex="-1"></a>$p(D \mid M) = p(D \mid \theta, M)\,p(\theta \mid M) / p(\theta \mid D, M)$. <span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span></span>
+<span id="cb3-434"><a href="#cb3-434" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-435"><a href="#cb3-435" aria-hidden="true" tabindex="-1"></a>**Harmonic mean.** Since $\int \frac{1}{p(D \mid \theta)}\, p(\theta \mid D)\, d\theta = \frac{1}{p(D)}$,</span>
+<span id="cb3-436"><a href="#cb3-436" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-437"><a href="#cb3-437" aria-hidden="true" tabindex="-1"></a>\frac{1}{p(D)} \approx \frac{1}{S}\sum_{s=1}^{S} \frac{1}{p(D \mid \theta_s)}, \qquad \theta_s \sim p(\theta \mid D).</span>
+<span id="cb3-438"><a href="#cb3-438" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-439"><a href="#cb3-439" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@murphy_ml</span><span class="co">]</span> The identity is exact; the estimator's variance is the problem, since the terms are largest</span>
+<span id="cb3-440"><a href="#cb3-440" aria-hidden="true" tabindex="-1"></a>exactly where posterior draws are rarest (my gloss).</span>
+<span id="cb3-441"><a href="#cb3-441" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-442"><a href="#cb3-442" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-443"><a href="#cb3-443" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb3-444"><a href="#cb3-444" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-445"><a href="#cb3-445" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">MCMC in depth</span><span class="co">](mcmc-in-depth.qmd)</span> (Metropolis–Hastings, Gibbs, HMC and the diagnostics</span>
+<span id="cb3-446"><a href="#cb3-446" aria-hidden="true" tabindex="-1"></a>  that cannot see a missing mode) and <span class="co">[</span><span class="ot">credible intervals &amp; computation</span><span class="co">](credible-intervals-and-computation.qmd)</span>.</span>
+<span id="cb3-447"><a href="#cb3-447" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Uses:** the latent-score view of <span class="co">[</span><span class="ot">limited dependent variables</span><span class="co">](../03-regression/limited-dependent-variables.qmd)</span></span>
+<span id="cb3-448"><a href="#cb3-448" aria-hidden="true" tabindex="-1"></a>  and the importance weights of <span class="co">[</span><span class="ot">particle filtering</span><span class="co">](../04-predictive/particle-filtering.qmd#sec-is)</span>.</span>
+<span id="cb3-449"><a href="#cb3-449" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">Bayesian model comparison</span><span class="co">](bayesian-model-comparison.qmd)</span>, which needs the evidence this entry</span>
+<span id="cb3-450"><a href="#cb3-450" aria-hidden="true" tabindex="-1"></a>  shows how to compute, and <span class="co">[</span><span class="ot">hierarchical Bayesian models</span><span class="co">](hierarchical-bayesian-models.qmd)</span>.</span>
+<span id="cb3-451"><a href="#cb3-451" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Multimodal posteriors in practice:** <span class="co">[</span><span class="ot">mixture models &amp; EM</span><span class="co">](../ml-track/mixture-models-and-em.qmd)</span> and</span>
+<span id="cb3-452"><a href="#cb3-452" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">Dirichlet process mixtures</span><span class="co">](../ml-track/dirichlet-process-mixtures.qmd)</span>; the Ising model behind Swendsen–Wang is</span>
+<span id="cb3-453"><a href="#cb3-453" aria-hidden="true" tabindex="-1"></a>  in <span class="co">[</span><span class="ot">Markov random fields</span><span class="co">](../ml-track/markov-random-fields.qmd)</span>.</span>
+<span id="cb3-454"><a href="#cb3-454" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Same physics, other tracks:** simulated annealing in</span>
+<span id="cb3-455"><a href="#cb3-455" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">complex adaptive systems</span><span class="co">](../complexity/complex-adaptive-systems.qmd)</span>; the fast alternative to sampling is</span>
+<span id="cb3-456"><a href="#cb3-456" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">variational inference</span><span class="co">](../ml-track/variational-inference.qmd)</span>.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
