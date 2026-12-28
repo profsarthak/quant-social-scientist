@@ -1620,7 +1620,51 @@
   },
   "geostatistics-and-kriging": {
    "name": "Geostatistics and kriging",
-   "status": "draft",
+   "estimates": "A predicted value of something that exists everywhere (pollution, rainfall, groundwater quality) at places where it was not measured, each with a prediction error, and, by block kriging, averages over areas such as districts.",
+   "because": "Your variable exists everywhere but was measured only at some places, and you need its value, with an honest error, at other places.",
+   "idea": "Inverse distance weighting, the simplest interpolator, predicts a weighted average of nearby measurements with weights fixed by distance; it looks reasonable but its smoothness comes from the formula and it cannot say how wrong any prediction is. Geostatistics estimates the similarity from the data instead. The variogram is half the expected squared difference between two measurements a distance h apart: small for close pairs, larger for distant ones. Its range is the distance beyond which values stop depending on each other, its partial sill the variation of the spatial process, and its nugget the variation at distances shorter than the closest pairs (measurement error plus very local variation). Fit a valid model to the binned sample variogram, then krige: predict each location as the weighted average that is unbiased and has the smallest mean squared prediction error, with a kriging variance for every prediction. Kriging is the same mathematics as Gaussian process prediction.",
+   "assumptions": [
+    {
+     "text": "Nearby measurements really are more alike than distant ones.",
+     "check": "Look at the sample variogram for a clear rise and plateau. If the data are spatially independent, interpolation is not appropriate at all, and kriging's prediction stays near the average of the data."
+    },
+    {
+     "text": "The variogram model is valid and fits the data.",
+     "check": "Fit a parametric model (for example exponential) to the binned estimates; don't join the dots, which gives covariance matrices that cannot be used for prediction. Weighted least squares is the default; maximum likelihood needs no bins but leans on stronger assumptions of normality."
+    },
+    {
+     "text": "The nugget is understood.",
+     "check": "It carries measurement error and microscale variation. A larger nugget makes predictions smoother and their uncertainty larger; it can also be used to estimate measurement error."
+    },
+    {
+     "text": "Distances are real distances.",
+     "check": "Transform the measurement locations to a projected coordinate system before computing the variogram."
+    }
+   ],
+   "pitfalls": [
+    "Reading a smooth map as an accurate one. A deterministic surface looks polished but gives no error; keep the kriging error map, because predictions in gaps between stations are much less certain.",
+    "Treating a predicted exposure as measured. When the kriged value enters a later model, households far from any station carry large errors; report results with and without them or carry the uncertainty forward, since ignoring it is a classic source of attenuation bias.",
+    "Averaging the stations inside a district instead of block kriging. Block kriging uses all the data, including stations outside the area, and in Pebesma and Bivand's example gave mostly smaller prediction errors for the area means.",
+    "Using a smooth kriged map for threshold questions. The share of an area above a limit is a non-linear quantity; use conditional simulation, many equally likely versions of the field, not the kriged mean."
+   ],
+   "power": "No formula in these entries. Precision depends on how close each target place is to the measurements: the kriging variance is small where stations are dense and widens sharply in gaps.",
+   "methodologist_when": "The mean of the field changes with location or with covariates; the field is not roughly normal; you need area averages (block kriging) or threshold shares (conditional simulation); or the predicted values will enter another model, where their errors must be carried forward.",
+   "related": [
+    {
+     "label": "Events at exact locations rather than a continuous field?",
+     "result": "point-patterns"
+    },
+    {
+     "label": "Values for areas rather than a field?",
+     "result": "spatial-autocorrelation"
+    }
+   ],
+   "sources": [
+    "pebesma_sds",
+    "krivoruchko_spatial",
+    "murphy_ml"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/spatial/geostatistics.qmd",
@@ -2926,7 +2970,52 @@
   },
   "point-patterns": {
    "name": "Point pattern analysis",
-   "status": "draft",
+   "estimates": "Whether events at exact locations are clustered, random or evenly spread compared with complete spatial randomness, at which distances, and a smooth map of their intensity (events per unit area).",
+   "because": "Your data are the events themselves, each a point on the map, and you want to know whether and at what scale they cluster.",
+   "idea": "A point pattern is a set of event locations: robberies, clinics, protests, reported cases. A place with no point is not unobserved; it was observed to contain nothing. The benchmark is complete spatial randomness (CSR), events scattered independently and evenly. Simulate many CSR patterns with the same number of points in the same study area and compare the observed pattern with them. Quadrat counts ask whether cell counts are as even as CSR would make them. Distance functions go further: Ripley's G (distance to the nearest event) and F (distance from random spots to the nearest event), and Ripley's K, the expected number of other events within a distance d of an event, usually shown as L(d) − d, which is zero under CSR, positive for clustering and negative for dispersion. Drawn against a simulation envelope, L says at which distances the pattern is clustered. Kernel density estimation then turns the points into a smooth surface showing where the intensity is high.",
+   "assumptions": [
+    {
+     "text": "The study area (window) is part of the question, and it was drawn on purpose.",
+     "check": "The same points can look clustered in a large window and random in a tight one. Draw the window from the question (the city boundary, not the box around the points) and keep it fixed for the simulations. Don't lay a regular quadrat grid over an irregular area: empty cells outside the real extent make a random pattern look significant."
+    },
+    {
+     "text": "Clustering means events attract each other, not just that they follow where people are.",
+     "check": "Tests against CSR assume a constant intensity. Separate first-order structure (intensity that varies, for example with population) from second-order structure (events attracting or repelling each other): model the intensity on a covariate such as population, and ask whether the remaining pattern still departs from randomness."
+    },
+    {
+     "text": "Edges are handled.",
+     "check": "Events near the boundary have fewer neighbours inside it. Compare with simulations in the same window, which suffer the same edges, or use an edge correction."
+    },
+    {
+     "text": "The density map reflects the data, not the bandwidth.",
+     "check": "A different bandwidth draws a different map from the same points. Choose it by cross-validation or state it on the map."
+    }
+   ],
+   "pitfalls": [
+    "Calling events clustered when they only follow where people live. A significant result on raw event locations often just rediscovers the population; the sharper question is whether events cluster more than the population at risk does.",
+    "Reading a kernel density map as a risk map. It shows the density of events, not the risk per person, and not the values of a variable such as income.",
+    "Reading the envelope as one test. Checking many distances against a pointwise envelope is many looks at the data; a curve touching the edge of the band at one distance is weak evidence.",
+    "Trusting quadrat p-values with small expected counts per cell; Pebesma and Bivand say to take them with a large grain of salt. Quadrats also inherit the modifiable areal unit problem.",
+    "Stopping at 'clustered'. K and L say at what distances; a pattern can be clustered at short distances and dispersed at longer ones."
+   ],
+   "power": "No formula in these entries. Judge significance by simulation: many CSR patterns with the same number of points in the same window, and the band they span.",
+   "methodologist_when": "You need to model the intensity on covariates (a Poisson point process model) to tell events that follow the population from events that attract each other; the answer changes with the window or the edge correction; or the pattern is clustered at some distances and dispersed at others and you need to say why.",
+   "related": [
+    {
+     "label": "Totals or rates for areas, not exact locations?",
+     "result": "spatial-autocorrelation"
+    },
+    {
+     "label": "A value that exists everywhere, measured at some places?",
+     "result": "geostatistics-and-kriging"
+    }
+   ],
+   "sources": [
+    "pebesma_sds",
+    "rey_gds",
+    "grekousis_spatial"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/spatial/point-patterns.qmd",
@@ -3724,7 +3813,56 @@
   },
   "small-area-estimation": {
    "name": "Bayesian small-area estimation",
-   "status": "draft",
+   "estimates": "A believable value for every area (an average, a rate or a count per area), each with its own uncertainty, including areas with very few cases or none, by borrowing strength from the whole map, from the neighbours, or both.",
+   "because": "Your units are areas with few cases each, or your outcome is a count in each area, and neighbouring areas tend to be alike.",
+   "idea": "A survey large enough for national figures is thin at local level: some areas have a handful of respondents, some none. Estimating each area from its own data alone gives noisy numbers, falsely precise intervals where a few respondents happened to agree, and nothing at all for empty areas. One number for everyone ignores real differences. Hierarchical models take the middle path. Borrowing globally (an exchangeable model) draws every area's value from one common distribution, so each estimate is pulled towards the overall mean, more strongly the less data the area has; an area with no data gets the overall mean. Borrowing locally (the conditional autoregressive, or CAR, model) pulls each area towards the average of its neighbours instead. The Besag–York–Mollié (BYM) model does both, with a spatially structured part and an unstructured part. For counts the same machinery uses a Poisson likelihood with random effects for the areas, and covariates can enter the model.",
+   "assumptions": [
+    {
+     "text": "Neighbouring areas really are alike (for the CAR and BYM models).",
+     "check": "The CAR model assumes positive spatial autocorrelation: test for it first (Moran's I). Making smoothing depend on the number of neighbours is reasonable only when that autocorrelation is strong everywhere; where it is weak or patchy, locally adaptive models are the next step."
+    },
+    {
+     "text": "The neighbour definition describes who should borrow from whom.",
+     "check": "The weights matrix decides the smoothing. The intrinsic CAR model needs symmetric weights, so k-nearest neighbours are out; shared borders (contiguity) are symmetric."
+    },
+    {
+     "text": "Local borrowing actually helped.",
+     "check": "Compare the models by the deviance information criterion and, where the truth is known (as when the survey is simulated from published figures), by the error against it. Report the spatial fraction of the BYM model, and expect its interval to be wide: the two parts are hard to tell apart from data."
+    },
+    {
+     "text": "The uncertainty in the model's own settings is carried into the answer.",
+     "check": "A fully Bayesian fit puts priors on the hyperparameters and carries their uncertainty; empirical Bayes plugs in estimates and ignores it. Haining and Li consider the fully Bayesian approach better."
+    }
+   ],
+   "pitfalls": [
+    "Trusting direct estimates from tiny samples. In Haining and Li's Newcastle example, one area's two households earned £500 and £506 a week, giving a 95% interval of about £497 to £509: absurdly confident, because of luck in who was sampled.",
+    "Smoothing away the outlier you care about. Shrinkage pulls an unusual area towards its neighbours, so a real hot spot among ordinary areas can be muted.",
+    "Ranking areas by point estimates. Smoothing reorders areas, and ranks from noisy estimates are unstable; posterior probabilities (for example, the chance that an area's rate exceeds a threshold) are the better tool for targeting.",
+    "Reading the spatial fraction too precisely. In Newcastle its median was about 77% with a 95% interval from 23% to 99.9%.",
+    "Forgetting the weights are an assumption. A different neighbour definition is a different smoothing."
+   ],
+   "power": "No formula in these entries. What decides how much an area leans on its own data is its sample size against the variation between areas: in Newcastle an area needed about 2.3 households before its own mean got as much weight as the city average. The variance partition coefficient (about 30% there) says how much of the variation lies between areas at all.",
+   "methodologist_when": "Estimates will drive funding or targeting; areas have very unequal numbers of neighbours; spatial autocorrelation is weak or patchy; the model must cover space and time; you need to fit it by MCMC and check that the sampler has mixed; or the spatially structured and unstructured parts can't be told apart.",
+   "related": [
+    {
+     "label": "A survey with weights, strata or clusters, and enough cases per area?",
+     "result": "survey-estimation"
+    },
+    {
+     "label": "First asking whether and where values cluster?",
+     "result": "spatial-autocorrelation"
+    },
+    {
+     "label": "Merge areas until each has enough cases instead?",
+     "result": "regionalisation"
+    }
+   ],
+   "sources": [
+    "haining_li_spatial",
+    "wang_liu_gis",
+    "lambert_bayes"
+   ],
+   "status": "verified",
    "entries": [
     {
      "path": "content/spatial/bayesian-small-area-estimation.qmd",
