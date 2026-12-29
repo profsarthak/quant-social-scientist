@@ -734,6 +734,7 @@ Q = \frac{1}{2m}\sum_{i,j}\Big[A_{ij} - \frac{k_i k_j}{2m}\Big]\,\delta(c_i, c_j
 <li><strong>Aggregation.</strong> Collapse each community into a <strong>meta-node</strong>, building a smaller meta-network whose edge weights sum the underlying links <span class="citation" data-cites="sayama_complex">(<a href="#ref-sayama_complex" role="doc-biblioref">Sayama 2015</a>)</span>.</li>
 <li><strong>Repeat</strong> the two phases until <span class="math inline">Q</span> can’t improve <span class="citation" data-cites="sayama_complex">(<a href="#ref-sayama_complex" role="doc-biblioref">Sayama 2015</a>)</span>.</li>
 </ol>
+<p><strong>A faster cousin: label propagation.</strong> Menczer, Fortunato and Davis describe a method that never computes <span class="math inline">Q</span> at all <span class="citation" data-cites="menczer_network">(<a href="#ref-menczer_network" role="doc-biblioref">Menczer et al. 2020</a>)</span>. Give every node its own label; then, sweeping over the nodes in random order, let each adopt the label held by most of its neighbours (ties broken at random), until every node already has its neighbours’ majority label. Groups sharing a label are the communities, and in each one every node has more neighbours inside than in any other community. It needs no number of communities and no parameter, typically converges in a few sweeps whatever the network’s size, and handles millions of nodes and links; known labels can seed the start. The price is that the answer depends on the random visiting order and tie breaks, so different runs give different partitions. They tend to be similar on real networks, and combining several runs makes the result more robust <span class="citation" data-cites="menczer_network">(<a href="#ref-menczer_network" role="doc-biblioref">Menczer et al. 2020</a>)</span>. It is the <a href="../../content/complexity/dynamics-on-networks.html">majority model of opinion dynamics</a> run on community labels (my gloss).</p>
 <div id="cell-fig-communities" class="cell" data-execution_count="1">
 <details class="code-fold">
 <summary>Show the figure code (modularity + Louvain local-moving, by hand)</summary>
@@ -897,8 +898,8 @@ Figure&nbsp;1: Community detection by hand. A network is planted with three grou
 <li><strong>Sayama, <em>Introduction to the Modeling and Analysis of Complex Systems</em></strong> (§17.6–17.7, §16): community as denser-within, a mesoscopic property; <strong>modularity</strong> as within-community edges minus their random expectation, over <span class="math inline">|E|</span>; the <strong>Louvain</strong> method (Blondel et al.) with its local-moving and meta-node steps, parameter-free; dozens of definitions; the <strong>assortativity coefficient</strong> as a Pearson correlation, positive in social networks and negative in technological and biological ones; and the homophily versus social-contagion debate.</li>
 <li><strong>Easley &amp; Kleinberg, <em>Networks, Crowds, and Markets</em></strong> (Ch 1, §3.6, §4.1–4.2): the liberal and conservative political-blog clusters; boundary nodes in a co-authorship network; the difficulty of evaluating partitioning methods, and Leskovec et al.&nbsp;on the few-hundred-node scale; <strong>homophily</strong> (“birds of a feather”), its division of a network into homogeneous parts; and selection versus social influence.</li>
 <li><strong>Barabási, <em>Network Science</em></strong> (Ch 4, Ch 7): the <strong>configuration model</strong> and its link probability <span class="math inline">k_ik_j/(2L-1)</span>; <strong>assortative vs disassortative</strong> degree correlations, with most social networks assortative.</li>
-<li><strong>Menczer, Fortunato &amp; Davis, <em>A First Course in Network Science</em></strong> (§6.3.2, §6.4, Box 6.3): the limits of modularity (larger maxima on larger networks; high <span class="math inline">Q</span> on random networks, after Guimerà et al.; the <span class="math inline">\sqrt{2L}</span> resolution limit, after Fortunato and Barthélemy, with the ring of cliques at 0.795 vs 0.804; multiresolution modularity); and how to evaluate a method: the planted partition and GN benchmarks and their detectability threshold, LFR, negative tests on random networks, Zachary’s karate club, attribute-based groups, and NMI with its bias toward more clusters.</li>
-<li><em>My additions:</em> the <span class="math inline">k_ik_j/2m</span> form of <span class="math inline">Q</span> as the combination of Sayama’s definition and Barabási’s configuration model; echo chambers, polarisation and filter bubbles as readings of the same pattern; degeneracy (not in the cached sources); the advice in the pitfalls; reading the figure as a planted-partition test; and the hand-built figure.</li>
+<li><strong>Menczer, Fortunato &amp; Davis, <em>A First Course in Network Science</em></strong> (§6.3.2–6.3.3, §6.4, Box 6.3): label propagation (majority-label sweeps, no parameters, fast, order-dependent, combine runs); the limits of modularity (larger maxima on larger networks; high <span class="math inline">Q</span> on random networks, after Guimerà et al.; the <span class="math inline">\sqrt{2L}</span> resolution limit, after Fortunato and Barthélemy, with the ring of cliques at 0.795 vs 0.804; multiresolution modularity); and how to evaluate a method: the planted partition and GN benchmarks and their detectability threshold, LFR, negative tests on random networks, Zachary’s karate club, attribute-based groups, and NMI with its bias toward more clusters.</li>
+<li><em>My additions:</em> the <span class="math inline">k_ik_j/2m</span> form of <span class="math inline">Q</span> as the combination of Sayama’s definition and Barabási’s configuration model; echo chambers, polarisation and filter bubbles as readings of the same pattern; degeneracy (not in the cached sources); label propagation as majority-rule dynamics on labels; the advice in the pitfalls; reading the figure as a planted-partition test; and the hand-built figure.</li>
 </ul>
 </div>
 </div>
@@ -1673,243 +1674,255 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>   weights sum the underlying links <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>.</span>
 <span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Repeat** the two phases until $Q$ can't improve <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>.</span>
 <span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-communities</span></span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Community detection by hand. A network is planted with three groups of 13 (dense within, sparse between); every node starts in its own community, and the Louvain local-moving step repeatedly moves each node to the neighbouring community that most raises modularity. Node colour and shape = detected community. Run alone, this step stops at four communities: it recovers two planted groups exactly and splits the third into two pure pieces of 5 and 8 nodes, a local optimum with Q ≈ 0.56, against 0.60 for the planted partition and slightly below 0 for a random partition (title). Louvain's aggregation phase, not run here, is the step that would merge those pieces."</span></span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Network of 39 nodes drawn in four tight clusters, each in its own colour and marker shape: circles, squares, triangles and diamonds, with few links between clusters. The title reports a modularity of Q = 0.56 for the detected communities against -0.07 for a random partition."</span></span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (modularity + Louvain local-moving, by hand)"</span></span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">1</span>)</span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>sizes <span class="op">=</span> [<span class="dv">13</span>, <span class="dv">13</span>, <span class="dv">13</span>]<span class="op">;</span> N <span class="op">=</span> <span class="bu">sum</span>(sizes)</span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>label_true <span class="op">=</span> np.concatenate([[g]<span class="op">*</span>s <span class="cf">for</span> g, s <span class="kw">in</span> <span class="bu">enumerate</span>(sizes)])</span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>A <span class="op">=</span> np.zeros((N, N), <span class="bu">int</span>)</span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N):</span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(i<span class="op">+</span><span class="dv">1</span>, N):</span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>        p <span class="op">=</span> <span class="fl">0.45</span> <span class="cf">if</span> label_true[i] <span class="op">==</span> label_true[j] <span class="cf">else</span> <span class="fl">0.02</span></span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> rng.random() <span class="op">&lt;</span> p: A[i, j] <span class="op">=</span> A[j, i] <span class="op">=</span> <span class="dv">1</span></span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>k <span class="op">=</span> A.<span class="bu">sum</span>(<span class="dv">1</span>)<span class="op">;</span> m <span class="op">=</span> A.<span class="bu">sum</span>() <span class="op">/</span> <span class="dv">2</span><span class="op">;</span> adj <span class="op">=</span> [np.where(A[i])[<span class="dv">0</span>] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)]</span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> modularity(comm):</span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>    Q <span class="op">=</span> <span class="fl">0.0</span></span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N):</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(N):</span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> comm[i] <span class="op">==</span> comm[j]:</span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>                Q <span class="op">+=</span> A[i, j] <span class="op">-</span> k[i]<span class="op">*</span>k[j]<span class="op">/</span>(<span class="dv">2</span><span class="op">*</span>m)</span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> Q<span class="op">/</span>(<span class="dv">2</span><span class="op">*</span>m)</span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a><span class="co"># Louvain phase 1: local moving</span></span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>comm <span class="op">=</span> np.arange(N)</span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>improved <span class="op">=</span> <span class="va">True</span></span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> improved:</span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>    improved <span class="op">=</span> <span class="va">False</span></span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> rng.permutation(N):</span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>        nbr_comms <span class="op">=</span> <span class="bu">set</span>(comm[adj[i]]) <span class="op">|</span> {comm[i]}</span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>        best, bestgain <span class="op">=</span> comm[i], <span class="fl">0.0</span></span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> c <span class="kw">in</span> nbr_comms:</span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>            kin <span class="op">=</span> <span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> nb <span class="kw">in</span> adj[i] <span class="cf">if</span> comm[nb] <span class="op">==</span> c)          <span class="co"># i's edges into c</span></span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>            sigtot <span class="op">=</span> k[(comm <span class="op">==</span> c)].<span class="bu">sum</span>() <span class="op">-</span> (k[i] <span class="cf">if</span> comm[i] <span class="op">==</span> c <span class="cf">else</span> <span class="dv">0</span>)</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>            gain <span class="op">=</span> kin <span class="op">-</span> k[i]<span class="op">*</span>sigtot<span class="op">/</span>(<span class="dv">2</span><span class="op">*</span>m)                          <span class="co"># ∝ ΔQ</span></span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> gain <span class="op">&gt;</span> bestgain <span class="op">+</span> <span class="fl">1e-9</span>: best, bestgain <span class="op">=</span> c, gain</span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> best <span class="op">!=</span> comm[i]: comm[i] <span class="op">=</span> best<span class="op">;</span> improved <span class="op">=</span> <span class="va">True</span></span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a><span class="co"># relabel communities 0..K-1</span></span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>_, comm <span class="op">=</span> np.unique(comm, return_inverse<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>Q_det <span class="op">=</span> modularity(comm)</span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>Q_rand <span class="op">=</span> modularity(rng.integers(<span class="dv">0</span>, comm.<span class="bu">max</span>()<span class="op">+</span><span class="dv">1</span>, N))</span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a><span class="co"># layout: clusters apart, jitter within</span></span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>ctr <span class="op">=</span> {c: (np.cos(<span class="dv">2</span><span class="op">*</span>np.pi<span class="op">*</span>c<span class="op">/</span>(comm.<span class="bu">max</span>()<span class="op">+</span><span class="dv">1</span>)), np.sin(<span class="dv">2</span><span class="op">*</span>np.pi<span class="op">*</span>c<span class="op">/</span>(comm.<span class="bu">max</span>()<span class="op">+</span><span class="dv">1</span>))) <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(comm.<span class="bu">max</span>()<span class="op">+</span><span class="dv">1</span>)}</span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a>pos <span class="op">=</span> np.array([ctr[comm[i]] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)]) <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.18</span>, (N, <span class="dv">2</span>))</span>
-<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.0</span>, <span class="fl">4.6</span>))</span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N):</span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> adj[i]:</span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> j <span class="op">&gt;</span> i: ax.plot(<span class="op">*</span><span class="bu">zip</span>(pos[i], pos[j]), color<span class="op">=</span><span class="st">"#dcdccf"</span>, lw<span class="op">=</span><span class="fl">0.5</span>, zorder<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a><span class="co"># Communities are NOMINAL -- no community outranks another -- so this uses the</span></span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a><span class="co"># brand's categorical register (--cat-1..6), which sits at one value/chroma level</span></span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a><span class="co"># so hue reads as *which* community rather than as rank. Marker shape repeats the</span></span>
-<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="co"># distinction, because several of these hues converge under red-green colour</span></span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a><span class="co"># blindness. Indexing the palette directly (rather than c=comm with a colormap)</span></span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a><span class="co"># also avoids the colormap normalising K communities across a longer list and</span></span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a><span class="co"># handing two clusters the same colour.</span></span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>fills   <span class="op">=</span> [<span class="st">"#e8531d"</span>, <span class="st">"#2b7a74"</span>, <span class="st">"#b0851d"</span>, <span class="st">"#3f5c78"</span>, <span class="st">"#6f7a37"</span>, <span class="st">"#7c4a63"</span>]</span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>markers <span class="op">=</span> [<span class="st">"o"</span>, <span class="st">"s"</span>, <span class="st">"^"</span>, <span class="st">"D"</span>, <span class="st">"v"</span>, <span class="st">"P"</span>]</span>
-<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(comm.<span class="bu">max</span>() <span class="op">+</span> <span class="dv">1</span>):</span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> comm <span class="op">==</span> c</span>
-<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>    ax.scatter(pos[m,<span class="dv">0</span>], pos[m,<span class="dv">1</span>], color<span class="op">=</span>fills[c <span class="op">%</span> <span class="bu">len</span>(fills)], marker<span class="op">=</span>markers[c <span class="op">%</span> <span class="bu">len</span>(markers)],</span>
-<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>               s<span class="op">=</span><span class="dv">90</span>, zorder<span class="op">=</span><span class="dv">2</span>, edgecolor<span class="op">=</span><span class="st">"#161613"</span>, linewidth<span class="op">=</span><span class="fl">1.0</span>)</span>
-<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="ss">f"Louvain local moving finds </span><span class="sc">{</span>comm<span class="sc">.</span><span class="bu">max</span>() <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> communities:  Q = </span><span class="sc">{</span>Q_det<span class="sc">:.2f}</span><span class="ss">  (random partition Q = </span><span class="sc">{</span>Q_rand<span class="sc">:.2f}</span><span class="ss">)"</span>)</span>
-<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>ax.axis(<span class="st">"off"</span>)</span>
-<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a><span class="fu">## Testing a method: benchmarks and blind spots</span></span>
-<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>How do you know a community-detection method works, when a real network rarely comes with the right</span>
-<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>answer? Menczer, Fortunato and Davis's answer is to test it where the answer is known, on two kinds of</span>
-<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>benchmark <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
-<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Artificial benchmarks.** The *planted partition* model fixes $q$ groups of equal size and two link</span>
-<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>  probabilities, $p_{\text{int}}$ inside a group and $p_{\text{ext}}$ between groups; when</span>
-<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>  $p_{\text{int}} &gt; p_{\text{ext}}$, the groups are communities. The long-standing GN benchmark (named after Girvan and Newman, 2002) sets 128</span>
-<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>  nodes, 4 groups and an average degree of 16. As more of each node's links (16 on average)</span>
-<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>  point outside its group, detection gets harder. In principle the groups are there as long as</span>
-<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>  $p_{\text{int}} &gt; p_{\text{ext}}$, which here means fewer than about 12 external links per node; in</span>
-<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>  practice random fluctuations wipe them out from around 9, and between 9 and 12 the network is basically</span>
-<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>  indistinguishable from a random graph <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. The planted groups exist; the data can no longer</span>
-<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>  show them. Because real networks have very unequal degrees and community sizes, the **LFR** benchmark,</span>
-<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>  with heavy-tailed distributions of both, is now the standard test <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
-<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Negative tests.** Run the method on a random network, which has no communities. The only sensible</span>
-<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>  answers are all singletons or one big cluster; a method that finds anything else is mistaking random</span>
-<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>  clumps of links for structure <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
-<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Real benchmarks.** The classic is **Zachary's karate club**: 34 members watched over three years, linked</span>
-<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>  when they interacted outside the club. A conflict between the instructor and the president split the club</span>
-<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>  in two, and most members are tied to one of those two hubs; many algorithms recover the split</span>
-<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. Groups defined by attributes (a venue, a country) are a weaker test: they match the</span>
-<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>  detected communities only if the attribute helped shape who links to whom <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
-<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>To score a result against the known partition you need a similarity measure. The **normalized mutual</span>
-<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>information** (NMI) is 1 for identical partitions and has an expected value of zero for independent ones,</span>
-<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>such as two random partitions; it is widely used, but a partition with more clusters can score higher</span>
-<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>without being closer to the truth <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. The figure above is a small planted-partition test of</span>
-<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>this kind: I know the three groups, and the run shows where a greedy step falls short of them.</span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="fu">## Homophily and assortativity</span></span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>Why do communities form? Largely **homophily**, the tendency of people to resemble their friends,</span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>which Easley and Kleinberg trace back to proverbs such as "birds of a feather flock together"</span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>. The technical measure is **assortativity**: the assortativity coefficient is a Pearson</span>
-<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a>correlation of a node property between pairs of connected nodes <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>:</span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assortative mixing**: similar connects to similar (for degree, hubs to hubs) <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>.</span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>  **Most human social networks are assortative** <span class="co">[</span><span class="ot">@barabasi_network; @sayama_complex</span><span class="co">]</span>.</span>
-<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Disassortative mixing**: dissimilar connects (hubs to small-degree nodes), common in biological and</span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>  technological networks <span class="co">[</span><span class="ot">@sayama_complex; @barabasi_network</span><span class="co">]</span>.</span>
-<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>The social consequence is direct: homophily can divide a social network into densely connected,</span>
-<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>homogeneous parts that are only weakly connected to each other <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>. Polarisation and filter</span>
-<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>bubbles are, in my reading, what that division looks like online, and it is the network-structural root of</span>
-<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>the <span class="co">[</span><span class="ot">Schelling-style segregation</span><span class="co">](why-systems-surprise-us.qmd)</span> the Dynamics cluster will simulate.</span>
-<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a><span class="fu">## Cautions</span></span>
-<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Community detection is genuinely hard"}</span>
-<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Resolution limit.** Modularity optimisation **can miss small communities**. Menczer, Fortunato and Davis</span>
-<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>  put the threshold in terms of the whole network's links: a community whose total degree is below</span>
-<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>  $\sqrt{2L}$ is virtually invisible to the method and may be merged with another cluster (Fortunato and</span>
-<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>  Barthélemy, 2007) <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. Their extreme example is a ring of four-node cliques, each joined to</span>
-<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>  its two neighbours by a single link. The cliques are the obvious communities and score $Q \approx 0.795$,</span>
-<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>  yet pairing neighbouring cliques scores higher, $Q \approx 0.804$. One fix is a resolution parameter</span>
-<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>  inside $Q$ (*multiresolution* modularity), which costs a run for each setting and still needs a rule for</span>
-<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>  choosing the setting <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
-<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Random networks can score well.** You might expect a random network to have $Q$ near zero, since $Q$ is</span>
-<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>  measured against a random baseline. It doesn't: $Q$ subtracts the *expected* internal links but ignores</span>
-<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>  random fluctuations around that expectation, so the best partition of a purely random network can reach a</span>
-<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>  fairly large $Q$ (Guimerà et al., 2004) <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. A high $Q$ on its own is therefore not proof</span>
-<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>  that communities exist.</span>
-<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ill-posed.** There are literally dozens of ways to define and detect communities, and communities may or</span>
-<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>  may not overlap depending on the definition <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>. Easley and Kleinberg add that it is hard to</span>
-<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>  say rigorously that one partitioning method is better than another, because the goal is hard to formalise</span>
-<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>.</span>
-<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Degeneracy.** Large networks can have **many distinct partitions with near-optimal $Q$**, so a single</span>
-<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>  "true" community structure may not exist (my gloss). Relatedly, work by Leskovec et al. suggests that in real</span>
-<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>  social networks tightly-knit regions are easy to separate only up to a few hundred nodes</span>
-<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>.</span>
-<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reifying the partition.** Treat the output as *a* useful grouping, not *the* truth: run multiple</span>
-<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>  algorithms or seeds and compare (my advice; the figure's own run is a small example).</span>
-<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring the resolution limit.** If you need fine structure, I'd use multi-resolution methods rather</span>
-<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>  than vanilla modularity.</span>
-<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading communities as causal groups.** Homophily (selection) and influence both produce clusters; in a</span>
-<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>  single snapshot it can be very hard to sort out their effects, which is why longitudinal data are used</span>
-<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@easley_kleinberg; @sayama_complex</span><span class="co">]</span>.</span>
-<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Comparing $Q$ across networks.** The maximum modularity tends to be larger on larger networks, so it</span>
-<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>  cannot be used to compare partitions of different systems <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. Rank methods on the same</span>
-<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>  network, never networks by their raw $Q$.</span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sayama, *Introduction to the Modeling and Analysis of Complex Systems*** (§17.6–17.7, §16): community</span>
-<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a>  as denser-within, a mesoscopic property; **modularity** as within-community edges minus their random</span>
-<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>  expectation, over $|E|$; the **Louvain** method (Blondel et al.) with its local-moving and meta-node</span>
-<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>  steps, parameter-free; dozens of definitions; the **assortativity coefficient** as a Pearson correlation,</span>
-<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a>  positive in social networks and negative in technological and biological ones; and the homophily versus</span>
-<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>  social-contagion debate.</span>
-<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*** (Ch 1, §3.6, §4.1–4.2): the liberal and</span>
-<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>  conservative political-blog clusters; boundary nodes in a co-authorship network; the difficulty of</span>
-<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a>  evaluating partitioning methods, and Leskovec et al. on the few-hundred-node scale; **homophily** ("birds</span>
-<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>  of a feather"), its division of a network into homogeneous parts; and selection versus social influence.</span>
-<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Barabási, *Network Science*** (Ch 4, Ch 7): the **configuration model** and its link probability</span>
-<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>  $k_ik_j/(2L-1)$; **assortative vs disassortative** degree correlations, with most social networks</span>
-<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>  assortative.</span>
-<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Menczer, Fortunato &amp; Davis, *A First Course in Network Science*** (§6.3.2, §6.4, Box 6.3): the limits</span>
-<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>  of modularity (larger maxima on larger networks; high $Q$ on random networks, after Guimerà et al.; the</span>
-<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>  $\sqrt{2L}$ resolution limit, after Fortunato and Barthélemy, with the ring of cliques at 0.795 vs 0.804;</span>
-<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>  multiresolution modularity); and how to evaluate a method: the planted partition and GN benchmarks and</span>
-<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a>  their detectability threshold, LFR, negative tests on random networks, Zachary's karate club,</span>
-<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a>  attribute-based groups, and NMI with its bias toward more clusters.</span>
-<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*My additions:* the $k_ik_j/2m$ form of $Q$ as the combination of Sayama's definition and Barabási's</span>
-<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>  configuration model; echo chambers, polarisation and filter bubbles as readings of the same pattern;</span>
-<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>  degeneracy (not in the cached sources); the advice in the pitfalls; reading the figure as a</span>
-<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>  planted-partition test; and the hand-built figure.</span>
-<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>**Why $k_ik_j/2m$ is "expected."** In the configuration model, a stub of node $i$ connects to one of the</span>
-<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a>$k_j$ stubs of node $j$ with probability $k_j/(2m-1)$; with $k_i$ stubs, node $i$ has an expected</span>
-<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a>$k_ik_j/(2m-1)\approx k_ik_j/2m$ edges to $j$ <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. Modularity sums (actual $-$ expected)</span>
-<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a>over **within-community** pairs, so $Q&gt;0$ means communities have more internal edges than a degree-matched</span>
-<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a>random graph.</span>
-<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>**The local-moving gain (the code).** Moving isolated node $i$ into community $C$ changes modularity by</span>
-<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>$\Delta Q \propto k_{i,C} - \frac{k_i\,\Sigma_{\text{tot}}(C)}{2m}$, where $k_{i,C}$ is $i$'s edge count into</span>
-<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a>$C$ and $\Sigma_{\text{tot}}(C)$ the total degree of $C$. Greedily picking the $C$ that maximises this is one</span>
-<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a>Louvain sweep, exactly the loop above. Aggregation then repeats it on the community graph, which in my</span>
-<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a>understanding is what keeps Louvain fast on large networks.</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>**A faster cousin: label propagation.** Menczer, Fortunato and Davis describe a method that never computes</span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>$Q$ at all <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. Give every node its own label; then, sweeping over the nodes in random order,</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>let each adopt the label held by most of its neighbours (ties broken at random), until every node already</span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>has its neighbours' majority label. Groups sharing a label are the communities, and in each one every node</span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>has more neighbours inside than in any other community. It needs no number of communities and no parameter,</span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>typically converges in a few sweeps whatever the network's size, and handles millions of nodes and links;</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>known labels can seed the start. The price is that the answer depends on the random visiting order and tie</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>breaks, so different runs give different partitions. They tend to be similar on real networks, and combining</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>several runs makes the result more robust <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. It is the</span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">majority model of opinion dynamics</span><span class="co">](dynamics-on-networks.qmd)</span> run on community labels (my gloss).</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-communities</span></span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Community detection by hand. A network is planted with three groups of 13 (dense within, sparse between); every node starts in its own community, and the Louvain local-moving step repeatedly moves each node to the neighbouring community that most raises modularity. Node colour and shape = detected community. Run alone, this step stops at four communities: it recovers two planted groups exactly and splits the third into two pure pieces of 5 and 8 nodes, a local optimum with Q ≈ 0.56, against 0.60 for the planted partition and slightly below 0 for a random partition (title). Louvain's aggregation phase, not run here, is the step that would merge those pieces."</span></span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Network of 39 nodes drawn in four tight clusters, each in its own colour and marker shape: circles, squares, triangles and diamonds, with few links between clusters. The title reports a modularity of Q = 0.56 for the detected communities against -0.07 for a random partition."</span></span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code (modularity + Louvain local-moving, by hand)"</span></span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">1</span>)</span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>sizes <span class="op">=</span> [<span class="dv">13</span>, <span class="dv">13</span>, <span class="dv">13</span>]<span class="op">;</span> N <span class="op">=</span> <span class="bu">sum</span>(sizes)</span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>label_true <span class="op">=</span> np.concatenate([[g]<span class="op">*</span>s <span class="cf">for</span> g, s <span class="kw">in</span> <span class="bu">enumerate</span>(sizes)])</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>A <span class="op">=</span> np.zeros((N, N), <span class="bu">int</span>)</span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N):</span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(i<span class="op">+</span><span class="dv">1</span>, N):</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>        p <span class="op">=</span> <span class="fl">0.45</span> <span class="cf">if</span> label_true[i] <span class="op">==</span> label_true[j] <span class="cf">else</span> <span class="fl">0.02</span></span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> rng.random() <span class="op">&lt;</span> p: A[i, j] <span class="op">=</span> A[j, i] <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>k <span class="op">=</span> A.<span class="bu">sum</span>(<span class="dv">1</span>)<span class="op">;</span> m <span class="op">=</span> A.<span class="bu">sum</span>() <span class="op">/</span> <span class="dv">2</span><span class="op">;</span> adj <span class="op">=</span> [np.where(A[i])[<span class="dv">0</span>] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)]</span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> modularity(comm):</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>    Q <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N):</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(N):</span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> comm[i] <span class="op">==</span> comm[j]:</span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>                Q <span class="op">+=</span> A[i, j] <span class="op">-</span> k[i]<span class="op">*</span>k[j]<span class="op">/</span>(<span class="dv">2</span><span class="op">*</span>m)</span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> Q<span class="op">/</span>(<span class="dv">2</span><span class="op">*</span>m)</span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="co"># Louvain phase 1: local moving</span></span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>comm <span class="op">=</span> np.arange(N)</span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>improved <span class="op">=</span> <span class="va">True</span></span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> improved:</span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>    improved <span class="op">=</span> <span class="va">False</span></span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> rng.permutation(N):</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>        nbr_comms <span class="op">=</span> <span class="bu">set</span>(comm[adj[i]]) <span class="op">|</span> {comm[i]}</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>        best, bestgain <span class="op">=</span> comm[i], <span class="fl">0.0</span></span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> c <span class="kw">in</span> nbr_comms:</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>            kin <span class="op">=</span> <span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> nb <span class="kw">in</span> adj[i] <span class="cf">if</span> comm[nb] <span class="op">==</span> c)          <span class="co"># i's edges into c</span></span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>            sigtot <span class="op">=</span> k[(comm <span class="op">==</span> c)].<span class="bu">sum</span>() <span class="op">-</span> (k[i] <span class="cf">if</span> comm[i] <span class="op">==</span> c <span class="cf">else</span> <span class="dv">0</span>)</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a>            gain <span class="op">=</span> kin <span class="op">-</span> k[i]<span class="op">*</span>sigtot<span class="op">/</span>(<span class="dv">2</span><span class="op">*</span>m)                          <span class="co"># ∝ ΔQ</span></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> gain <span class="op">&gt;</span> bestgain <span class="op">+</span> <span class="fl">1e-9</span>: best, bestgain <span class="op">=</span> c, gain</span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> best <span class="op">!=</span> comm[i]: comm[i] <span class="op">=</span> best<span class="op">;</span> improved <span class="op">=</span> <span class="va">True</span></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a><span class="co"># relabel communities 0..K-1</span></span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>_, comm <span class="op">=</span> np.unique(comm, return_inverse<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>Q_det <span class="op">=</span> modularity(comm)</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>Q_rand <span class="op">=</span> modularity(rng.integers(<span class="dv">0</span>, comm.<span class="bu">max</span>()<span class="op">+</span><span class="dv">1</span>, N))</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="co"># layout: clusters apart, jitter within</span></span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>ctr <span class="op">=</span> {c: (np.cos(<span class="dv">2</span><span class="op">*</span>np.pi<span class="op">*</span>c<span class="op">/</span>(comm.<span class="bu">max</span>()<span class="op">+</span><span class="dv">1</span>)), np.sin(<span class="dv">2</span><span class="op">*</span>np.pi<span class="op">*</span>c<span class="op">/</span>(comm.<span class="bu">max</span>()<span class="op">+</span><span class="dv">1</span>))) <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(comm.<span class="bu">max</span>()<span class="op">+</span><span class="dv">1</span>)}</span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>pos <span class="op">=</span> np.array([ctr[comm[i]] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)]) <span class="op">+</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.18</span>, (N, <span class="dv">2</span>))</span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.0</span>, <span class="fl">4.6</span>))</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N):</span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> adj[i]:</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> j <span class="op">&gt;</span> i: ax.plot(<span class="op">*</span><span class="bu">zip</span>(pos[i], pos[j]), color<span class="op">=</span><span class="st">"#dcdccf"</span>, lw<span class="op">=</span><span class="fl">0.5</span>, zorder<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a><span class="co"># Communities are NOMINAL -- no community outranks another -- so this uses the</span></span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a><span class="co"># brand's categorical register (--cat-1..6), which sits at one value/chroma level</span></span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a><span class="co"># so hue reads as *which* community rather than as rank. Marker shape repeats the</span></span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a><span class="co"># distinction, because several of these hues converge under red-green colour</span></span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a><span class="co"># blindness. Indexing the palette directly (rather than c=comm with a colormap)</span></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a><span class="co"># also avoids the colormap normalising K communities across a longer list and</span></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a><span class="co"># handing two clusters the same colour.</span></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a>fills   <span class="op">=</span> [<span class="st">"#e8531d"</span>, <span class="st">"#2b7a74"</span>, <span class="st">"#b0851d"</span>, <span class="st">"#3f5c78"</span>, <span class="st">"#6f7a37"</span>, <span class="st">"#7c4a63"</span>]</span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>markers <span class="op">=</span> [<span class="st">"o"</span>, <span class="st">"s"</span>, <span class="st">"^"</span>, <span class="st">"D"</span>, <span class="st">"v"</span>, <span class="st">"P"</span>]</span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(comm.<span class="bu">max</span>() <span class="op">+</span> <span class="dv">1</span>):</span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> comm <span class="op">==</span> c</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>    ax.scatter(pos[m,<span class="dv">0</span>], pos[m,<span class="dv">1</span>], color<span class="op">=</span>fills[c <span class="op">%</span> <span class="bu">len</span>(fills)], marker<span class="op">=</span>markers[c <span class="op">%</span> <span class="bu">len</span>(markers)],</span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>               s<span class="op">=</span><span class="dv">90</span>, zorder<span class="op">=</span><span class="dv">2</span>, edgecolor<span class="op">=</span><span class="st">"#161613"</span>, linewidth<span class="op">=</span><span class="fl">1.0</span>)</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="ss">f"Louvain local moving finds </span><span class="sc">{</span>comm<span class="sc">.</span><span class="bu">max</span>() <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> communities:  Q = </span><span class="sc">{</span>Q_det<span class="sc">:.2f}</span><span class="ss">  (random partition Q = </span><span class="sc">{</span>Q_rand<span class="sc">:.2f}</span><span class="ss">)"</span>)</span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>ax.axis(<span class="st">"off"</span>)</span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a><span class="fu">## Testing a method: benchmarks and blind spots</span></span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>How do you know a community-detection method works, when a real network rarely comes with the right</span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>answer? Menczer, Fortunato and Davis's answer is to test it where the answer is known, on two kinds of</span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>benchmark <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Artificial benchmarks.** The *planted partition* model fixes $q$ groups of equal size and two link</span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>  probabilities, $p_{\text{int}}$ inside a group and $p_{\text{ext}}$ between groups; when</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>  $p_{\text{int}} &gt; p_{\text{ext}}$, the groups are communities. The long-standing GN benchmark (named after Girvan and Newman, 2002) sets 128</span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>  nodes, 4 groups and an average degree of 16. As more of each node's links (16 on average)</span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>  point outside its group, detection gets harder. In principle the groups are there as long as</span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>  $p_{\text{int}} &gt; p_{\text{ext}}$, which here means fewer than about 12 external links per node; in</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>  practice random fluctuations wipe them out from around 9, and between 9 and 12 the network is basically</span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>  indistinguishable from a random graph <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. The planted groups exist; the data can no longer</span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>  show them. Because real networks have very unequal degrees and community sizes, the **LFR** benchmark,</span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>  with heavy-tailed distributions of both, is now the standard test <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Negative tests.** Run the method on a random network, which has no communities. The only sensible</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>  answers are all singletons or one big cluster; a method that finds anything else is mistaking random</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>  clumps of links for structure <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Real benchmarks.** The classic is **Zachary's karate club**: 34 members watched over three years, linked</span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>  when they interacted outside the club. A conflict between the instructor and the president split the club</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>  in two, and most members are tied to one of those two hubs; many algorithms recover the split</span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. Groups defined by attributes (a venue, a country) are a weaker test: they match the</span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>  detected communities only if the attribute helped shape who links to whom <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a>To score a result against the known partition you need a similarity measure. The **normalized mutual</span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a>information** (NMI) is 1 for identical partitions and has an expected value of zero for independent ones,</span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>such as two random partitions; it is widely used, but a partition with more clusters can score higher</span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>without being closer to the truth <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. The figure above is a small planted-partition test of</span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>this kind: I know the three groups, and the run shows where a greedy step falls short of them.</span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a><span class="fu">## Homophily and assortativity</span></span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>Why do communities form? Largely **homophily**, the tendency of people to resemble their friends,</span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>which Easley and Kleinberg trace back to proverbs such as "birds of a feather flock together"</span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>. The technical measure is **assortativity**: the assortativity coefficient is a Pearson</span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>correlation of a node property between pairs of connected nodes <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>:</span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Assortative mixing**: similar connects to similar (for degree, hubs to hubs) <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>.</span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>  **Most human social networks are assortative** <span class="co">[</span><span class="ot">@barabasi_network; @sayama_complex</span><span class="co">]</span>.</span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Disassortative mixing**: dissimilar connects (hubs to small-degree nodes), common in biological and</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>  technological networks <span class="co">[</span><span class="ot">@sayama_complex; @barabasi_network</span><span class="co">]</span>.</span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>The social consequence is direct: homophily can divide a social network into densely connected,</span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>homogeneous parts that are only weakly connected to each other <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>. Polarisation and filter</span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>bubbles are, in my reading, what that division looks like online, and it is the network-structural root of</span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>the <span class="co">[</span><span class="ot">Schelling-style segregation</span><span class="co">](why-systems-surprise-us.qmd)</span> the Dynamics cluster will simulate.</span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a><span class="fu">## Cautions</span></span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Community detection is genuinely hard"}</span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Resolution limit.** Modularity optimisation **can miss small communities**. Menczer, Fortunato and Davis</span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>  put the threshold in terms of the whole network's links: a community whose total degree is below</span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>  $\sqrt{2L}$ is virtually invisible to the method and may be merged with another cluster (Fortunato and</span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>  Barthélemy, 2007) <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. Their extreme example is a ring of four-node cliques, each joined to</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>  its two neighbours by a single link. The cliques are the obvious communities and score $Q \approx 0.795$,</span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>  yet pairing neighbouring cliques scores higher, $Q \approx 0.804$. One fix is a resolution parameter</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>  inside $Q$ (*multiresolution* modularity), which costs a run for each setting and still needs a rule for</span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>  choosing the setting <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Random networks can score well.** You might expect a random network to have $Q$ near zero, since $Q$ is</span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>  measured against a random baseline. It doesn't: $Q$ subtracts the *expected* internal links but ignores</span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>  random fluctuations around that expectation, so the best partition of a purely random network can reach a</span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>  fairly large $Q$ (Guimerà et al., 2004) <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. A high $Q$ on its own is therefore not proof</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>  that communities exist.</span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ill-posed.** There are literally dozens of ways to define and detect communities, and communities may or</span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>  may not overlap depending on the definition <span class="co">[</span><span class="ot">@sayama_complex</span><span class="co">]</span>. Easley and Kleinberg add that it is hard to</span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>  say rigorously that one partitioning method is better than another, because the goal is hard to formalise</span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>.</span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Degeneracy.** Large networks can have **many distinct partitions with near-optimal $Q$**, so a single</span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>  "true" community structure may not exist (my gloss). Relatedly, work by Leskovec et al. suggests that in real</span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>  social networks tightly-knit regions are easy to separate only up to a few hundred nodes</span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>.</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reifying the partition.** Treat the output as *a* useful grouping, not *the* truth: run multiple</span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>  algorithms or seeds and compare (my advice; the figure's own run is a small example).</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring the resolution limit.** If you need fine structure, I'd use multi-resolution methods rather</span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>  than vanilla modularity.</span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading communities as causal groups.** Homophily (selection) and influence both produce clusters; in a</span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a>  single snapshot it can be very hard to sort out their effects, which is why longitudinal data are used</span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@easley_kleinberg; @sayama_complex</span><span class="co">]</span>.</span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Comparing $Q$ across networks.** The maximum modularity tends to be larger on larger networks, so it</span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a>  cannot be used to compare partitions of different systems <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. Rank methods on the same</span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>  network, never networks by their raw $Q$.</span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sayama, *Introduction to the Modeling and Analysis of Complex Systems*** (§17.6–17.7, §16): community</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>  as denser-within, a mesoscopic property; **modularity** as within-community edges minus their random</span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>  expectation, over $|E|$; the **Louvain** method (Blondel et al.) with its local-moving and meta-node</span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>  steps, parameter-free; dozens of definitions; the **assortativity coefficient** as a Pearson correlation,</span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>  positive in social networks and negative in technological and biological ones; and the homophily versus</span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>  social-contagion debate.</span>
+<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*** (Ch 1, §3.6, §4.1–4.2): the liberal and</span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a>  conservative political-blog clusters; boundary nodes in a co-authorship network; the difficulty of</span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>  evaluating partitioning methods, and Leskovec et al. on the few-hundred-node scale; **homophily** ("birds</span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>  of a feather"), its division of a network into homogeneous parts; and selection versus social influence.</span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Barabási, *Network Science*** (Ch 4, Ch 7): the **configuration model** and its link probability</span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>  $k_ik_j/(2L-1)$; **assortative vs disassortative** degree correlations, with most social networks</span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>  assortative.</span>
+<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Menczer, Fortunato &amp; Davis, *A First Course in Network Science*** (§6.3.2–6.3.3, §6.4, Box 6.3): label</span>
+<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a>  propagation (majority-label sweeps, no parameters, fast, order-dependent, combine runs); the limits</span>
+<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a>  of modularity (larger maxima on larger networks; high $Q$ on random networks, after Guimerà et al.; the</span>
+<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a>  $\sqrt{2L}$ resolution limit, after Fortunato and Barthélemy, with the ring of cliques at 0.795 vs 0.804;</span>
+<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a>  multiresolution modularity); and how to evaluate a method: the planted partition and GN benchmarks and</span>
+<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>  their detectability threshold, LFR, negative tests on random networks, Zachary's karate club,</span>
+<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a>  attribute-based groups, and NMI with its bias toward more clusters.</span>
+<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*My additions:* the $k_ik_j/2m$ form of $Q$ as the combination of Sayama's definition and Barabási's</span>
+<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a>  configuration model; echo chambers, polarisation and filter bubbles as readings of the same pattern;</span>
+<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a>  degeneracy (not in the cached sources); label propagation as majority-rule dynamics on labels; the advice in the pitfalls; reading the figure as a</span>
+<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>  planted-partition test; and the hand-built figure.</span>
+<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
 <span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a>**Resolution limit, sketched.** Because the null term scales with the *whole* network's $2m$, two small but</span>
-<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a>clearly separate modules can look like noise relative to the global expectation and get merged once their</span>
-<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a>total degree drops below about $\sqrt{2m}$ <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>: a global yardstick applied to local structure</span>
-<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a>(that phrasing is my gloss).</span>
-<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a>**The detectability numbers.** In the planted partition model with $q$ groups of $N/q$ nodes, a node expects</span>
-<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a>$\langle k^{\text{int}}\rangle = p_{\text{int}}(N/q-1)$ internal and</span>
-<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a>$\langle k^{\text{ext}}\rangle = p_{\text{ext}}\,N(q-1)/q$ external links <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. For GN</span>
-<span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a>($N=128$, $q=4$, $\langle k\rangle=16$) that is $31p_{\text{int}} + 96p_{\text{ext}} = 16$. At</span>
-<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a>$p_{\text{int}}=p_{\text{ext}}=16/127$ the external degree is $96\times16/127\approx 12$, the point where the</span>
-<span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a>groups stop existing even in principle; the practical threshold is lower, around 9 <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
+<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a>**Why $k_ik_j/2m$ is "expected."** In the configuration model, a stub of node $i$ connects to one of the</span>
+<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a>$k_j$ stubs of node $j$ with probability $k_j/(2m-1)$; with $k_i$ stubs, node $i$ has an expected</span>
+<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a>$k_ik_j/(2m-1)\approx k_ik_j/2m$ edges to $j$ <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. Modularity sums (actual $-$ expected)</span>
+<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a>over **within-community** pairs, so $Q&gt;0$ means communities have more internal edges than a degree-matched</span>
+<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a>random graph.</span>
+<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a>**The local-moving gain (the code).** Moving isolated node $i$ into community $C$ changes modularity by</span>
+<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a>$\Delta Q \propto k_{i,C} - \frac{k_i\,\Sigma_{\text{tot}}(C)}{2m}$, where $k_{i,C}$ is $i$'s edge count into</span>
+<span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a>$C$ and $\Sigma_{\text{tot}}(C)$ the total degree of $C$. Greedily picking the $C$ that maximises this is one</span>
+<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a>Louvain sweep, exactly the loop above. Aggregation then repeats it on the community graph, which in my</span>
+<span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a>understanding is what keeps Louvain fast on large networks.</span>
 <span id="cb2-284"><a href="#cb2-284" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">network structure &amp; metrics</span><span class="co">](network-structure-and-metrics.qmd)</span> (density, clustering) and</span>
-<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">centrality</span><span class="co">](centrality.qmd)</span> (boundary/bridge nodes between communities).</span>
-<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Relates to:** <span class="co">[</span><span class="ot">factor analysis / spectral methods</span><span class="co">](../03-regression/factor-analysis.qmd)</span> (spectral</span>
-<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a>  community detection is the same eigen-idea), <span class="co">[</span><span class="ot">unsupervised clustering</span><span class="co">](../ml-track/unsupervised-learning.qmd)</span>,</span>
-<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">spectral clustering</span><span class="co">](../ml-track/spectral-clustering-and-affinity-propagation.qmd)</span> (cutting a similarity</span>
-<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a>  graph where it is thinnest, using the eigenvectors of the graph Laplacian),</span>
-<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a>  and <span class="co">[</span><span class="ot">structural balance</span><span class="co">](structural-balance-and-signed-networks.qmd)</span>, the *signed* cousin, where a</span>
-<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a>  two-camp partition is *forced* by friend/enemy signs rather than discovered from edge density.</span>
-<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The model-based alternative:** <span class="co">[</span><span class="ot">statistical models of networks</span><span class="co">](statistical-network-models.qmd)</span>:</span>
-<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a>  stochastic block models find groups by *role* (a periphery tied only to a core) that modularity cannot</span>
-<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a>  see, and come with likelihoods and standard errors.</span>
-<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">scale-free networks</span><span class="co">](scale-free-networks.qmd)</span> and</span>
-<span id="cb2-301"><a href="#cb2-301" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">spreading on networks</span><span class="co">](spreading-on-networks.qmd)</span>; community structure shapes how things diffuse.</span>
+<span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a>**Resolution limit, sketched.** Because the null term scales with the *whole* network's $2m$, two small but</span>
+<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a>clearly separate modules can look like noise relative to the global expectation and get merged once their</span>
+<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a>total degree drops below about $\sqrt{2m}$ <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>: a global yardstick applied to local structure</span>
+<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a>(that phrasing is my gloss).</span>
+<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a>**The detectability numbers.** In the planted partition model with $q$ groups of $N/q$ nodes, a node expects</span>
+<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a>$\langle k^{\text{int}}\rangle = p_{\text{int}}(N/q-1)$ internal and</span>
+<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a>$\langle k^{\text{ext}}\rangle = p_{\text{ext}}\,N(q-1)/q$ external links <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. For GN</span>
+<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a>($N=128$, $q=4$, $\langle k\rangle=16$) that is $31p_{\text{int}} + 96p_{\text{ext}} = 16$. At</span>
+<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a>$p_{\text{int}}=p_{\text{ext}}=16/127$ the external degree is $96\times16/127\approx 12$, the point where the</span>
+<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a>groups stop existing even in principle; the practical threshold is lower, around 9 <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>.</span>
+<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-301"><a href="#cb2-301" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">network structure &amp; metrics</span><span class="co">](network-structure-and-metrics.qmd)</span> (density, clustering) and</span>
+<span id="cb2-302"><a href="#cb2-302" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">centrality</span><span class="co">](centrality.qmd)</span> (boundary/bridge nodes between communities).</span>
+<span id="cb2-303"><a href="#cb2-303" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Relates to:** <span class="co">[</span><span class="ot">factor analysis / spectral methods</span><span class="co">](../03-regression/factor-analysis.qmd)</span> (spectral</span>
+<span id="cb2-304"><a href="#cb2-304" aria-hidden="true" tabindex="-1"></a>  community detection is the same eigen-idea), <span class="co">[</span><span class="ot">unsupervised clustering</span><span class="co">](../ml-track/unsupervised-learning.qmd)</span>,</span>
+<span id="cb2-305"><a href="#cb2-305" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">spectral clustering</span><span class="co">](../ml-track/spectral-clustering-and-affinity-propagation.qmd)</span> (cutting a similarity</span>
+<span id="cb2-306"><a href="#cb2-306" aria-hidden="true" tabindex="-1"></a>  graph where it is thinnest, using the eigenvectors of the graph Laplacian),</span>
+<span id="cb2-307"><a href="#cb2-307" aria-hidden="true" tabindex="-1"></a>  and <span class="co">[</span><span class="ot">structural balance</span><span class="co">](structural-balance-and-signed-networks.qmd)</span>, the *signed* cousin, where a</span>
+<span id="cb2-308"><a href="#cb2-308" aria-hidden="true" tabindex="-1"></a>  two-camp partition is *forced* by friend/enemy signs rather than discovered from edge density.</span>
+<span id="cb2-309"><a href="#cb2-309" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The model-based alternative:** <span class="co">[</span><span class="ot">statistical models of networks</span><span class="co">](statistical-network-models.qmd)</span>:</span>
+<span id="cb2-310"><a href="#cb2-310" aria-hidden="true" tabindex="-1"></a>  stochastic block models find groups by *role* (a periphery tied only to a core) that modularity cannot</span>
+<span id="cb2-311"><a href="#cb2-311" aria-hidden="true" tabindex="-1"></a>  see, and come with likelihoods and standard errors.</span>
+<span id="cb2-312"><a href="#cb2-312" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">scale-free networks</span><span class="co">](scale-free-networks.qmd)</span> and</span>
+<span id="cb2-313"><a href="#cb2-313" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">spreading on networks</span><span class="co">](spreading-on-networks.qmd)</span>; community structure shapes how things diffuse.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
