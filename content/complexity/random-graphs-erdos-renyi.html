@@ -676,6 +676,7 @@ window.Quarto = {
   <li><a href="#the-giant-component-phase-transition" id="toc-the-giant-component-phase-transition" class="nav-link" data-scroll-target="#the-giant-component-phase-transition">The giant-component phase transition</a></li>
   <li><a href="#short-paths" id="toc-short-paths" class="nav-link" data-scroll-target="#short-paths">Short paths</a></li>
   <li><a href="#why-er-fails-on-real-networks" id="toc-why-er-fails-on-real-networks" class="nav-link" data-scroll-target="#why-er-fails-on-real-networks">Why ER fails on real networks</a></li>
+  <li><a href="#sec-configuration" id="toc-sec-configuration" class="nav-link" data-scroll-target="#sec-configuration">A fairer null: keep the degrees, shuffle the rest</a></li>
   <li><a href="#common-pitfalls" id="toc-common-pitfalls" class="nav-link" data-scroll-target="#common-pitfalls">Common pitfalls</a></li>
   <li><a href="#from-the-sources" id="toc-from-the-sources" class="nav-link" data-scroll-target="#from-the-sources">From the sources</a></li>
   <li><a href="#appendix-the-mathematics" id="toc-appendix-the-mathematics" class="nav-link" data-scroll-target="#appendix-the-mathematics">Appendix · the mathematics</a></li>
@@ -800,6 +801,14 @@ Figure&nbsp;1: The Erdős–Rényi giant-component phase transition, simulated b
 </ul>
 <p>These two failures are precisely the gaps filled by <a href="../../content/complexity/small-world-networks.html">Watts–Strogatz</a> (clustering) and <a href="../../content/complexity/scale-free-networks.html">Barabási–Albert</a> (hubs).</p>
 </section>
+<section id="sec-configuration" class="level2">
+<h2 class="anchored" data-anchor-id="sec-configuration">A fairer null: keep the degrees, shuffle the rest</h2>
+<p>Because ER has no hubs, beating it says little about a real network (my framing): a feature that exceeds ER may just follow from the network’s degrees. Menczer, Fortunato and Davis use a sharper null, the <strong>configuration model</strong>, which builds random networks with a <em>prescribed degree sequence</em> <span class="citation" data-cites="menczer_network">(<a href="#ref-menczer_network" role="doc-biblioref">Menczer et al. 2020</a>)</span>. The recipe is short. Give each node as many <strong>stubs</strong> (dangling half-links) as its degree, pick two stubs at random and join them, and repeat until none are left. Every node ends with exactly its degree, so the sum of degrees must be even; and you may choose to reject outcomes with self-loops or several links between the same pair <span class="citation" data-cites="menczer_network">(<a href="#ref-menczer_network" role="doc-biblioref">Menczer et al. 2020</a>)</span>. Fixing the <em>sequence</em> fixes the <em>distribution</em> too, though not the other way round: the sequences (1, 2, 1) and (1, 1, 2) share a distribution.</p>
+<p>Its main use is as a test. Shuffle a real network many times while preserving every node’s degree (a <strong>degree-preserving randomization</strong>), and ask whether a feature survives <span class="citation" data-cites="menczer_network">(<a href="#ref-menczer_network" role="doc-biblioref">Menczer et al. 2020</a>)</span>. For clustering: compute the average clustering coefficient across many shuffled versions, take their mean and standard error, and compare the real network’s value. If it is compatible, the triangles are explained by the degrees alone; if the real network has far more triangles, as usually happens, something in how its links form favours triangles <span class="citation" data-cites="menczer_network">(<a href="#ref-menczer_network" role="doc-biblioref">Menczer et al. 2020</a>)</span>. The same null sits under <a href="../../content/complexity/community-detection.html">modularity</a>, and the authors point to exponential random graphs, which fix other features such as the number of triangles, as the wider family of such models <span class="citation" data-cites="menczer_network">(<a href="#ref-menczer_network" role="doc-biblioref">Menczer et al. 2020</a>)</span>; <a href="../../content/complexity/statistical-network-models.html">statistical network models</a> picks up that thread.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> networkx <span class="im">as</span> nx                 <span class="co"># illustrative, not run here</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>D <span class="op">=</span> [d <span class="cf">for</span> _, d <span class="kw">in</span> G.degree()]        <span class="co"># the real network's degree sequence</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>R <span class="op">=</span> nx.configuration_model(D)         <span class="co"># one random network with that sequence</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
 <section id="common-pitfalls" class="level2">
 <h2 class="anchored" data-anchor-id="common-pitfalls">Common pitfalls</h2>
 <div class="callout callout-style-default callout-warning callout-titled" title="Where this goes wrong">
@@ -815,6 +824,7 @@ Figure&nbsp;1: The Erdős–Rényi giant-component phase transition, simulated b
 <ul>
 <li><strong>Using ER as a model of a real network.</strong> It is a <em>null model</em>, not a description: real networks have hubs and clustering it can’t produce. <span class="citation" data-cites="barabasi_network">(<a href="#ref-barabasi_network" role="doc-biblioref">Barabási 2016</a>)</span></li>
 <li><strong>Expecting connectivity to scale smoothly.</strong> Below <span class="math inline">\langle k\rangle=1</span> adding edges barely connects anything; cross the threshold and the network integrates abruptly. <span class="citation" data-cites="barabasi_network">(<a href="#ref-barabasi_network" role="doc-biblioref">Barabási 2016</a>)</span></li>
+<li><strong>Testing a real network against ER alone.</strong> To ask whether clustering (or another feature) goes beyond what the degrees imply, compare with degree-preserving shuffles <span class="citation" data-cites="menczer_network">(<a href="#ref-menczer_network" role="doc-biblioref">Menczer et al. 2020</a>)</span>; a gap from ER alone mixes the two.</li>
 <li><strong>Reading the average degree as typical in real data.</strong> It <em>is</em> typical in ER (Poisson), but meaningless for the heavy-tailed degree distributions of real networks. <span class="citation" data-cites="barabasi_network">(<a href="#ref-barabasi_network" role="doc-biblioref">Barabási 2016</a>)</span></li>
 </ul>
 </div>
@@ -837,7 +847,8 @@ Figure&nbsp;1: The Erdős–Rényi giant-component phase transition, simulated b
 <ul>
 <li><strong>Barabási, <em>Network Science</em> (Ch 3–4):</strong> the <strong>G(N,p)</strong> model and its relation to Erdős and Rényi’s G(N,L) (Box 3.1); the <strong>Poisson</strong> degree distribution with characteristic scale <span class="math inline">\langle k\rangle</span> and the 970–1,030 friends example; the <strong>giant-component phase transition at <span class="math inline">\langle k\rangle=1</span></strong> (<span class="math inline">N^{2/3}</span> at the critical point); the <strong>logarithmic</strong> average path length <span class="math inline">\ln N/\ln\langle k\rangle</span> (3.28 for the globe); ER’s failures, <strong>no hubs</strong> (<span class="math inline">1/k!</span> tail; the Internet’s maximum degree) and <strong>low clustering</strong> (<span class="math inline">C=p</span>); Watts and Strogatz’s high-clustering observation; and ER as the reference model of network theory.</li>
 <li><strong>Easley &amp; Kleinberg, <em>Networks, Crowds, and Markets</em>:</strong> triadic closure.</li>
-<li><strong>My additions:</strong> the null-model and emergence framing, the modularity remark, the figure (my own simulation), the branching-process intuition for the threshold and its link to the epidemic <span class="math inline">R_0=1</span>, and the pitfalls as worded.</li>
+<li><strong>Menczer, Fortunato &amp; Davis, <em>A First Course in Network Science</em></strong> (§5.3, Box 5.3): the configuration model (stubs, random pairing, an even degree sum, optional exclusion of multi-links and self-loops; sequence vs distribution); degree-preserving randomization as a test, with the clustering example (mean and standard error over shuffles); exponential random graphs as the wider family; <code>nx.configuration_model</code>.</li>
+<li><strong>My additions:</strong> the null-model and emergence framing, the point that beating ER says little on its own, the modularity remark, the figure (my own simulation), the branching-process intuition for the threshold and its link to the epidemic <span class="math inline">R_0=1</span>, and the pitfalls as worded.</li>
 </ul>
 </div>
 </div>
@@ -872,6 +883,9 @@ Barabási, Albert-László. 2016. <em>Network Science</em>. Cambridge University
 </div>
 <div id="ref-easley_kleinberg" class="csl-entry" role="listitem">
 Easley, David, and Jon Kleinberg. 2010. <em>Networks, Crowds, and Markets: Reasoning about a Highly Connected World</em>. Cambridge University Press.
+</div>
+<div id="ref-menczer_network" class="csl-entry" role="listitem">
+Menczer, Filippo, Santo Fortunato, and Clayton A. Davis. 2020. <em>A First Course in Network Science</em>. Cambridge University Press.
 </div>
 </div></section></div></main> <!-- /main -->
 <script>
@@ -1656,186 +1670,220 @@ document.addEventListener("DOMContentLoaded", function () {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Random Graphs: The Erdős–Rényi Model"</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "The simplest possible network (wire every pair of nodes by a coin flip) and its most striking prediction: connectivity appears all at once, in a phase transition."</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>::: {.lead-kernel}</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>Before you can say a real network is *special*, you need a baseline of pure randomness. The **Erdős–Rényi</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>(ER)** model supplies it: take $N$ nodes and connect each pair **independently with probability $p$**. ER</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>gets two things right (a **giant component** that snaps into existence at a critical average degree, and</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>short paths) and two things wrong (no hubs, no clustering), and those failures are exactly what motivated</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>the *small-world* and *scale-free* models that followed.</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why it matters</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>ER is the **null model** of network science: the picture of what a network would look like by chance,</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>against which real structure is judged. Barabási calls it the reference model of network theory</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. (The <span class="co">[</span><span class="ot">modularity</span><span class="co">](community-detection.qmd)</span> null is a degree-preserving cousin, the</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>configuration model.) And its **phase transition** is a first, clean example of **emergence**: a global</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>property (system-wide connectivity) appearing abruptly from a smooth change in a local parameter. That is the</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>theme of the whole Dynamics cluster.</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="fu">## The G(N,p) model</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>Start with $N$ isolated nodes; connect each of the $\binom{N}{2}$ possible pairs with fixed probability $p$</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. Larger $p$ means more edges; the average degree is $\langle k\rangle = p(N-1)$.</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>Strictly, Erdős and Rényi fixed the number of links instead, the $G(N,L)$ model; the $G(N,p)$ version is</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>Gilbert's, and Barabási works with it because its properties are easier to calculate <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>.</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="fu">## Degree distribution: Poisson and peaked</span></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>For large sparse ER graphs the degree distribution is **Poisson** <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>:</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>p_k = e^{-\langle k\rangle}\frac{\langle k\rangle^{k}}{k!}.</span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>It is **peaked at $\langle k\rangle$**: most nodes have *roughly the same* degree, so the average degree is</span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>a genuine **characteristic scale** of the network <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. Barabási's example is a random society</span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>with $\langle k\rangle=1{,}000$: the spread is $\sigma_k=\langle k\rangle^{1/2}\approx 31.6$, so nearly</span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>everyone would have between 970 and 1,030 friends <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. (Hold that thought: the</span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">scale-free</span><span class="co">](scale-free-networks.qmd)</span> entry is named for the *absence* of such a scale.)</span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="fu">## The giant-component phase transition</span></span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>ER's signature result: macroscopic connectivity depends sharply on $\langle k\rangle$ <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. A</span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>**giant component**, one cluster holding a finite fraction of *all* nodes, **emerges suddenly once</span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>$\langle k\rangle &gt; 1$**; below that threshold the graph is a dust of tiny isolated pieces</span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. At $\langle k\rangle = 1$ exactly, the largest cluster is still a vanishing fraction of</span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>the network: it grows only as $N^{2/3}$ <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>.</span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-giant-component</span></span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "The Erdős–Rényi giant-component phase transition, simulated by hand. For each of 26 average degrees ⟨k⟩ between 0.1 and 4, I build one random graph of 600 nodes (each edge an independent coin flip), find the largest connected component with BFS, and plot its size as a fraction of the network. Up to the critical value ⟨k⟩ = 1 (orange dashed line) the graph is fragmented and the largest piece holds only a small fraction of the nodes; with 600 nodes the threshold is blurred, so the climb starts a little past 1. Beyond it the giant component grows fast and by ⟨k⟩ = 4 holds almost everyone (the annotation gives the simulated fractions). One smooth knob (the average number of friends), one sharp qualitative change: a phase transition, and a textbook case of emergence."</span></span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Line chart of the largest component's share of a 600-node random graph against average degree from 0.1 to 4. It stays at or below 0.10 up to the dashed critical value of 1, climbs steeply after about 1.2 to 0.60 at 1.5, and levels off near 0.98 by 4."</span></span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections <span class="im">import</span> deque</span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">600</span></span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>kbars <span class="op">=</span> np.linspace(<span class="fl">0.1</span>, <span class="fl">4.0</span>, <span class="dv">26</span>)</span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> giant_fraction(kbar):</span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> kbar<span class="op">/</span>(N<span class="op">-</span><span class="dv">1</span>)</span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>    U <span class="op">=</span> rng.random((N, N))<span class="op">;</span> A <span class="op">=</span> (U <span class="op">&lt;</span> p)<span class="op">;</span> A <span class="op">=</span> np.triu(A, <span class="dv">1</span>)<span class="op">;</span> A <span class="op">=</span> A <span class="op">|</span> A.T</span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>    adj <span class="op">=</span> [np.where(A[i])[<span class="dv">0</span>] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)]</span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>    seen <span class="op">=</span> np.zeros(N, <span class="bu">bool</span>)<span class="op">;</span> largest <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(N):</span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="kw">not</span> seen[s]:</span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>            q <span class="op">=</span> deque([s])<span class="op">;</span> seen[s] <span class="op">=</span> <span class="va">True</span><span class="op">;</span> cnt <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>            <span class="cf">while</span> q:</span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>                u <span class="op">=</span> q.popleft()<span class="op">;</span> cnt <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>                <span class="cf">for</span> v <span class="kw">in</span> adj[u]:</span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> <span class="kw">not</span> seen[v]: seen[v] <span class="op">=</span> <span class="va">True</span><span class="op">;</span> q.append(v)</span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>            largest <span class="op">=</span> <span class="bu">max</span>(largest, cnt)</span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> largest<span class="op">/</span>N</span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>frac <span class="op">=</span> [giant_fraction(kb) <span class="cf">for</span> kb <span class="kw">in</span> kbars]</span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.2</span>, <span class="fl">4.2</span>))</span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>ax.plot(kbars, frac, <span class="st">"o-"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="dv">2</span>, ms<span class="op">=</span><span class="dv">4</span>)</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="fl">1.0</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.6</span>)</span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.95</span>, <span class="fl">0.25</span>, <span class="vs">r"critical </span><span class="dv">$</span><span class="er">\</span><span class="vs">langle k</span><span class="ch">\r</span><span class="vs">angle</span><span class="dv">$</span><span class="vs"> = 1"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, ha<span class="op">=</span><span class="st">"right"</span>)</span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>below <span class="op">=</span> <span class="bu">max</span>(f <span class="cf">for</span> k, f <span class="kw">in</span> <span class="bu">zip</span>(kbars, frac) <span class="cf">if</span> k <span class="op">&lt;=</span> <span class="fl">1.0</span>)</span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>i15 <span class="op">=</span> <span class="bu">int</span>(np.argmin(np.<span class="bu">abs</span>(kbars <span class="op">-</span> <span class="fl">1.5</span>)))</span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">2.3</span>, <span class="fl">0.35</span>,</span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"N = </span><span class="sc">{</span>N<span class="sc">}</span><span class="ch">\n</span><span class="ss">"</span> <span class="op">+</span> <span class="vs">r"largest piece for </span><span class="dv">$</span><span class="er">\</span><span class="vs">langle k</span><span class="ch">\r</span><span class="vs">angle </span><span class="er">\</span><span class="vs">leq 1</span><span class="dv">$</span><span class="vs">"</span> <span class="op">+</span> <span class="ss">f": at most </span><span class="sc">{</span>below<span class="sc">:.2f}</span><span class="ch">\n</span><span class="ss">"</span></span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>        <span class="op">+</span> <span class="vs">r"at </span><span class="dv">$</span><span class="er">\</span><span class="vs">langle k</span><span class="ch">\r</span><span class="vs">angle</span><span class="dv">$</span><span class="vs">"</span> <span class="op">+</span> <span class="ss">f" = </span><span class="sc">{</span>kbars[i15]<span class="sc">:.2f}</span><span class="ss">: </span><span class="sc">{</span>frac[i15]<span class="sc">:.2f}</span><span class="ch">\n</span><span class="ss">"</span></span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>        <span class="op">+</span> <span class="vs">r"at </span><span class="dv">$</span><span class="er">\</span><span class="vs">langle k</span><span class="ch">\r</span><span class="vs">angle</span><span class="dv">$</span><span class="vs">"</span> <span class="op">+</span> <span class="ss">f" = </span><span class="sc">{</span>kbars[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.1f}</span><span class="ss">: </span><span class="sc">{</span>frac[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.2f}</span><span class="ss">"</span>,</span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span><span class="st">"#161613"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="vs">r"average degree </span><span class="dv">$</span><span class="er">\</span><span class="vs">langle k</span><span class="ch">\r</span><span class="vs">angle</span><span class="dv">$</span><span class="vs">"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"giant-component size (fraction of N)"</span>)</span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Connectivity appears all at once: the ER phase transition"</span>)</span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="dv">1</span>)</span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="fu">## Short paths</span></span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>Random graphs have **very short distances**. The average path length scales as</span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>$\langle d\rangle \approx \ln N/\ln\langle k\rangle$ <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>, that is *logarithmically* in network size,</span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>so even billions of nodes sit a few hops apart. With $N\approx7\times10^9$ people and</span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>$\langle k\rangle\approx10^3$ acquaintances, the formula gives $\langle d\rangle\approx3.28$</span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. This part ER gets right, and it is half of the "small world."</span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why ER fails on real networks</span></span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>The other half it gets wrong <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>:</span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**No hubs.** The Poisson tail decays **faster than exponentially** ($\sim 1/k!$), so a node with vastly</span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>  more links than average is essentially **forbidden**. Real networks have far more hubs: for the Internet</span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>  the random model expects a maximum degree of around 20, while the data show nodes with degrees close to</span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>  $10^3$ <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>.</span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Low clustering.** ER's clustering coefficient is just $C = p = \langle k\rangle/N$, which shrinks as</span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>  $1/N$ and is vanishingly small in a large sparse network <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. In real networks clustering</span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>  is largely independent of size <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>, and social networks close triangles (triadic closure)</span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>. Your friends being friends is *not* a coincidence ER can produce.</span>
-<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>These two failures are precisely the gaps filled by <span class="co">[</span><span class="ot">Watts–Strogatz</span><span class="co">](small-world-networks.qmd)</span> (clustering)</span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>and <span class="co">[</span><span class="ot">Barabási–Albert</span><span class="co">](scale-free-networks.qmd)</span> (hubs).</span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using ER as a model of a real network.** It is a *null model*, not a description: real networks have</span>
-<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>  hubs and clustering it can't produce. <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span></span>
-<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting connectivity to scale smoothly.** Below $\langle k\rangle=1$ adding edges barely connects</span>
-<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>  anything; cross the threshold and the network integrates abruptly. <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span></span>
-<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading the average degree as typical in real data.** It *is* typical in ER (Poisson), but</span>
-<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>  meaningless for the heavy-tailed degree distributions of real networks. <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span></span>
-<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Barabási, *Network Science* (Ch 3–4):** the **G(N,p)** model and its relation to Erdős and Rényi's</span>
-<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>  G(N,L) (Box 3.1); the **Poisson** degree distribution with characteristic scale $\langle k\rangle$ and the</span>
-<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>  970–1,030 friends example; the **giant-component phase transition at $\langle k\rangle=1$** ($N^{2/3}$ at</span>
-<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>  the critical point); the **logarithmic** average path length $\ln N/\ln\langle k\rangle$ (3.28 for the</span>
-<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>  globe); ER's failures, **no hubs** ($1/k!$ tail; the Internet's maximum degree) and **low clustering**</span>
-<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>  ($C=p$); Watts and Strogatz's high-clustering observation; and ER as the reference model of network theory.</span>
-<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*:** triadic closure.</span>
-<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the null-model and emergence framing, the modularity remark, the figure (my own</span>
-<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>  simulation), the branching-process intuition for the threshold and its link to the epidemic $R_0=1$, and</span>
-<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>  the pitfalls as worded.</span>
-<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>**Poisson degree distribution.** Each node has $N-1$ potential neighbours, each present with probability $p$,</span>
-<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>so degree is Binomial$(N-1,p)$. For large $N$, small $p$, fixed $\langle k\rangle=p(N-1)$, the Binomial</span>
-<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>converges to Poisson$(\langle k\rangle)$; hence the $1/k!$ tail that forbids hubs.</span>
-<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>**The $\langle k\rangle = 1$ threshold (branching intuition).** Follow a random edge: the expected number of</span>
-<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>*new* neighbours it leads to is $\langle k\rangle$. If $\langle k\rangle&lt;1$ the</span>
-<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">branching process</span><span class="co">](../../appendices/advanced-probability/branching-processes.qmd)</span> dies out</span>
-<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>(small components); if $\langle k\rangle&gt;1$ it survives with positive probability, seeding a component that</span>
-<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>grows with $N$: the giant component. The transition at $\langle k\rangle=1$ is the percolation threshold,</span>
-<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>the same mathematics as epidemic $R_0=1$ (<span class="co">[</span><span class="ot">spreading on networks</span><span class="co">](spreading-on-networks.qmd)</span>).</span>
-<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>**Clustering $C=p$.** Two neighbours of a node are themselves connected with probability exactly $p$ (edges</span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a>are independent), so the expected local clustering is $p$: independent of degree, and tiny when $p\sim</span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>\langle k\rangle/N$.</span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">network structure &amp; metrics</span><span class="co">](network-structure-and-metrics.qmd)</span> (components, clustering,</span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>  path length) and <span class="co">[</span><span class="ot">common distributions</span><span class="co">](../01-foundations/common-distributions.qmd)</span> (Binomial → Poisson).</span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Contrasts with:** <span class="co">[</span><span class="ot">Watts–Strogatz</span><span class="co">](small-world-networks.qmd)</span> (adds the missing clustering) and</span>
-<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">scale-free networks</span><span class="co">](scale-free-networks.qmd)</span> (adds the missing hubs).</span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Echoes:** the <span class="co">[</span><span class="ot">epidemic threshold</span><span class="co">](spreading-on-networks.qmd)</span> (percolation = the $\langle k\rangle=1$</span>
-<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>  transition) and emergence (a phase transition from a smooth parameter).</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Random Graphs: The Erdős–Rényi Model"</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "The simplest possible network (wire every pair of nodes by a coin flip) and its most striking prediction: connectivity appears all at once, in a phase transition."</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>::: {.lead-kernel}</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>Before you can say a real network is *special*, you need a baseline of pure randomness. The **Erdős–Rényi</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>(ER)** model supplies it: take $N$ nodes and connect each pair **independently with probability $p$**. ER</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>gets two things right (a **giant component** that snaps into existence at a critical average degree, and</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>short paths) and two things wrong (no hubs, no clustering), and those failures are exactly what motivated</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>the *small-world* and *scale-free* models that followed.</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why it matters</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>ER is the **null model** of network science: the picture of what a network would look like by chance,</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>against which real structure is judged. Barabási calls it the reference model of network theory</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. (The <span class="co">[</span><span class="ot">modularity</span><span class="co">](community-detection.qmd)</span> null is a degree-preserving cousin, the</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>configuration model.) And its **phase transition** is a first, clean example of **emergence**: a global</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>property (system-wide connectivity) appearing abruptly from a smooth change in a local parameter. That is the</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>theme of the whole Dynamics cluster.</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a><span class="fu">## The G(N,p) model</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>Start with $N$ isolated nodes; connect each of the $\binom{N}{2}$ possible pairs with fixed probability $p$</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. Larger $p$ means more edges; the average degree is $\langle k\rangle = p(N-1)$.</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>Strictly, Erdős and Rényi fixed the number of links instead, the $G(N,L)$ model; the $G(N,p)$ version is</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>Gilbert's, and Barabási works with it because its properties are easier to calculate <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>.</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="fu">## Degree distribution: Poisson and peaked</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>For large sparse ER graphs the degree distribution is **Poisson** <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>:</span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>p_k = e^{-\langle k\rangle}\frac{\langle k\rangle^{k}}{k!}.</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>It is **peaked at $\langle k\rangle$**: most nodes have *roughly the same* degree, so the average degree is</span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>a genuine **characteristic scale** of the network <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. Barabási's example is a random society</span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>with $\langle k\rangle=1{,}000$: the spread is $\sigma_k=\langle k\rangle^{1/2}\approx 31.6$, so nearly</span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>everyone would have between 970 and 1,030 friends <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. (Hold that thought: the</span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">scale-free</span><span class="co">](scale-free-networks.qmd)</span> entry is named for the *absence* of such a scale.)</span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="fu">## The giant-component phase transition</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>ER's signature result: macroscopic connectivity depends sharply on $\langle k\rangle$ <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. A</span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>**giant component**, one cluster holding a finite fraction of *all* nodes, **emerges suddenly once</span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>$\langle k\rangle &gt; 1$**; below that threshold the graph is a dust of tiny isolated pieces</span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. At $\langle k\rangle = 1$ exactly, the largest cluster is still a vanishing fraction of</span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>the network: it grows only as $N^{2/3}$ <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>.</span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-giant-component</span></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "The Erdős–Rényi giant-component phase transition, simulated by hand. For each of 26 average degrees ⟨k⟩ between 0.1 and 4, I build one random graph of 600 nodes (each edge an independent coin flip), find the largest connected component with BFS, and plot its size as a fraction of the network. Up to the critical value ⟨k⟩ = 1 (orange dashed line) the graph is fragmented and the largest piece holds only a small fraction of the nodes; with 600 nodes the threshold is blurred, so the climb starts a little past 1. Beyond it the giant component grows fast and by ⟨k⟩ = 4 holds almost everyone (the annotation gives the simulated fractions). One smooth knob (the average number of friends), one sharp qualitative change: a phase transition, and a textbook case of emergence."</span></span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Line chart of the largest component's share of a 600-node random graph against average degree from 0.1 to 4. It stays at or below 0.10 up to the dashed critical value of 1, climbs steeply after about 1.2 to 0.60 at 1.5, and levels off near 0.98 by 4."</span></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections <span class="im">import</span> deque</span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">600</span></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>kbars <span class="op">=</span> np.linspace(<span class="fl">0.1</span>, <span class="fl">4.0</span>, <span class="dv">26</span>)</span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> giant_fraction(kbar):</span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> kbar<span class="op">/</span>(N<span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>    U <span class="op">=</span> rng.random((N, N))<span class="op">;</span> A <span class="op">=</span> (U <span class="op">&lt;</span> p)<span class="op">;</span> A <span class="op">=</span> np.triu(A, <span class="dv">1</span>)<span class="op">;</span> A <span class="op">=</span> A <span class="op">|</span> A.T</span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>    adj <span class="op">=</span> [np.where(A[i])[<span class="dv">0</span>] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)]</span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>    seen <span class="op">=</span> np.zeros(N, <span class="bu">bool</span>)<span class="op">;</span> largest <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(N):</span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="kw">not</span> seen[s]:</span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>            q <span class="op">=</span> deque([s])<span class="op">;</span> seen[s] <span class="op">=</span> <span class="va">True</span><span class="op">;</span> cnt <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a>            <span class="cf">while</span> q:</span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a>                u <span class="op">=</span> q.popleft()<span class="op">;</span> cnt <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a>                <span class="cf">for</span> v <span class="kw">in</span> adj[u]:</span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> <span class="kw">not</span> seen[v]: seen[v] <span class="op">=</span> <span class="va">True</span><span class="op">;</span> q.append(v)</span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a>            largest <span class="op">=</span> <span class="bu">max</span>(largest, cnt)</span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> largest<span class="op">/</span>N</span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a>frac <span class="op">=</span> [giant_fraction(kb) <span class="cf">for</span> kb <span class="kw">in</span> kbars]</span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.2</span>, <span class="fl">4.2</span>))</span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a>ax.plot(kbars, frac, <span class="st">"o-"</span>, color<span class="op">=</span><span class="st">"#161613"</span>, lw<span class="op">=</span><span class="dv">2</span>, ms<span class="op">=</span><span class="dv">4</span>)</span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="fl">1.0</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.6</span>)</span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.95</span>, <span class="fl">0.25</span>, <span class="vs">r"critical </span><span class="dv">$</span><span class="er">\</span><span class="vs">langle k</span><span class="ch">\r</span><span class="vs">angle</span><span class="dv">$</span><span class="vs"> = 1"</span>, color<span class="op">=</span><span class="st">"#e8531d"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, ha<span class="op">=</span><span class="st">"right"</span>)</span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a>below <span class="op">=</span> <span class="bu">max</span>(f <span class="cf">for</span> k, f <span class="kw">in</span> <span class="bu">zip</span>(kbars, frac) <span class="cf">if</span> k <span class="op">&lt;=</span> <span class="fl">1.0</span>)</span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a>i15 <span class="op">=</span> <span class="bu">int</span>(np.argmin(np.<span class="bu">abs</span>(kbars <span class="op">-</span> <span class="fl">1.5</span>)))</span>
+<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">2.3</span>, <span class="fl">0.35</span>,</span>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"N = </span><span class="sc">{</span>N<span class="sc">}</span><span class="ch">\n</span><span class="ss">"</span> <span class="op">+</span> <span class="vs">r"largest piece for </span><span class="dv">$</span><span class="er">\</span><span class="vs">langle k</span><span class="ch">\r</span><span class="vs">angle </span><span class="er">\</span><span class="vs">leq 1</span><span class="dv">$</span><span class="vs">"</span> <span class="op">+</span> <span class="ss">f": at most </span><span class="sc">{</span>below<span class="sc">:.2f}</span><span class="ch">\n</span><span class="ss">"</span></span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a>        <span class="op">+</span> <span class="vs">r"at </span><span class="dv">$</span><span class="er">\</span><span class="vs">langle k</span><span class="ch">\r</span><span class="vs">angle</span><span class="dv">$</span><span class="vs">"</span> <span class="op">+</span> <span class="ss">f" = </span><span class="sc">{</span>kbars[i15]<span class="sc">:.2f}</span><span class="ss">: </span><span class="sc">{</span>frac[i15]<span class="sc">:.2f}</span><span class="ch">\n</span><span class="ss">"</span></span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a>        <span class="op">+</span> <span class="vs">r"at </span><span class="dv">$</span><span class="er">\</span><span class="vs">langle k</span><span class="ch">\r</span><span class="vs">angle</span><span class="dv">$</span><span class="vs">"</span> <span class="op">+</span> <span class="ss">f" = </span><span class="sc">{</span>kbars[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.1f}</span><span class="ss">: </span><span class="sc">{</span>frac[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.2f}</span><span class="ss">"</span>,</span>
+<span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span><span class="st">"#161613"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="vs">r"average degree </span><span class="dv">$</span><span class="er">\</span><span class="vs">langle k</span><span class="ch">\r</span><span class="vs">angle</span><span class="dv">$</span><span class="vs">"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"giant-component size (fraction of N)"</span>)</span>
+<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Connectivity appears all at once: the ER phase transition"</span>)</span>
+<span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a><span class="fu">## Short paths</span></span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a>Random graphs have **very short distances**. The average path length scales as</span>
+<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a>$\langle d\rangle \approx \ln N/\ln\langle k\rangle$ <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>, that is *logarithmically* in network size,</span>
+<span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a>so even billions of nodes sit a few hops apart. With $N\approx7\times10^9$ people and</span>
+<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a>$\langle k\rangle\approx10^3$ acquaintances, the formula gives $\langle d\rangle\approx3.28$</span>
+<span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. This part ER gets right, and it is half of the "small world."</span>
+<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why ER fails on real networks</span></span>
+<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a>The other half it gets wrong <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>:</span>
+<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**No hubs.** The Poisson tail decays **faster than exponentially** ($\sim 1/k!$), so a node with vastly</span>
+<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a>  more links than average is essentially **forbidden**. Real networks have far more hubs: for the Internet</span>
+<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a>  the random model expects a maximum degree of around 20, while the data show nodes with degrees close to</span>
+<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a>  $10^3$ <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>.</span>
+<span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Low clustering.** ER's clustering coefficient is just $C = p = \langle k\rangle/N$, which shrinks as</span>
+<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a>  $1/N$ and is vanishingly small in a large sparse network <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>. In real networks clustering</span>
+<span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a>  is largely independent of size <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span>, and social networks close triangles (triadic closure)</span>
+<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@easley_kleinberg</span><span class="co">]</span>. Your friends being friends is *not* a coincidence ER can produce.</span>
+<span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a>These two failures are precisely the gaps filled by <span class="co">[</span><span class="ot">Watts–Strogatz</span><span class="co">](small-world-networks.qmd)</span> (clustering)</span>
+<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a>and <span class="co">[</span><span class="ot">Barabási–Albert</span><span class="co">](scale-free-networks.qmd)</span> (hubs).</span>
+<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a><span class="fu">## A fairer null: keep the degrees, shuffle the rest {#sec-configuration}</span></span>
+<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a>Because ER has no hubs, beating it says little about a real network (my framing): a feature that exceeds ER</span>
+<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a>may just follow from the network's degrees. Menczer, Fortunato and Davis use a sharper null, the **configuration model**, which builds random</span>
+<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a>networks with a *prescribed degree sequence* <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. The recipe is short. Give each node as many</span>
+<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a>**stubs** (dangling half-links) as its degree, pick two stubs at random and join them, and repeat until none</span>
+<span id="cb3-134"><a href="#cb3-134" aria-hidden="true" tabindex="-1"></a>are left. Every node ends with exactly its degree, so the sum of degrees must be even; and you may choose to</span>
+<span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a>reject outcomes with self-loops or several links between the same pair <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. Fixing the</span>
+<span id="cb3-136"><a href="#cb3-136" aria-hidden="true" tabindex="-1"></a>*sequence* fixes the *distribution* too, though not the other way round: the sequences (1, 2, 1) and (1, 1, 2)</span>
+<span id="cb3-137"><a href="#cb3-137" aria-hidden="true" tabindex="-1"></a>share a distribution.</span>
+<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a>Its main use is as a test. Shuffle a real network many times while preserving every node's degree (a</span>
+<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a>**degree-preserving randomization**), and ask whether a feature survives <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. For clustering:</span>
+<span id="cb3-141"><a href="#cb3-141" aria-hidden="true" tabindex="-1"></a>compute the average clustering coefficient across many shuffled versions, take their mean and standard error,</span>
+<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a>and compare the real network's value. If it is compatible, the triangles are explained by the degrees alone;</span>
+<span id="cb3-143"><a href="#cb3-143" aria-hidden="true" tabindex="-1"></a>if the real network has far more triangles, as usually happens, something in how its links form favours</span>
+<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a>triangles <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>. The same null sits under <span class="co">[</span><span class="ot">modularity</span><span class="co">](community-detection.qmd)</span>, and the authors</span>
+<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a>point to exponential random graphs, which fix other features such as the number of triangles, as the wider</span>
+<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a>family of such models <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>; <span class="co">[</span><span class="ot">statistical network models</span><span class="co">](statistical-network-models.qmd)</span> picks</span>
+<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a>up that thread.</span>
+<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> networkx <span class="im">as</span> nx                 <span class="co"># illustrative, not run here</span></span>
+<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a>D <span class="op">=</span> [d <span class="cf">for</span> _, d <span class="kw">in</span> G.degree()]        <span class="co"># the real network's degree sequence</span></span>
+<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a>R <span class="op">=</span> nx.configuration_model(D)         <span class="co"># one random network with that sequence</span></span>
+<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Using ER as a model of a real network.** It is a *null model*, not a description: real networks have</span>
+<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a>  hubs and clustering it can't produce. <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span></span>
+<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Expecting connectivity to scale smoothly.** Below $\langle k\rangle=1$ adding edges barely connects</span>
+<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>  anything; cross the threshold and the network integrates abruptly. <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span></span>
+<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Testing a real network against ER alone.** To ask whether clustering (or another feature) goes beyond</span>
+<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a>  what the degrees imply, compare with degree-preserving shuffles <span class="co">[</span><span class="ot">@menczer_network</span><span class="co">]</span>; a gap from ER alone</span>
+<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a>  mixes the two.</span>
+<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reading the average degree as typical in real data.** It *is* typical in ER (Poisson), but</span>
+<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a>  meaningless for the heavy-tailed degree distributions of real networks. <span class="co">[</span><span class="ot">@barabasi_network</span><span class="co">]</span></span>
+<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Barabási, *Network Science* (Ch 3–4):** the **G(N,p)** model and its relation to Erdős and Rényi's</span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>  G(N,L) (Box 3.1); the **Poisson** degree distribution with characteristic scale $\langle k\rangle$ and the</span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a>  970–1,030 friends example; the **giant-component phase transition at $\langle k\rangle=1$** ($N^{2/3}$ at</span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>  the critical point); the **logarithmic** average path length $\ln N/\ln\langle k\rangle$ (3.28 for the</span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>  globe); ER's failures, **no hubs** ($1/k!$ tail; the Internet's maximum degree) and **low clustering**</span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>  ($C=p$); Watts and Strogatz's high-clustering observation; and ER as the reference model of network theory.</span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Easley &amp; Kleinberg, *Networks, Crowds, and Markets*:** triadic closure.</span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Menczer, Fortunato &amp; Davis, *A First Course in Network Science*** (§5.3, Box 5.3): the configuration model</span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>  (stubs, random pairing, an even degree sum, optional exclusion of multi-links and self-loops; sequence vs</span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a>  distribution); degree-preserving randomization as a test, with the clustering example (mean and standard</span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a>  error over shuffles); exponential random graphs as the wider family; <span class="in">`nx.configuration_model`</span>.</span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the null-model and emergence framing, the point that beating ER says little on its own, the modularity remark, the figure (my own</span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>  simulation), the branching-process intuition for the threshold and its link to the epidemic $R_0=1$, and</span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a>  the pitfalls as worded.</span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>**Poisson degree distribution.** Each node has $N-1$ potential neighbours, each present with probability $p$,</span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>so degree is Binomial$(N-1,p)$. For large $N$, small $p$, fixed $\langle k\rangle=p(N-1)$, the Binomial</span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a>converges to Poisson$(\langle k\rangle)$; hence the $1/k!$ tail that forbids hubs.</span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>**The $\langle k\rangle = 1$ threshold (branching intuition).** Follow a random edge: the expected number of</span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>*new* neighbours it leads to is $\langle k\rangle$. If $\langle k\rangle&lt;1$ the</span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">branching process</span><span class="co">](../../appendices/advanced-probability/branching-processes.qmd)</span> dies out</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>(small components); if $\langle k\rangle&gt;1$ it survives with positive probability, seeding a component that</span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>grows with $N$: the giant component. The transition at $\langle k\rangle=1$ is the percolation threshold,</span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>the same mathematics as epidemic $R_0=1$ (<span class="co">[</span><span class="ot">spreading on networks</span><span class="co">](spreading-on-networks.qmd)</span>).</span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a>**Clustering $C=p$.** Two neighbours of a node are themselves connected with probability exactly $p$ (edges</span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>are independent), so the expected local clustering is $p$: independent of degree, and tiny when $p\sim</span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>\langle k\rangle/N$.</span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">network structure &amp; metrics</span><span class="co">](network-structure-and-metrics.qmd)</span> (components, clustering,</span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>  path length) and <span class="co">[</span><span class="ot">common distributions</span><span class="co">](../01-foundations/common-distributions.qmd)</span> (Binomial → Poisson).</span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Contrasts with:** <span class="co">[</span><span class="ot">Watts–Strogatz</span><span class="co">](small-world-networks.qmd)</span> (adds the missing clustering) and</span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">scale-free networks</span><span class="co">](scale-free-networks.qmd)</span> (adds the missing hubs).</span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Echoes:** the <span class="co">[</span><span class="ot">epidemic threshold</span><span class="co">](spreading-on-networks.qmd)</span> (percolation = the $\langle k\rangle=1$</span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>  transition) and emergence (a phase transition from a smooth parameter).</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
