@@ -1310,6 +1310,7 @@ window.Quarto = {
   <li><a href="#the-boxjenkins-method" id="toc-the-boxjenkins-method" class="nav-link" data-scroll-target="#the-boxjenkins-method">The Box–Jenkins method</a></li>
   <li><a href="#forecasting-mean-reversion-and-widening-intervals" id="toc-forecasting-mean-reversion-and-widening-intervals" class="nav-link" data-scroll-target="#forecasting-mean-reversion-and-widening-intervals">Forecasting: mean reversion and widening intervals</a></li>
   <li><a href="#honesty-about-the-method" id="toc-honesty-about-the-method" class="nav-link" data-scroll-target="#honesty-about-the-method">Honesty about the method</a></li>
+  <li><a href="#sec-evaluate-combine" id="toc-sec-evaluate-combine" class="nav-link" data-scroll-target="#sec-evaluate-combine">Judging forecasts, and combining them</a></li>
   <li><a href="#common-pitfalls" id="toc-common-pitfalls" class="nav-link" data-scroll-target="#common-pitfalls">Common pitfalls</a></li>
   <li><a href="#from-the-sources" id="toc-from-the-sources" class="nav-link" data-scroll-target="#from-the-sources">From the sources</a></li>
   <li><a href="#appendix-the-mathematics" id="toc-appendix-the-mathematics" class="nav-link" data-scroll-target="#appendix-the-mathematics">Appendix · the mathematics</a></li>
@@ -1469,6 +1470,24 @@ Figure&nbsp;1: Forecasting a stationary AR(1) series (a₁ = 0.7, mean 10). From
 <h2 class="anchored" data-anchor-id="honesty-about-the-method">Honesty about the method</h2>
 <p>Enders is candid that using Box–Jenkins means making “many seemingly ad hoc choices,” not following a mechanical recipe; of the related distributed-lag models he says building a parsimonious one “is a blend of skill, art, and perseverance that is developed through practice.” <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span> The ambiguities are real: in his interest-rate-spread analysis, <strong>AIC and BIC disagree</strong> (the AIC selects an AR(7), the BIC an AR(6)), and judgment has to settle it. <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span> You must also watch for <strong>common factors</strong>: AR and MA terms that algebraically cancel. Writing <span class="math inline">L</span> for the <strong>lag operator</strong>, which shifts a series back one period (<span class="math inline">Ly_t=y_{t-1}</span>, so <span class="math inline">L^k y_t = y_{t-k}</span>), Enders’ example <span class="math inline">(1-0.25L^2)y_t = (1+0.5L)\epsilon_t</span> factors as <span class="math inline">(1+0.5L)(1-0.5L)y_t = (1+0.5L)\epsilon_t</span>. The <em>same</em> factor sits on both sides and cancels, leaving the plain AR(1) <span class="math inline">y_t = 0.5y_{t-1}+\epsilon_t</span>: the ARMA(2,1) was over-parameterised. <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span> The discipline is the cycle; the craft is the choices within it.</p>
 </section>
+<section id="sec-evaluate-combine" class="level2">
+<h2 class="anchored" data-anchor-id="sec-evaluate-combine">Judging forecasts, and combining them</h2>
+<p>Good in-sample fit is not the test of a forecasting model. Enders’ tool for this is a <strong>holdback</strong>: estimate each candidate on the early part of the sample, forecast the observations you held back, and compare the forecast errors <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span>. Two questions follow.</p>
+<p><strong>Is a forecast biased?</strong> Regress the actual values on the forecasts. An unbiased forecast should give an intercept of 0 and a slope of 1, which an F-test can check jointly, and the residuals should look like white noise; plotting them shows the stretches where the forecasts went badly <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span>. Hold back enough data: Enders cites Ashley (2003) for the point that very large samples are often needed before a real difference between similar models shows up out of sample.</p>
+<p><strong>Is one model more accurate than another?</strong> The natural statistic is the <strong>mean square prediction error</strong> (MSPE), the average squared forecast error. Comparing two MSPEs with an F-ratio looks obvious but is usually invalid, for three reasons Enders lists: forecast errors need not be normal with mean zero; multi-step forecasts overlap, so their errors are serially correlated (the <span class="math inline">j</span>-step-ahead errors behave like an MA(<span class="math inline">j-1</span>) process); and two models’ errors are highly correlated with each other, because the same shock throws both off <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span>. Two tests repair this:</p>
+<ul>
+<li><strong>Granger–Newbold</strong> handles the correlation between models. Form the sum and the difference of the two error series. If the models are equally accurate, the sum and difference are uncorrelated, so a significant correlation between them says which model has the larger MSPE <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span>.</li>
+<li><strong>Diebold–Mariano</strong> also drops the normality and no-serial-correlation assumptions, and works for any <strong>loss function</strong>, not only squared error. Squared error makes sense only when the cost of a mistake is quadratic; an options trader’s payoff, for example, is asymmetric. Take the period-by-period difference in loss between the two models and test whether its mean is zero, with a variance that allows for serial correlation; in practice, regress the loss differences on a constant with robust (Newey–West) standard errors <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span>.</li>
+</ul>
+<p>Enders’ interest-rate-spread example uses 50 held-back quarters to compare an AR(7) with a sparser ARMA(2,‖1,7‖). Both pass the unbiasedness test easily. Granger–Newbold gives <span class="math inline">r_{xz}=0.234</span> and a statistic of 1.69 on 49 degrees of freedom, not significant. But if large errors are especially costly, so that loss is the error to the fourth power, Diebold–Mariano gives 2.441, significant at about the 1.8% level, in favour of the ARMA model <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span>. Which model forecasts better depends on what a miss costs you. One caution he stresses: both tests assume the two models are <strong>not nested</strong>. When the small model is a special case of the big one (an AR(1) inside an ARMA(2,1)), the big model carries extra estimation error even when the small one is true, and an adjustment such as Clark and West’s (2007) is needed <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span>.</p>
+<p><strong>Why pick one model at all?</strong> With several plausible models, Enders argues it makes little sense to keep only the “best” and discard information the others capture; average them instead <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span>. Bates and Granger (1969) were among the first to confirm the intuition. The arithmetic is the same as diversifying a portfolio: if two unbiased forecasts have equal error variances and uncorrelated errors, a simple 50:50 average has <strong>a quarter</strong> of the variance of either one. Weights can be tuned:</p>
+<ul>
+<li><strong>Inverse-variance weights.</strong> Weight each model by the reciprocal of its out-of-sample error variance, normalised to sum to one. Bates and Granger recommend ignoring the covariances, which are poorly estimated.</li>
+<li><strong>Regression weights</strong> (Granger and Ramanathan, 1984). Regress the actual values on all the forecasts; the coefficients are the weights. Negative weights can appear, and most researchers then drop the most negative model and re-estimate.</li>
+<li><strong>Fit-based weights.</strong> Weight each model by <span class="math inline">\exp[(\text{SBC}^*-\text{SBC}_i)/2]</span>, where <span class="math inline">\text{SBC}^*</span> is the best model’s value, so in-sample fit sets the weights.</li>
+</ul>
+<p>For the spread, seven models forecast January 2013 between 0.687 and 0.799. The simple average is 0.743; inverse-variance weights are all close to 1/7 (0.135 to 0.148, because the error variances are alike) and give 0.741; the regression method, after dropping negative weights, keeps three models with weights 0.326, 0.170 and 0.504 and gives 0.751 <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span>. In this example the methods barely disagree, which is itself the usual lesson: the simple average is hard to beat.</p>
+</section>
 <section id="common-pitfalls" class="level2">
 <h2 class="anchored" data-anchor-id="common-pitfalls">Common pitfalls</h2>
 <div class="callout callout-style-default callout-warning callout-titled" title="Where this goes wrong">
@@ -1486,6 +1505,7 @@ Figure&nbsp;1: Forecasting a stationary AR(1) series (a₁ = 0.7, mean 10). From
 <li><p><strong>Over-fitting with too many lags.</strong> A high-order model fits the sample’s noise and forecasts worse. Favour parsimony; let AIC/BIC and the <a href="#the-boxjenkins-method">test of residual whiteness</a> discipline <span class="math inline">p</span> and <span class="math inline">q</span>. <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span></p></li>
 <li><p><strong>Trusting long-horizon point forecasts.</strong> Stationary forecasts revert to the mean, so far-out predictions carry little information beyond the average, and their intervals are wide. Report the interval, not just the point. <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span></p></li>
 <li><p><strong>Skipping diagnostic checking.</strong> If the residuals aren’t white noise (Ljung–Box rejects), the model is missing structure: respecify, don’t forecast. <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span></p></li>
+<li><p><strong>Comparing MSPEs with a plain F-ratio.</strong> Forecast errors from two models are correlated with each other, and multi-step errors are serially correlated, so the F-distribution does not apply. Use Granger–Newbold or Diebold–Mariano, and remember neither suits nested models. <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span></p></li>
 <li><p><strong>Ignoring the common-factor trap.</strong> Cancelling AR and MA roots mean you’ve over-parameterised; simplify. <span class="citation" data-cites="enders_time_series">(<a href="#ref-enders_time_series" role="doc-biblioref">Enders 2014</a>)</span></p></li>
 </ul>
 </div>
@@ -1506,8 +1526,8 @@ Figure&nbsp;1: Forecasting a stationary AR(1) series (a₁ = 0.7, mean 10). From
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
-<li><strong>Enders, <em>Applied Econometric Time Series</em>:</strong> the AR(<span class="math inline">p</span>) model and the AR(1) stationarity condition <span class="math inline">|a_1|&lt;1</span>; the MA(<span class="math inline">q</span>) model and its finite memory; ARMA parsimony; ARIMA(<span class="math inline">p,d,q</span>) and the integrated/differencing component; the Box–Jenkins three stages (ACF/PACF identification with the cut-off/decay rules, ML/NLS estimation, parsimony and AIC/BIC, diagnostic checking with Ljung–Box); forecasting by iterated conditional expectation, mean reversion to the unconditional mean, and forecast-error variance growing with the horizon; the “seemingly ad hoc choices” and “skill, art, and perseverance” caveats (the latter said of distributed-lag models), the interest-rate-spread AIC-vs-BIC ambiguity, and the common-factor problem with its <span class="math inline">(1-0.25L^2)</span> example.</li>
-<li><strong>My additions:</strong> the AR/MA “memory” framing, the AIC/BIC likelihood formulas in the appendix, and the simulated AR(1) forecast figure.</li>
+<li><strong>Enders, <em>Applied Econometric Time Series</em>:</strong> the AR(<span class="math inline">p</span>) model and the AR(1) stationarity condition <span class="math inline">|a_1|&lt;1</span>; the MA(<span class="math inline">q</span>) model and its finite memory; ARMA parsimony; ARIMA(<span class="math inline">p,d,q</span>) and the integrated/differencing component; the Box–Jenkins three stages (ACF/PACF identification with the cut-off/decay rules, ML/NLS estimation, parsimony and AIC/BIC, diagnostic checking with Ljung–Box); forecasting by iterated conditional expectation, mean reversion to the unconditional mean, and forecast-error variance growing with the horizon; the “seemingly ad hoc choices” and “skill, art, and perseverance” caveats (the latter said of distributed-lag models), the interest-rate-spread AIC-vs-BIC ambiguity, and the common-factor problem with its <span class="math inline">(1-0.25L^2)</span> example. §§2.9, 2.10 and 2.13: holdback evaluation, the unbiasedness regression and Ashley (2003) on sample size; why the MSPE F-ratio fails; the Granger–Newbold and Diebold–Mariano tests, non-quadratic loss and the options-trader example; the Clark–McCracken nesting caution and Clark–West (2007); the spread comparison (<span class="math inline">r_{xz}</span> 0.234, statistic 1.69; fourth-power loss DM 2.441); combining forecasts (Bates and Granger 1969, the 25% variance example, inverse-variance, Granger–Ramanathan regression and SBC weights; the seven January 2013 forecasts, 0.743 / 0.741 / 0.751, weights 0.326, 0.170, 0.504).</li>
+<li><strong>My additions:</strong> the portfolio analogy for combining forecasts and the closing remark that the simple average is hard to beat (drawn from this example only); the AR/MA “memory” framing, the AIC/BIC likelihood formulas in the appendix, and the simulated AR(1) forecast figure.</li>
 </ul>
 </div>
 </div>
@@ -2490,87 +2510,157 @@ document.addEventListener("DOMContentLoaded", function () {
 <span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>ARMA(2,1) was over-parameterised. <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span> The discipline is the cycle; the craft is the</span>
 <span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>choices within it.</span>
 <span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a><span class="fu">## Judging forecasts, and combining them {#sec-evaluate-combine}</span></span>
 <span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
-<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fitting ARMA to a non-stationary series.** Difference to <span class="co">[</span><span class="ot">stationarity first</span><span class="co">](time-series-fundamentals.qmd)</span></span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a>  (the "I"); modelling trending levels invites <span class="co">[</span><span class="ot">spurious</span><span class="co">](time-series-fundamentals.qmd)</span> results.</span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span></span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Over-fitting with too many lags.** A high-order model fits the sample's noise and forecasts worse.</span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>  Favour parsimony; let AIC/BIC and the <span class="co">[</span><span class="ot">test of residual whiteness</span><span class="co">](#the-boxjenkins-method)</span> discipline</span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a>  $p$ and $q$. <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span></span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>Good in-sample fit is not the test of a forecasting model. Enders' tool for this is a **holdback**:</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>estimate each candidate on the early part of the sample, forecast the observations you held back, and</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>compare the forecast errors <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span>. Two questions follow.</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>**Is a forecast biased?** Regress the actual values on the forecasts. An unbiased forecast should give an</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>intercept of 0 and a slope of 1, which an F-test can check jointly, and the residuals should look like</span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>white noise; plotting them shows the stretches where the forecasts went badly <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span>.</span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>Hold back enough data: Enders cites Ashley (2003) for the point that very large samples are often needed</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a>before a real difference between similar models shows up out of sample.</span>
 <span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting long-horizon point forecasts.** Stationary forecasts revert to the mean, so far-out</span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>  predictions carry little information beyond the average, and their intervals are wide. Report the</span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>  interval, not just the point. <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span></span>
-<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Skipping diagnostic checking.** If the residuals aren't white noise (Ljung–Box rejects), the model</span>
-<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>  is missing structure: respecify, don't forecast. <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a>**Is one model more accurate than another?** The natural statistic is the **mean square prediction error**</span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>(MSPE), the average squared forecast error. Comparing two MSPEs with an F-ratio looks obvious but is</span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>usually invalid, for three reasons Enders lists: forecast errors need not be normal with mean zero;</span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>multi-step forecasts overlap, so their errors are serially correlated (the $j$-step-ahead errors behave</span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>like an MA($j-1$) process); and two models' errors are highly correlated with each other, because the same</span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>shock throws both off <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span>. Two tests repair this:</span>
 <span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring the common-factor trap.** Cancelling AR and MA roots mean you've over-parameterised;</span>
-<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>  simplify. <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span></span>
-<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Enders, *Applied Econometric Time Series*:** the AR($p$) model and the AR(1) stationarity</span>
-<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>  condition $|a_1|&lt;1$; the MA($q$) model and its finite memory; ARMA parsimony; ARIMA($p,d,q$) and the</span>
-<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>  integrated/differencing component; the Box–Jenkins three stages (ACF/PACF identification with the</span>
-<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>  cut-off/decay rules, ML/NLS estimation, parsimony and AIC/BIC, diagnostic checking with Ljung–Box);</span>
-<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>  forecasting by iterated conditional expectation, mean reversion to the unconditional mean, and</span>
-<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>  forecast-error variance growing with the horizon; the "seemingly ad hoc choices" and "skill, art, and</span>
-<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>  perseverance" caveats (the latter said of distributed-lag models), the interest-rate-spread</span>
-<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>  AIC-vs-BIC ambiguity, and the common-factor problem with its $(1-0.25L^2)$ example.</span>
-<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the AR/MA "memory" framing, the AIC/BIC likelihood formulas in the appendix, and the</span>
-<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>  simulated AR(1) forecast figure.</span>
-<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Granger–Newbold** handles the correlation between models. Form the sum and the difference of the two</span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>  error series. If the models are equally accurate, the sum and difference are uncorrelated, so a</span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>  significant correlation between them says which model has the larger MSPE <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span>.</span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Diebold–Mariano** also drops the normality and no-serial-correlation assumptions, and works for any</span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>  **loss function**, not only squared error. Squared error makes sense only when the cost of a mistake is</span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>  quadratic; an options trader's payoff, for example, is asymmetric. Take the period-by-period difference</span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>  in loss between the two models and test whether its mean is zero, with a variance that allows for serial</span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>  correlation; in practice, regress the loss differences on a constant with robust (Newey–West) standard</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>  errors <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span>.</span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>Enders' interest-rate-spread example uses 50 held-back quarters to compare an AR(7) with a sparser</span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>ARMA(2,‖1,7‖). Both pass the unbiasedness test easily. Granger–Newbold gives $r_{xz}=0.234$ and a</span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>statistic of 1.69 on 49 degrees of freedom, not significant. But if large errors are especially costly,</span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>so that loss is the error to the fourth power, Diebold–Mariano gives 2.441, significant at about the 1.8%</span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a>level, in favour of the ARMA model <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span>. Which model forecasts better depends on what a</span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>miss costs you. One caution he stresses: both tests assume the two models are **not nested**. When the</span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>small model is a special case of the big one (an AR(1) inside an ARMA(2,1)), the big model carries extra</span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>estimation error even when the small one is true, and an adjustment such as Clark and West's (2007) is</span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>needed <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span>.</span>
 <span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
-<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
-<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>**AR(1) moments.** For $|a_1|&lt;1$, taking expectations of $y_t=a_0+a_1y_{t-1}+\epsilon_t$ gives the</span>
-<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a>unconditional mean $\mu = a_0/(1-a_1)$, and the variance $\gamma_0=\sigma^2/(1-a_1^2)$. The ACF is</span>
-<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>$\rho_s = a_1^{\,s}$: geometric decay, the AR fingerprint.</span>
-<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>**Why intervals widen (AR(1)).** Write $y_{t+h}-\mu = a_1^h(y_t-\mu) + \sum_{i=0}^{h-1} a_1^{i}\epsilon_{t+h-i}$.</span>
-<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>The conditional forecast is $\mathbb{E}_t[y_{t+h}] = \mu + a_1^h(y_t-\mu)$ (→ $\mu$ as $h\to\infty$:</span>
-<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>**mean reversion**), and the forecast-error variance is</span>
-<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>\operatorname{Var}_t(y_{t+h}) = \sigma^2\sum_{i=0}^{h-1} a_1^{2i} = \sigma^2\,\frac{1-a_1^{2h}}{1-a_1^2},</span>
-<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>which **increases in $h$** and, for $|a_1|&lt;1$, **converges** to the unconditional variance</span>
-<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>$\sigma^2/(1-a_1^2)$, so the band widens toward a constant. For a unit root ($a_1=1$) the sum is</span>
-<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>$h\sigma^2$, growing **without bound** ($\sqrt h$ intervals): the forecasting signature of</span>
-<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>non-stationarity.</span>
-<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>**Information criteria.** $\text{AIC} = -2\ln L + 2k$ and $\text{BIC} = -2\ln L + k\ln n$ for $k$</span>
-<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>parameters and likelihood $L$. BIC's heavier penalty ($\ln n &gt; 2$ for $n&gt;7$) favours smaller models,</span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a>the usual source of the AIC-vs-BIC disagreement Enders flags.</span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">time-series fundamentals</span><span class="co">](time-series-fundamentals.qmd)</span> (stationarity, the ACF,</span>
-<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>  differencing, white noise), <span class="co">[</span><span class="ot">maximum likelihood</span><span class="co">](../02-inference/estimation.qmd)</span> (estimation), and</span>
-<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">cross-validation / parsimony</span><span class="co">](cross-validation.qmd)</span> (AIC/BIC as the model-selection analogue).</span>
-<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Closes:** Part IV. You now have both the predictive paradigm (bias–variance, CV, regularization,</span>
-<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>  ensembles, interpretability) and the dedicated time-series toolkit.</span>
-<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Adds an input:** <span class="co">[</span><span class="ot">distributed lags, interventions &amp; transfer functions</span><span class="co">](distributed-lags-and-interventions.qmd)</span>:</span>
-<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a>  an ARIMA noise model plus a policy dummy or an exogenous series, with impact vs long-run effects.</span>
-<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reframed as:** <span class="co">[</span><span class="ot">state-space models &amp; the Kalman filter</span><span class="co">](state-space-and-kalman-filter.qmd)</span>. Any</span>
-<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>  ARMA model can be written in state-space form, and structural models build a forecast from a</span>
-<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>  drifting level, trend and season instead.</span>
-<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">Part V · Causal Inference</span><span class="co">](../05-causal-inference/index.qmd)</span>, including time-series</span>
-<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>  causal designs (difference-in-differences, event studies, synthetic control) that rest on these</span>
-<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>  foundations.</span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>**Why pick one model at all?** With several plausible models, Enders argues it makes little sense to keep</span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>only the "best" and discard information the others capture; average them instead <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span>.</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>Bates and Granger (1969) were among the first to confirm the intuition. The arithmetic is the same as</span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>diversifying a portfolio: if two unbiased forecasts have equal error variances and uncorrelated errors, a</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>simple 50:50 average has **a quarter** of the variance of either one. Weights can be tuned:</span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Inverse-variance weights.** Weight each model by the reciprocal of its out-of-sample error variance,</span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>  normalised to sum to one. Bates and Granger recommend ignoring the covariances, which are poorly estimated.</span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Regression weights** (Granger and Ramanathan, 1984). Regress the actual values on all the forecasts;</span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>  the coefficients are the weights. Negative weights can appear, and most researchers then drop the most</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>  negative model and re-estimate.</span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fit-based weights.** Weight each model by $\exp<span class="co">[</span><span class="ot">(\text{SBC}^*-\text{SBC}_i)/2</span><span class="co">]</span>$, where $\text{SBC}^*$</span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a>  is the best model's value, so in-sample fit sets the weights.</span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a>For the spread, seven models forecast January 2013 between 0.687 and 0.799. The simple average is 0.743;</span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>inverse-variance weights are all close to 1/7 (0.135 to 0.148, because the error variances are alike) and</span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a>give 0.741; the regression method, after dropping negative weights, keeps three models with weights 0.326,</span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a>0.170 and 0.504 and gives 0.751 <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span>. In this example the methods barely disagree, which</span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a>is itself the usual lesson: the simple average is hard to beat.</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where this goes wrong"}</span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fitting ARMA to a non-stationary series.** Difference to <span class="co">[</span><span class="ot">stationarity first</span><span class="co">](time-series-fundamentals.qmd)</span></span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>  (the "I"); modelling trending levels invites <span class="co">[</span><span class="ot">spurious</span><span class="co">](time-series-fundamentals.qmd)</span> results.</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span></span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Over-fitting with too many lags.** A high-order model fits the sample's noise and forecasts worse.</span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a>  Favour parsimony; let AIC/BIC and the <span class="co">[</span><span class="ot">test of residual whiteness</span><span class="co">](#the-boxjenkins-method)</span> discipline</span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a>  $p$ and $q$. <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span></span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Trusting long-horizon point forecasts.** Stationary forecasts revert to the mean, so far-out</span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a>  predictions carry little information beyond the average, and their intervals are wide. Report the</span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>  interval, not just the point. <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span></span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Skipping diagnostic checking.** If the residuals aren't white noise (Ljung–Box rejects), the model</span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>  is missing structure: respecify, don't forecast. <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span></span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Comparing MSPEs with a plain F-ratio.** Forecast errors from two models are correlated with each</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>  other, and multi-step errors are serially correlated, so the F-distribution does not apply. Use</span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>  Granger–Newbold or Diebold–Mariano, and remember neither suits nested models. <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span></span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ignoring the common-factor trap.** Cancelling AR and MA roots mean you've over-parameterised;</span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>  simplify. <span class="co">[</span><span class="ot">@enders_time_series</span><span class="co">]</span></span>
+<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Enders, *Applied Econometric Time Series*:** the AR($p$) model and the AR(1) stationarity</span>
+<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a>  condition $|a_1|&lt;1$; the MA($q$) model and its finite memory; ARMA parsimony; ARIMA($p,d,q$) and the</span>
+<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a>  integrated/differencing component; the Box–Jenkins three stages (ACF/PACF identification with the</span>
+<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a>  cut-off/decay rules, ML/NLS estimation, parsimony and AIC/BIC, diagnostic checking with Ljung–Box);</span>
+<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a>  forecasting by iterated conditional expectation, mean reversion to the unconditional mean, and</span>
+<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a>  forecast-error variance growing with the horizon; the "seemingly ad hoc choices" and "skill, art, and</span>
+<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>  perseverance" caveats (the latter said of distributed-lag models), the interest-rate-spread</span>
+<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a>  AIC-vs-BIC ambiguity, and the common-factor problem with its $(1-0.25L^2)$ example. §§2.9, 2.10 and</span>
+<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a>  2.13: holdback evaluation, the unbiasedness regression and Ashley (2003) on sample size; why the MSPE</span>
+<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a>  F-ratio fails; the Granger–Newbold and Diebold–Mariano tests, non-quadratic loss and the options-trader</span>
+<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a>  example; the Clark–McCracken nesting caution and Clark–West (2007); the spread comparison ($r_{xz}$</span>
+<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>  0.234, statistic 1.69; fourth-power loss DM 2.441); combining forecasts (Bates and Granger 1969, the</span>
+<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a>  25% variance example, inverse-variance, Granger–Ramanathan regression and SBC weights; the seven</span>
+<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>  January 2013 forecasts, 0.743 / 0.741 / 0.751, weights 0.326, 0.170, 0.504).</span>
+<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**My additions:** the portfolio analogy for combining forecasts and the closing remark that the simple</span>
+<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a>  average is hard to beat (drawn from this example only); the AR/MA "memory" framing, the AIC/BIC likelihood formulas in the appendix, and the</span>
+<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a>  simulated AR(1) forecast figure.</span>
+<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix · the mathematics {.unnumbered}</span></span>
+<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a>::: {.math-appendix}</span>
+<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a>**AR(1) moments.** For $|a_1|&lt;1$, taking expectations of $y_t=a_0+a_1y_{t-1}+\epsilon_t$ gives the</span>
+<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a>unconditional mean $\mu = a_0/(1-a_1)$, and the variance $\gamma_0=\sigma^2/(1-a_1^2)$. The ACF is</span>
+<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a>$\rho_s = a_1^{\,s}$: geometric decay, the AR fingerprint.</span>
+<span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a>**Why intervals widen (AR(1)).** Write $y_{t+h}-\mu = a_1^h(y_t-\mu) + \sum_{i=0}^{h-1} a_1^{i}\epsilon_{t+h-i}$.</span>
+<span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a>The conditional forecast is $\mathbb{E}_t[y_{t+h}] = \mu + a_1^h(y_t-\mu)$ (→ $\mu$ as $h\to\infty$:</span>
+<span id="cb2-284"><a href="#cb2-284" aria-hidden="true" tabindex="-1"></a>**mean reversion**), and the forecast-error variance is</span>
+<span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a>\operatorname{Var}_t(y_{t+h}) = \sigma^2\sum_{i=0}^{h-1} a_1^{2i} = \sigma^2\,\frac{1-a_1^{2h}}{1-a_1^2},</span>
+<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a>which **increases in $h$** and, for $|a_1|&lt;1$, **converges** to the unconditional variance</span>
+<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a>$\sigma^2/(1-a_1^2)$, so the band widens toward a constant. For a unit root ($a_1=1$) the sum is</span>
+<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a>$h\sigma^2$, growing **without bound** ($\sqrt h$ intervals): the forecasting signature of</span>
+<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a>non-stationarity.</span>
+<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a>**Information criteria.** $\text{AIC} = -2\ln L + 2k$ and $\text{BIC} = -2\ln L + k\ln n$ for $k$</span>
+<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a>parameters and likelihood $L$. BIC's heavier penalty ($\ln n &gt; 2$ for $n&gt;7$) favours smaller models,</span>
+<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a>the usual source of the AIC-vs-BIC disagreement Enders flags.</span>
+<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-301"><a href="#cb2-301" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb2-302"><a href="#cb2-302" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-303"><a href="#cb2-303" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Builds on:** <span class="co">[</span><span class="ot">time-series fundamentals</span><span class="co">](time-series-fundamentals.qmd)</span> (stationarity, the ACF,</span>
+<span id="cb2-304"><a href="#cb2-304" aria-hidden="true" tabindex="-1"></a>  differencing, white noise), <span class="co">[</span><span class="ot">maximum likelihood</span><span class="co">](../02-inference/estimation.qmd)</span> (estimation), and</span>
+<span id="cb2-305"><a href="#cb2-305" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">cross-validation / parsimony</span><span class="co">](cross-validation.qmd)</span> (AIC/BIC as the model-selection analogue).</span>
+<span id="cb2-306"><a href="#cb2-306" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Closes:** Part IV. You now have both the predictive paradigm (bias–variance, CV, regularization,</span>
+<span id="cb2-307"><a href="#cb2-307" aria-hidden="true" tabindex="-1"></a>  ensembles, interpretability) and the dedicated time-series toolkit.</span>
+<span id="cb2-308"><a href="#cb2-308" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Adds an input:** <span class="co">[</span><span class="ot">distributed lags, interventions &amp; transfer functions</span><span class="co">](distributed-lags-and-interventions.qmd)</span>:</span>
+<span id="cb2-309"><a href="#cb2-309" aria-hidden="true" tabindex="-1"></a>  an ARIMA noise model plus a policy dummy or an exogenous series, with impact vs long-run effects.</span>
+<span id="cb2-310"><a href="#cb2-310" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reframed as:** <span class="co">[</span><span class="ot">state-space models &amp; the Kalman filter</span><span class="co">](state-space-and-kalman-filter.qmd)</span>. Any</span>
+<span id="cb2-311"><a href="#cb2-311" aria-hidden="true" tabindex="-1"></a>  ARMA model can be written in state-space form, and structural models build a forecast from a</span>
+<span id="cb2-312"><a href="#cb2-312" aria-hidden="true" tabindex="-1"></a>  drifting level, trend and season instead.</span>
+<span id="cb2-313"><a href="#cb2-313" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** <span class="co">[</span><span class="ot">Part V · Causal Inference</span><span class="co">](../05-causal-inference/index.qmd)</span>, including time-series</span>
+<span id="cb2-314"><a href="#cb2-314" aria-hidden="true" tabindex="-1"></a>  causal designs (difference-in-differences, event studies, synthetic control) that rest on these</span>
+<span id="cb2-315"><a href="#cb2-315" aria-hidden="true" tabindex="-1"></a>  foundations.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
