@@ -77,7 +77,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-2a07dafb9c93f9ca7e8ce7b9d6fce93f.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-a7b95f76cf991706c504781952b05724.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-875703906d696bcbef047fab6de8a675.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -538,187 +538,484 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <script>
+
 // Try-it cells (2026-12-24). A `::: {.try-it}` div holds a prompt paragraph and a plain ```python block;
+
 // this turns it into a collapsed box with an editable copy of the code, Run and Reset. Nothing downloads
+
 // until the reader presses Run. Then Pyodide (Python compiled to WebAssembly, about 6 MB) loads from the
+
 // jsDelivr CDN with numpy and matplotlib (about 13 MB), once per browser cache. The code runs in the
+
 // reader's browser; nothing is sent anywhere. quarto-live was tested and set aside: it starts the download
+
 // when the page opens. Plan: _planning/interactive-plan.md section 2.
+
 (function () {
+
   var cells = document.querySelectorAll(".try-it");
+
   if (!cells.length) return;
 
+
+
   var PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+
   // The site's matplotlibrc, for figures drawn in the browser. Brand fonts are not in Pyodide, so DejaVu Sans.
+
   var SETUP = [
+
     "import io, base64, warnings",
+
     "import matplotlib",
+
     "warnings.filterwarnings('ignore', category=DeprecationWarning)   # Pyodide's matplotlib build warns",
+
     "warnings.filterwarnings('ignore', category=matplotlib.MatplotlibDeprecationWarning)   # about itself",
+
     "matplotlib.use('Agg')",
+
     "import matplotlib.pyplot as plt",
+
     "from cycler import cycler",
+
     "plt.rcParams.update({",
+
     "  'figure.facecolor': '#EDECE3', 'axes.facecolor': '#F4F3EC', 'savefig.facecolor': '#EDECE3',",
+
     "  'text.color': '#161613', 'axes.labelcolor': '#161613', 'axes.edgecolor': '#161613',",
+
     "  'xtick.color': '#3A3A33', 'ytick.color': '#3A3A33', 'axes.linewidth': 1.5,",
+
     "  'axes.spines.top': False, 'axes.spines.right': False, 'axes.grid': True, 'axes.axisbelow': True,",
+
     "  'grid.color': '#B7B6A8', 'grid.linewidth': 0.7, 'grid.alpha': 0.55,",
+
     "  'axes.prop_cycle': cycler('color', ['#E8531D', '#161613', '#5E5E54', '#8A8A7E', '#CF4718']),",
+
     "  'font.family': 'sans-serif', 'font.sans-serif': ['DejaVu Sans'], 'font.size': 10,",
+
     "  'axes.titlesize': 11, 'axes.labelsize': 10, 'legend.fontsize': 9, 'xtick.labelsize': 9,",
+
     "  'ytick.labelsize': 9, 'axes.titlelocation': 'left', 'axes.titleweight': 'bold', 'axes.titlepad': 8,",
+
     "  'legend.frameon': True, 'legend.framealpha': 1.0, 'legend.edgecolor': '#161613',",
+
     "  'legend.facecolor': '#F4F3EC', 'legend.fancybox': False, 'lines.linewidth': 2.0,",
+
     "  'lines.solid_capstyle': 'butt', 'patch.edgecolor': '#161613', 'figure.dpi': 110})",
+
     "_tryit_figs = []",
+
     "def _tryit_capture(*args, **kwargs):",
+
     "    for num in plt.get_fignums():",
+
     "        buf = io.BytesIO()",
+
     "        plt.figure(num).savefig(buf, format='png', dpi=110)",
+
     "        _tryit_figs.append(base64.b64encode(buf.getvalue()).decode('ascii'))",
+
     "    plt.close('all')",
+
     "plt.show = _tryit_capture"
+
   ].join("\n");
+
+
 
   var ready = null;   // Promise of the Pyodide instance, made on the first Run and shared by every cell
 
+
+
   function loadScript(src) {
+
     return new Promise(function (resolve, reject) {
+
       var s = document.createElement("script");
+
       s.src = src;
+
       s.onload = resolve;
+
       s.onerror = function () { reject(new Error("Couldn't download Python. Check your connection and try again.")); };
+
       document.head.appendChild(s);
+
     });
+
   }
+
+
 
   function boot(say) {
+
     if (!ready) {
+
       ready = (async function () {
+
         say("Downloading Python (about 6 MB, first time only)…");
+
         await loadScript(PYODIDE + "pyodide.js");
+
         var py = await window.loadPyodide({ indexURL: PYODIDE });
+
         say("Downloading numpy and matplotlib (about 13 MB, first time only)…");
+
         await py.loadPackage(["numpy", "matplotlib"]);
+
         await py.runPythonAsync(SETUP);
+
         return py;
+
       })();
+
       ready.catch(function () { ready = null; });   // let the reader try again
+
     }
+
     return ready;
+
   }
+
+
 
   function el(tag, attrs, kids) {
+
     var n = document.createElement(tag);
+
     Object.keys(attrs || {}).forEach(function (k) {
+
       if (k === "text") n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]);
+
     });
+
     (kids || []).forEach(function (c) { n.append(c); });
+
     return n;
+
   }
+
+
 
   function lastLine(msg) {
+
     var lines = String(msg).trim().split("\n").filter(function (l) { return l.trim(); });
+
     return lines.length ? lines[lines.length - 1] : String(msg);
+
   }
 
+
+
   cells.forEach(function (cell, i) {
+
     var codeEl = cell.querySelector("pre code") || cell.querySelector("pre");
+
     if (!codeEl) return;
+
     var original = codeEl.textContent.replace(/\s+$/, "") + "\n";
+
     var prompt = cell.querySelector("p");
+
     // `::: {.try-it alt="..."}` describes the figure for screen readers (Pandoc writes it as data-alt).
+
     var alt = cell.getAttribute("data-alt") || cell.getAttribute("alt") || "The figure your code drew.";
 
+
+
     var editor = el("textarea", {
+
       "class": "try-code", spellcheck: "false", autocapitalize: "off", autocomplete: "off",
+
       "aria-label": "Python code you can edit. Press Control or Command plus Enter to run.",
+
       rows: String(Math.min(original.split("\n").length, 28))
+
     });
+
     editor.value = original;
+
     var run = el("button", { type: "button", "class": "try-run", text: "Run" });
+
     var reset = el("button", { type: "button", "class": "try-reset", text: "Reset" });
+
     var note = el("span", { "class": "try-note",
+
       text: "The first run downloads Python to your browser (about 20 MB, then cached). Your code runs on your own computer; nothing is sent anywhere." });
+
     var status = el("div", { "class": "try-status", role: "status", "aria-live": "polite" });
+
     var output = el("div", { "class": "try-output" });
 
+
+
     var body = el("div", { "class": "try-body" }, [
+
       el("div", { "class": "try-prompt" }, prompt ? Array.from(prompt.childNodes) : []),
+
       editor,
+
       el("div", { "class": "try-bar" }, [run, reset, note]),
+
       status, output
+
     ]);
+
     var box = el("details", { "class": "try-box" }, [
+
       el("summary", {}, [
+
         el("span", { "class": "try-kicker", text: "Try it" }),
+
         el("span", { "class": "try-summary", text: "Change the code and run it in your browser" })
+
       ]),
+
       body
+
     ]);
+
     cell.replaceWith(box);
+
+
 
     function say(t) { status.textContent = t; }
 
+
+
     async function go() {
+
       run.disabled = true; reset.disabled = true;
+
       output.replaceChildren();
+
       say("Running…");   // replaced by the download messages on the first run
+
       var code = editor.value;
+
       var printed = [];
+
       var started, stage = "boot";
+
       try {
+
         var py = await boot(say);
+
         stage = "packages";
+
         await py.loadPackagesFromImports(code, { messageCallback: function (m) { say(m); } });
+
         stage = "run";
+
         say("Running…");
+
         await new Promise(function (r) { setTimeout(r, 30); });   // let "Running…" paint first
+
         py.setStdout({ batched: function (s) { printed.push(s); } });
+
         py.setStderr({ batched: function (s) { printed.push(s); } });
+
         var ns = py.globals.get("dict")();
+
         started = performance.now();
+
         try {
+
           await py.runPythonAsync(code, { globals: ns });
+
           py.runPython("_tryit_capture()");
+
         } finally {
+
           ns.destroy();
+
         }
+
         var figs = py.globals.get("_tryit_figs");
+
         var pngs = figs.toJs(); py.runPython("_tryit_figs.clear()"); figs.destroy();
+
         if (printed.length) output.append(el("pre", { "class": "try-out-text", text: printed.join("\n") }));
+
         pngs.forEach(function (b64) {
+
           output.append(el("img", { "class": "try-out-img", src: "data:image/png;base64," + b64,
+
             alt: alt }));
+
         });
+
         say("Ran in " + ((performance.now() - started) / 1000).toFixed(1) + " s." +
+
             (printed.length || pngs.length ? "" : " (No output: add print() or plt.show().)"));
+
       } catch (err) {
+
         if (ready) { try { (await ready).runPython("plt.close('all'); _tryit_figs.clear()"); } catch (e) {} }
+
         if (printed.length) output.append(el("pre", { "class": "try-out-text", text: printed.join("\n") }));
+
         var msg = err && err.message ? err.message : String(err);
+
         var errBox = el("div", { "class": "try-error" }, [el("strong", { text: lastLine(msg) })]);
+
         if (msg.indexOf("Traceback") !== -1) {
+
           errBox.append(el("details", {}, [el("summary", { text: "Full error" }), el("pre", { text: msg.trim() })]));
+
         }
+
         output.append(errBox);
+
         say(stage === "run" ? "Your code stopped with an error. Reset puts the original back." :
+
             stage === "packages" ? "A package your code imports couldn't be loaded in the browser." :
+
             "Python didn't load.");
+
       } finally {
+
         run.disabled = false; reset.disabled = false;
+
       }
+
     }
 
+
+
     run.addEventListener("click", go);
+
     editor.addEventListener("keydown", function (e) {
+
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go(); }
+
     });
+
     reset.addEventListener("click", function () {
+
       editor.value = original; output.replaceChildren(); say("");
+
     });
+
   });
+
+})();
+
+</script>
+
+<script>
+// Search, empty state (2026-12-29). A reader who has never seen the site opens search and meets a blank box, with
+// no idea what's in here to search for. While the box is empty, show six entries picked at random from the search
+// index (search.json, which Quarto's search loads anyway), each with its track and opening line, and a button for
+// six more. Typing hides them and Quarto's own results take over; clearing the box brings them back.
+(function () {
+  var COUNT = 6;
+  var TRACKS = {
+    "content/00-overture": "Overture", "content/01-foundations": "Foundations", "content/02-inference": "Inference",
+    "content/03-regression": "Regression", "content/04-predictive": "Prediction",
+    "content/05-causal-inference": "Causal inference", "content/06-field-realities": "Doing research",
+    "content/complexity": "Complexity science", "content/dataframes": "Dataframes",
+    "content/dataviz": "Data visualisation", "content/logic": "Logic", "content/meta-research": "Meta-research",
+    "content/ml-track": "Machine learning", "content/spatial": "Spatial analysis",
+    "appendices/advanced-probability": "Appendix: advanced probability", "appendices/computing": "Appendix: computing",
+    "appendices/math": "Appendix: mathematics"
+  };
+  var offset = (document.querySelector('meta[name="quarto:offset"]') || {getAttribute: function () { return ""; }})
+    .getAttribute("content") || "";
+  var entries = null;
+
+  // Entries only: whole pages (no #section), inside a track or appendix, not a track's landing page.
+  function load() {
+    if (!entries) {
+      entries = fetch(offset + "search.json").then(function (r) { return r.json(); }).then(function (data) {
+        var seen = {};
+        return data.filter(function (e) {
+          var h = e.href || "";
+          if (h.indexOf("#") >= 0 || seen[h] || !/^(content|appendices)\//.test(h) || /\/index\.html$/.test(h)) return false;
+          seen[h] = true;
+          return true;
+        });
+      });
+    }
+    return entries;
+  }
+
+  function pick(list, n) {            // partial Fisher-Yates shuffle
+    var a = list.slice();
+    for (var i = 0; i < n && i < a.length; i++) {
+      var j = i + Math.floor(Math.random() * (a.length - i));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a.slice(0, n);
+  }
+
+  function opening(text) {
+    var t = (text || "").replace(/\s+/g, " ").trim();
+    if (t.length <= 150) return t;
+    var cut = t.lastIndexOf(" ", 150);
+    return t.slice(0, cut > 90 ? cut : 150).replace(/[.,;:]+$/, "") + "…";
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  function fill(list, all) {
+    list.textContent = "";
+    pick(all, COUNT).forEach(function (e) {
+      var parts = e.href.split("/");
+      var a = el("a", "ss-item");
+      a.href = offset + e.href;
+      a.appendChild(el("span", "ss-track", TRACKS[parts[0] + "/" + parts[1]] || ""));
+      a.appendChild(el("span", "ss-title", e.title));
+      a.appendChild(el("span", "ss-open", opening(e.text)));
+      var li = el("li");
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+  }
+
+  function attach(overlay) {
+    var input = overlay.querySelector("input.aa-Input");
+    var form = overlay.querySelector(".aa-DetachedFormContainer");
+    if (!input || !form || overlay.querySelector(".search-suggest")) return;
+
+    var box = el("section", "search-suggest");
+    box.setAttribute("aria-label", "Entries picked at random");
+    var head = el("div", "ss-head");
+    head.appendChild(el("p", "ss-label", "Not sure what to search for? Here are six entries at random."));
+    var more = el("button", "ss-more", "Show six others");
+    more.type = "button";
+    head.appendChild(more);
+    var list = el("ul", "ss-list");
+    box.appendChild(head);
+    box.appendChild(list);
+    form.insertAdjacentElement("afterend", box);
+
+    load().then(function (all) {
+      fill(list, all);
+      more.addEventListener("click", function () { fill(list, all); });
+    }).catch(function () { box.remove(); });   // no index, no suggestions: plain search still works
+
+    function sync() { box.hidden = input.value.trim() !== ""; }
+    sync();
+    input.addEventListener("input", sync);
+    input.addEventListener("keyup", sync);
+    overlay.addEventListener("click", function (ev) {
+      if (ev.target.closest && ev.target.closest(".aa-ClearButton")) setTimeout(sync, 0);
+    });
+  }
+
+  // Quarto's search (Algolia autocomplete, overlay mode) adds .aa-DetachedOverlay to <body> each time it opens.
+  new MutationObserver(function () {
+    var overlay = document.querySelector(".aa-DetachedOverlay");
+    if (overlay) attach(overlay);
+  }).observe(document.body, {childList: true});
 })();
 </script>
 <script id="quarto-html-after-body" type="application/javascript">
