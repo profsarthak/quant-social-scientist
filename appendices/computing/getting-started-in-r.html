@@ -469,7 +469,10 @@ window.Quarto = {
   <li><a href="#why-it-matters" id="toc-why-it-matters" class="nav-link active" data-scroll-target="#why-it-matters">Why it matters</a></li>
   <li><a href="#sec-idea" id="toc-sec-idea" class="nav-link" data-scroll-target="#sec-idea">The idea in words</a></li>
   <li><a href="#sec-by-hand" id="toc-sec-by-hand" class="nav-link" data-scroll-target="#sec-by-hand">A first session, line by line</a></li>
-  <li><a href="#sec-vectors" id="toc-sec-vectors" class="nav-link" data-scroll-target="#sec-vectors">R thinks in vectors</a></li>
+  <li><a href="#sec-vectors" id="toc-sec-vectors" class="nav-link" data-scroll-target="#sec-vectors">R thinks in vectors</a>
+  <ul class="collapse">
+  <li><a href="#sec-types" id="toc-sec-types" class="nav-link" data-scroll-target="#sec-types">Under the hood: one type per vector, and lists for everything else</a></li>
+  </ul></li>
   <li><a href="#sec-dataframes" id="toc-sec-dataframes" class="nav-link" data-scroll-target="#sec-dataframes">Keep your data in a data frame</a>
   <ul class="collapse">
   <li><a href="#sec-first-look" id="toc-sec-first-look" class="nav-link" data-scroll-target="#sec-first-look">A first look at a real dataset</a></li>
@@ -520,7 +523,7 @@ window.Quarto = {
 <div class="callout-body-container callout-body">
 <p><strong>You likely arrived from</strong> the <a href="../../content/dataframes/index.html">Thinking in Dataframes</a> track, whose snippets assume you can read basic R, from <a href="../../content/01-foundations/exploratory-data-analysis.html">exploratory data analysis</a>, or from the <a href="../../appendices/computing/index.html">computing appendix</a> on your way to <a href="../../appendices/computing/regressions-in-r.html">reading a regression in R</a>. The question you came with is probably “what do <code>&lt;-</code>, <code>c()</code> and <code>|&gt;</code> actually mean?”</p>
 <p><strong>You need:</strong> nothing beyond school arithmetic. <strong>You don’t need</strong> to have programmed before, or to know the tidyverse. That comes next, in the dataframes track.</p>
-<p><strong>Jump to what you came for:</strong> <a href="#sec-idea">the idea in words</a> · <a href="#sec-by-hand">a first session, line by line</a> · <a href="#sec-vectors">vectors</a> · <a href="#sec-dataframes">data frames</a> · <a href="#sec-pipe">the pipe and functions</a> · <a href="#sec-look">compute, then look</a></p>
+<p><strong>Jump to what you came for:</strong> <a href="#sec-idea">the idea in words</a> · <a href="#sec-by-hand">a first session, line by line</a> · <a href="#sec-vectors">vectors</a> · <a href="#sec-types">types and lists</a> · <a href="#sec-dataframes">data frames</a> · <a href="#sec-pipe">the pipe and functions</a> · <a href="#sec-look">compute, then look</a></p>
 </div>
 </div>
 <section id="why-it-matters" class="level2">
@@ -595,26 +598,41 @@ window.Quarto = {
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>x[x <span class="sc">&gt;</span> <span class="dv">15</span>]                      <span class="co"># 16 23 42            — logical subsetting</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The last line is worth reading slowly. <code>x &gt; 15</code> produces a vector of <code>TRUE</code>/<code>FALSE</code> values, one per element. Putting it inside square brackets keeps only the elements where it is <code>TRUE</code>. Square brackets pick elements and round brackets call functions. Dayal warns that the two are not interchangeable: each has to be used in the right place <span class="citation" data-cites="dayal_r_econ">(<a href="#ref-dayal_r_econ" role="doc-biblioref">Dayal 2015</a>)</span>.</p>
 <p>In my view, writing a <code>for</code> loop where a vectorised expression would do is a typical beginner’s habit; R is faster and clearer when you let the vector operation speak. The basic data types are <strong>numeric</strong>, <strong>character</strong> (<code>"text"</code>) and <strong>logical</strong> (<code>TRUE</code>/<code>FALSE</code>). A <strong>factor</strong> is a vector of categories with a fixed set of <em>levels</em>, which is how R encodes groups for models <span class="citation" data-cites="mcnulty_rmodeling">(<a href="#ref-mcnulty_rmodeling" role="doc-biblioref">McNulty 2021</a>)</span>.</p>
+<section id="sec-types" class="level3">
+<h3 class="anchored" data-anchor-id="sec-types">Under the hood: one type per vector, and lists for everything else</h3>
+<p>Most R surprises trace back to one rule. In an <strong>atomic vector</strong> (logical, integer, double or character) every element has the same type, because the type belongs to the whole vector, not to its elements. A <strong>list</strong> is the other kind of vector: its elements can be anything, including other lists. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> So what happens when you mix types with <code>c()</code>? R converts, or <strong>coerces</strong>, everything to the most complex type present, silently:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="dv">1</span>L))    <span class="co"># "integer"   (the logical became a number)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="fu">c</span>(<span class="dv">1</span>L, <span class="fl">1.5</span>))     <span class="co"># "double"</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="fu">c</span>(<span class="fl">1.5</span>, <span class="st">"a"</span>))    <span class="co"># "character" (the 1.5 is now the text "1.5")</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The last line is the one that bites in practice: one stray piece of text in a column of numbers turns the whole column into text, and arithmetic on it then fails. Wickham and Grolemund’s advice for any explicit conversion (<code>as.numeric()</code> and friends) is to look upstream first, for example at how the file was read, so the vector never had the wrong type. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> The same coercion works in your favour with logicals: in a numeric context <code>TRUE</code> counts as 1 and <code>FALSE</code> as 0, so <code>sum(x &gt; 10)</code> is <em>how many</em> elements exceed 10 and <code>mean(x &gt; 10)</code> is <em>what share</em> do. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
+<p>Three smaller facts from the same chapter save debugging time. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p>
+<ul>
+<li><strong>Numbers are doubles by default, and doubles are approximations.</strong> <code>sqrt(2)^2 - 2</code> is about <code>4.44e-16</code>, not 0, so compare decimals with <code>dplyr::near()</code> rather than <code>==</code>. Division can also produce <code>Inf</code>, <code>-Inf</code> and <code>NaN</code> (<code>c(-1, 0, 1) / 0</code> gives all three); test for them with <code>is.finite()</code>, <code>is.infinite()</code> and <code>is.nan()</code>.</li>
+<li><strong><code>NA</code> is a missing value inside a vector; <code>NULL</code> is the absence of a vector.</strong> <code>NULL</code> behaves like a vector of length 0.</li>
+<li><strong><code>[</code> and <code>[[</code> differ on lists.</strong> <code>a[1]</code> returns a smaller <em>list</em> holding the first element; <code>a[[1]]</code> returns the element itself, one level of nesting down. The book’s picture is a pepper shaker full of pepper packets: <code>x[1]</code> is a shaker with one packet in it, <code>x[[1]]</code> is the packet, and <code>x[[1]][[1]]</code> is the pepper.</li>
+</ul>
+<p>Finally, the “special” objects you meet every day are ordinary vectors carrying extra <strong>attributes</strong>, including a class that changes how they print and behave. A factor is an integer vector with a <code>levels</code> attribute; a date is a double counting days since 1 January 1970 (<code>unclass(as.Date("1971-01-01"))</code> is 365); a data frame or tibble is a list of columns that must all have the same length. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span> That last fact is why <code>df$x</code> and <code>df[["x"]]</code> both pull out a column: they are list extraction.</p>
+</section>
 </section>
 <section id="sec-dataframes" class="level2">
 <h2 class="anchored" data-anchor-id="sec-dataframes">Keep your data in a data frame</h2>
 <p>A <strong>data frame</strong> is R’s table: named columns that can hold different types, all the same length, with one row per observation, one column per variable. In R, data is usually stored in a data frame, and the <strong>tibble</strong> is Wickham’s improved version of it, built from several vectors <span class="citation" data-cites="dayal_r_datascience">(<a href="#ref-dayal_r_datascience" role="doc-biblioref">Dayal 2020</a>)</span>.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name =</span> <span class="fu">c</span>(<span class="st">"Ann"</span>, <span class="st">"Ben"</span>, <span class="st">"Cy"</span>),</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">age  =</span> <span class="fu">c</span>(<span class="dv">31</span>, <span class="dv">25</span>, <span class="dv">40</span>),</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">group =</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"T"</span>, <span class="st">"C"</span>, <span class="st">"T"</span>))</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>age            <span class="co"># a column, by name ($)</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>d[d<span class="sc">$</span>group <span class="sc">==</span> <span class="st">"T"</span>, ]   <span class="co"># rows where group is T, all columns</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(d); <span class="fu">names</span>(d)     <span class="co"># dimensions and column names</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name =</span> <span class="fu">c</span>(<span class="st">"Ann"</span>, <span class="st">"Ben"</span>, <span class="st">"Cy"</span>),</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">age  =</span> <span class="fu">c</span>(<span class="dv">31</span>, <span class="dv">25</span>, <span class="dv">40</span>),</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">group =</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"T"</span>, <span class="st">"C"</span>, <span class="st">"T"</span>))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>age            <span class="co"># a column, by name ($)</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>d[d<span class="sc">$</span>group <span class="sc">==</span> <span class="st">"T"</span>, ]   <span class="co"># rows where group is T, all columns</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(d); <span class="fu">names</span>(d)     <span class="co"># dimensions and column names</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>In plain words: <code>d$age</code> pulls out one column as a vector. Inside <code>d[rows, columns]</code>, the part before the comma picks rows and the part after picks columns. Leaving the column part blank means “all columns”. Dayal builds his first data frame the same way, from the <code>Price</code> and <code>Quantity</code> vectors: <code>data.frame(Price, Quantity)</code> <span class="citation" data-cites="dayal_r_econ">(<a href="#ref-dayal_r_econ" role="doc-biblioref">Dayal 2015</a>)</span>.</p>
 <p>Load real data with the <strong>readr</strong> package (<code>read_csv("file.csv")</code>), whose first argument is the path to the file <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span>; everything downstream assumes it arrived as a tidy data frame.</p>
 <section id="sec-first-look" class="level3">
 <h3 class="anchored" data-anchor-id="sec-first-look">A first look at a real dataset</h3>
 <p>Llaudet and Imai open their book with a routine worth copying for any new dataset, using data from Project STAR, a study of class size and student performance <span class="citation" data-cites="llaudet_imai_dss">(<a href="#ref-llaudet_imai_dss" role="doc-biblioref">Llaudet and Imai 2022</a>)</span>. In base R it runs like this:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>star <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"STAR.csv"</span>)   <span class="co"># read the file and store it as an object</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(star)                     <span class="co"># the first six rows; head(star, n = 3) for three</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(star)                      <span class="co"># rows, then columns</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>star <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"STAR.csv"</span>)   <span class="co"># read the file and store it as an object</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(star)                     <span class="co"># the first six rows; head(star, n = 3) for three</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(star)                      <span class="co"># rows, then columns</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Reading it line by line:</p>
 <ul>
 <li><strong>Read and store.</strong> <code>read.csv()</code> reads a comma-separated file, and <code>&lt;-</code> saves the result as an object you can use later. The file name goes in quotes because it is text, not the name of an object or function <span class="citation" data-cites="llaudet_imai_dss">(<a href="#ref-llaudet_imai_dss" role="doc-biblioref">Llaudet and Imai 2022</a>)</span>. If R answers with an error, they suggest three checks: the working directory is the folder that holds the file, the name in the code matches the file’s name exactly, and so does the extension.</li>
@@ -628,14 +646,14 @@ window.Quarto = {
 <section id="sec-pipe" class="level2">
 <h2 class="anchored" data-anchor-id="sec-pipe">The pipe, and writing functions</h2>
 <p>The <strong>pipe</strong> <code>|&gt;</code> passes the thing on its left as the first argument of the function on its right, so a sequence of steps reads top-to-bottom instead of inside-out <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># nested (hard to read)           # piped (reads as steps)</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">mean</span>(x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">2</span>)   x <span class="sc">|&gt;</span> <span class="fu">mean</span>(<span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># nested (hard to read)           # piped (reads as steps)</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">mean</span>(x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">2</span>)   x <span class="sc">|&gt;</span> <span class="fu">mean</span>(<span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><em>R for Data Science</em> suggests reading the pipe aloud as “then”: take <code>x</code>, <em>then</em> take the mean, <em>then</em> round it <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span>. (That book’s first edition, the copy in my source library, writes the pipe as <code>%&gt;%</code>, from the magrittr package; <code>|&gt;</code> is the version now built into R. For simple chains like this one they behave the same.)</p>
 <p>And when you find yourself copying a block of code with one thing changed, make it a <strong>function</strong>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>z_score <span class="ot">&lt;-</span> <span class="cf">function</span>(v) {          <span class="co"># v is the argument</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  (v <span class="sc">-</span> <span class="fu">mean</span>(v)) <span class="sc">/</span> <span class="fu">sd</span>(v)           <span class="co"># last expression is returned</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">z_score</span>(x)                        <span class="co"># -1.04 -0.74 -0.22 -0.15 0.37 1.78 (rounded)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>z_score <span class="ot">&lt;-</span> <span class="cf">function</span>(v) {          <span class="co"># v is the argument</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  (v <span class="sc">-</span> <span class="fu">mean</span>(v)) <span class="sc">/</span> <span class="fu">sd</span>(v)           <span class="co"># last expression is returned</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="fu">z_score</span>(x)                        <span class="co"># -1.04 -0.74 -0.22 -0.15 0.37 1.78 (rounded)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Wickham’s rule of thumb is to write a function once you have copied and pasted a block more than twice. His example is a copied rescaling line in which one <code>a</code> was never changed to <code>b</code>, a silent bug that a function would have prevented <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span>. A function has three parts: a <strong>name</strong> (<code>z_score</code>), its <strong>arguments</strong> inside <code>function()</code>, and a <strong>body</strong> in curly braces. The value returned is usually the last statement the function evaluates <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span>.</p>
 <p>Functions plus vectorisation are the whole game: express the operation once, apply it to any vector.</p>
 </section>
@@ -645,31 +663,31 @@ window.Quarto = {
 <div id="cell-fig-anscombe" class="cell" data-execution_count="1">
 <details class="code-fold">
 <summary>Show the figure code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>x123 <span class="op">=</span> np.array([<span class="dv">10</span>, <span class="dv">8</span>, <span class="dv">13</span>, <span class="dv">9</span>, <span class="dv">11</span>, <span class="dv">14</span>, <span class="dv">6</span>, <span class="dv">4</span>, <span class="dv">12</span>, <span class="dv">7</span>, <span class="dv">5</span>])</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> {</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"I"</span>:   (x123, np.array([<span class="fl">8.04</span>,<span class="fl">6.95</span>,<span class="fl">7.58</span>,<span class="fl">8.81</span>,<span class="fl">8.33</span>,<span class="fl">9.96</span>,<span class="fl">7.24</span>,<span class="fl">4.26</span>,<span class="fl">10.84</span>,<span class="fl">4.82</span>,<span class="fl">5.68</span>])),</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"II"</span>:  (x123, np.array([<span class="fl">9.14</span>,<span class="fl">8.14</span>,<span class="fl">8.74</span>,<span class="fl">8.77</span>,<span class="fl">9.26</span>,<span class="fl">8.10</span>,<span class="fl">6.13</span>,<span class="fl">3.10</span>,<span class="fl">9.13</span>,<span class="fl">7.26</span>,<span class="fl">4.74</span>])),</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"III"</span>: (x123, np.array([<span class="fl">7.46</span>,<span class="fl">6.77</span>,<span class="fl">12.74</span>,<span class="fl">7.11</span>,<span class="fl">7.81</span>,<span class="fl">8.84</span>,<span class="fl">6.08</span>,<span class="fl">5.39</span>,<span class="fl">8.15</span>,<span class="fl">6.42</span>,<span class="fl">5.73</span>])),</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"IV"</span>:  (np.array([<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">19</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>]),</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>            np.array([<span class="fl">6.58</span>,<span class="fl">5.76</span>,<span class="fl">7.71</span>,<span class="fl">8.84</span>,<span class="fl">8.47</span>,<span class="fl">7.04</span>,<span class="fl">5.25</span>,<span class="fl">12.50</span>,<span class="fl">5.56</span>,<span class="fl">7.91</span>,<span class="fl">6.89</span>])),</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.linspace(<span class="dv">3</span>, <span class="dv">20</span>, <span class="dv">50</span>)</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">7.8</span>, <span class="fl">5.4</span>), sharex<span class="op">=</span><span class="va">True</span>, sharey<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (name, (x, y)) <span class="kw">in</span> <span class="bu">zip</span>(axes.flat, data.items()):</span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    b1 <span class="op">=</span> np.cov(x, y, bias<span class="op">=</span><span class="va">True</span>)[<span class="dv">0</span>, <span class="dv">1</span>] <span class="op">/</span> np.var(x)     <span class="co"># slope, by hand</span></span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    b0 <span class="op">=</span> y.mean() <span class="op">-</span> b1 <span class="op">*</span> x.mean()</span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> np.corrcoef(x, y)[<span class="dv">0</span>, <span class="dv">1</span>]</span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    ax.plot(xs, b0 <span class="op">+</span> b1 <span class="op">*</span> xs, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">2.0</span>, zorder<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    ax.scatter(x, y, s<span class="op">=</span><span class="dv">28</span>, color<span class="op">=</span><span class="st">"#161613"</span>, zorder<span class="op">=</span><span class="dv">2</span>, edgecolor<span class="op">=</span><span class="st">"#f4f3ec"</span>, linewidth<span class="op">=</span><span class="fl">0.6</span>)</span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"Set </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">:  r = </span><span class="sc">{</span>r<span class="sc">:.2f}</span><span class="ss">,  ŷ = </span><span class="sc">{</span>b0<span class="sc">:.1f}</span><span class="ss"> + </span><span class="sc">{</span>b1<span class="sc">:.2f}</span><span class="ss">x"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    ax.set_xlim(<span class="dv">2</span>, <span class="dv">20</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">2</span>, <span class="dv">14</span>)</span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Same statistics, four different realities, so plot the data"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>x123 <span class="op">=</span> np.array([<span class="dv">10</span>, <span class="dv">8</span>, <span class="dv">13</span>, <span class="dv">9</span>, <span class="dv">11</span>, <span class="dv">14</span>, <span class="dv">6</span>, <span class="dv">4</span>, <span class="dv">12</span>, <span class="dv">7</span>, <span class="dv">5</span>])</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> {</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"I"</span>:   (x123, np.array([<span class="fl">8.04</span>,<span class="fl">6.95</span>,<span class="fl">7.58</span>,<span class="fl">8.81</span>,<span class="fl">8.33</span>,<span class="fl">9.96</span>,<span class="fl">7.24</span>,<span class="fl">4.26</span>,<span class="fl">10.84</span>,<span class="fl">4.82</span>,<span class="fl">5.68</span>])),</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"II"</span>:  (x123, np.array([<span class="fl">9.14</span>,<span class="fl">8.14</span>,<span class="fl">8.74</span>,<span class="fl">8.77</span>,<span class="fl">9.26</span>,<span class="fl">8.10</span>,<span class="fl">6.13</span>,<span class="fl">3.10</span>,<span class="fl">9.13</span>,<span class="fl">7.26</span>,<span class="fl">4.74</span>])),</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"III"</span>: (x123, np.array([<span class="fl">7.46</span>,<span class="fl">6.77</span>,<span class="fl">12.74</span>,<span class="fl">7.11</span>,<span class="fl">7.81</span>,<span class="fl">8.84</span>,<span class="fl">6.08</span>,<span class="fl">5.39</span>,<span class="fl">8.15</span>,<span class="fl">6.42</span>,<span class="fl">5.73</span>])),</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"IV"</span>:  (np.array([<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">19</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>]),</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>            np.array([<span class="fl">6.58</span>,<span class="fl">5.76</span>,<span class="fl">7.71</span>,<span class="fl">8.84</span>,<span class="fl">8.47</span>,<span class="fl">7.04</span>,<span class="fl">5.25</span>,<span class="fl">12.50</span>,<span class="fl">5.56</span>,<span class="fl">7.91</span>,<span class="fl">6.89</span>])),</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.linspace(<span class="dv">3</span>, <span class="dv">20</span>, <span class="dv">50</span>)</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">7.8</span>, <span class="fl">5.4</span>), sharex<span class="op">=</span><span class="va">True</span>, sharey<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (name, (x, y)) <span class="kw">in</span> <span class="bu">zip</span>(axes.flat, data.items()):</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    b1 <span class="op">=</span> np.cov(x, y, bias<span class="op">=</span><span class="va">True</span>)[<span class="dv">0</span>, <span class="dv">1</span>] <span class="op">/</span> np.var(x)     <span class="co"># slope, by hand</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    b0 <span class="op">=</span> y.mean() <span class="op">-</span> b1 <span class="op">*</span> x.mean()</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> np.corrcoef(x, y)[<span class="dv">0</span>, <span class="dv">1</span>]</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    ax.plot(xs, b0 <span class="op">+</span> b1 <span class="op">*</span> xs, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">2.0</span>, zorder<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    ax.scatter(x, y, s<span class="op">=</span><span class="dv">28</span>, color<span class="op">=</span><span class="st">"#161613"</span>, zorder<span class="op">=</span><span class="dv">2</span>, edgecolor<span class="op">=</span><span class="st">"#f4f3ec"</span>, linewidth<span class="op">=</span><span class="fl">0.6</span>)</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"Set </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">:  r = </span><span class="sc">{</span>r<span class="sc">:.2f}</span><span class="ss">,  ŷ = </span><span class="sc">{</span>b0<span class="sc">:.1f}</span><span class="ss"> + </span><span class="sc">{</span>b1<span class="sc">:.2f}</span><span class="ss">x"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    ax.set_xlim(<span class="dv">2</span>, <span class="dv">20</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">2</span>, <span class="dv">14</span>)</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Same statistics, four different realities, so plot the data"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div id="fig-anscombe" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Four scatterplots of eleven points each, every panel titled r = 0.82 with the same orange fitted line y = 3.0 + 0.50x. Set I is a loose linear cloud; Set II is a smooth curve that rises and falls; Set III is a tight straight line with one high outlier; Set IV stacks ten points at x = 8 with one point far out at x = 19 that sets the slope. Takeaway: identical summary statistics can hide entirely different data, so plot it.">
@@ -702,7 +720,7 @@ Figure&nbsp;1: Anscombe’s quartet: four datasets with near-identical summary s
 <li><p><strong>Looping instead of vectorising.</strong> <code>for (i in 1:length(x)) x[i] &lt;- x[i]*2</code> is slow and un-R; write <code>x * 2</code>. Reach for a loop only when each step truly depends on the last.</p></li>
 <li><p><strong>Confusing <code>&lt;-</code>, <code>=</code>, and <code>==</code>.</strong> <code>&lt;-</code> assigns, <code>==</code> tests equality, and a single <code>=</code> assigns <em>inside a function call</em> (an argument). Mixing them up produces silent surprises, not errors.</p></li>
 <li><p><strong><code>NA</code> propagates.</strong> Missing values are “contagious”: almost any operation involving an unknown value gives an unknown result <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span>. <code>mean(x)</code> on a vector with one <code>NA</code> is <code>NA</code>; you must ask for <code>mean(x, na.rm = TRUE)</code>. R makes you acknowledge missingness on purpose.</p></li>
-<li><p><strong>Recycling.</strong> Operating on vectors of different lengths silently <em>recycles</em> the shorter one. <code>c(1,2,3,4) + c(0,10)</code> gives <code>1 12 3 14</code>, not an error. That is occasionally handy, often a bug. R warns only when the longer length is not a multiple of the shorter, as in Dayal’s <code>5 12 5</code> example. <span class="citation" data-cites="dayal_r_econ">(<a href="#ref-dayal_r_econ" role="doc-biblioref">Dayal 2015</a>)</span></p></li>
+<li><p><strong>Recycling.</strong> Operating on vectors of different lengths silently <em>recycles</em> the shorter one. <code>c(1,2,3,4) + c(0,10)</code> gives <code>1 12 3 14</code>, not an error. That is occasionally handy, often a bug. R warns only when the longer length is not a multiple of the shorter, as in Dayal’s <code>5 12 5</code> example. <span class="citation" data-cites="dayal_r_econ">(<a href="#ref-dayal_r_econ" role="doc-biblioref">Dayal 2015</a>)</span> The tidyverse is stricter: <code>tibble(x = 1:4, y = 1:2)</code> is an error, because it recycles only vectors of length 1; repeat values deliberately with <code>rep()</code>. <span class="citation" data-cites="wickham_grolemund_r4ds_1e">(<a href="#ref-wickham_grolemund_r4ds_1e" role="doc-biblioref">Wickham and Grolemund 2017</a>)</span></p></li>
 <li><p><strong>Case and bracket slips.</strong> <code>Price</code> and <code>price</code> are different objects, and <code>c[10, 3, 15]</code> (square brackets) is an error where <code>c(10, 3, 15)</code> was meant. <span class="citation" data-cites="dayal_r_econ">(<a href="#ref-dayal_r_econ" role="doc-biblioref">Dayal 2015</a>)</span></p></li>
 <li><p><strong>Factor surprises.</strong> A grouping variable read as text may need <code>as.factor()</code>, though many modelling functions convert text columns for you. A model then treats one category as the <em>reference</em> (folded into the intercept) and estimates the others relative to it; <code>relevel()</code> chooses which one <span class="citation" data-cites="mcnulty_rmodeling">(<a href="#ref-mcnulty_rmodeling" role="doc-biblioref">McNulty 2021</a>)</span>. By default R orders levels alphabetically, as McNulty’s <code>as.factor()</code> output shows, so the reference is the first alphabetically unless you set it. That is the source of “why is my category missing from the regression?”</p></li>
 </ul>
@@ -726,7 +744,7 @@ Figure&nbsp;1: Anscombe’s quartet: four datasets with near-identical summary s
 <ul>
 <li><strong>Dayal, <em>An Introduction to R for Quantitative Economics</em></strong> (2015): Chapter 2 supplies the first-session example (price × quantity = expenditure, total 559), <code>data.frame(Price, Quantity)</code>, the case-sensitivity and bracket errors, and the recycling warning (<code>5 12 5</code>); Chapter 9 is the Anscombe’s-quartet lesson.</li>
 <li><strong>Dayal, <em>Quantitative Economics with R</em></strong> (2020): data stored in data frames, and the tibble as Wickham’s improvement on them.</li>
-<li><strong>Wickham &amp; Grolemund, <em>R for Data Science</em></strong> (1st ed.): <code>read_csv()</code>; the pipe’s rewrite of <code>x %&gt;% f(y)</code> as <code>f(x, y)</code> and reading it as “then”; missing values as “contagious”; the copy-and-paste-more-than-twice rule, the <code>rescale01</code> example, and the three steps of writing a function.</li>
+<li><strong>Wickham &amp; Grolemund, <em>R for Data Science</em></strong> (1st ed.): <code>read_csv()</code>; the pipe’s rewrite of <code>x %&gt;% f(y)</code> as <code>f(x, y)</code> and reading it as “then”; missing values as “contagious”; the copy-and-paste-more-than-twice rule, the <code>rescale01</code> example, and the three steps of writing a function. Chapter 16 (vectors): atomic vectors vs lists, the type as a property of the whole vector, “the most complex type always wins” in <code>c()</code>, fixing explicit coercion upstream, logicals as counts and proportions, doubles as approximations and their special values, <code>NA</code> vs <code>NULL</code>, <code>[</code> vs <code>[[</code> and the pepper shaker, attributes and augmented vectors (factors, dates, tibbles), and the tibble refusing to recycle anything but length 1.</li>
 <li><strong>Llaudet &amp; Imai, <em>Data Analysis for Social Science</em></strong> (Ch 1, §1.7): the first-look routine on Project STAR (<code>read.csv()</code> into an object, quotes for text, the three checks when loading fails, <code>View()</code> and <code>head()</code>, the unit of observation, character vs numeric and binary vs non-binary variables, <code>dim()</code> and n = 1,274).</li>
 <li><strong>McNulty, <em>Explanatory Statistical Modeling in R</em></strong>: the numeric, character and logical data types, factor vectors, and how a factor’s reference category enters a model (with <code>relevel()</code>).</li>
 <li><em>The “calculator with a memory and a vocabulary” picture, the advice against loops, and the <code>x</code> vector and <code>z_score()</code> examples are mine.</em></li>
@@ -1548,313 +1566,357 @@ document.addEventListener("DOMContentLoaded", function () {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Getting Started in R"</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "The small part of R you need first: how to store numbers, hold a dataset, chain steps together and package up anything you repeat."</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>::: {.lead-kernel}</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>You do not need to learn all of R before it becomes useful. Four habits carry most applied work: do arithmetic</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>on whole columns of numbers at once, keep each dataset in one table, write a sequence of steps so it reads top</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>to bottom, and turn any block you keep copying into a reusable command. This page is the on-ramp to the</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>language itself.</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>::: {.callout-tip title="Where you probably came from, and what you need"}</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>**You likely arrived from** the <span class="co">[</span><span class="ot">Thinking in Dataframes</span><span class="co">](../../content/dataframes/index.qmd)</span> track, whose</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>snippets assume you can read basic R, from <span class="co">[</span><span class="ot">exploratory data analysis</span><span class="co">](../../content/01-foundations/exploratory-data-analysis.qmd)</span>,</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>or from the <span class="co">[</span><span class="ot">computing appendix</span><span class="co">](index.qmd)</span> on your way to <span class="co">[</span><span class="ot">reading a regression in R</span><span class="co">](regressions-in-r.qmd)</span>.</span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>The question you came with is probably "what do <span class="in">`&lt;-`</span>, <span class="in">`c()`</span> and <span class="in">`|&gt;`</span> actually mean?"</span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>**You need:** nothing beyond school arithmetic. **You don't need** to have programmed before, or to know the</span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>tidyverse. That comes next, in the dataframes track.</span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>**Jump to what you came for:** <span class="co">[</span><span class="ot">the idea in words</span><span class="co">](#sec-idea)</span> · <span class="co">[</span><span class="ot">a first session, line by line</span><span class="co">](#sec-by-hand)</span> ·</span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">vectors</span><span class="co">](#sec-vectors)</span> · <span class="co">[</span><span class="ot">data frames</span><span class="co">](#sec-dataframes)</span> · <span class="co">[</span><span class="ot">the pipe and functions</span><span class="co">](#sec-pipe)</span> ·</span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">compute, then look</span><span class="co">](#sec-look)</span></span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why it matters</span></span>
-<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>Several texts in the source library behind this encyclopedia teach with R (Dayal, McNulty, *R for Data</span>
-<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>Science*, Harrer and colleagues on meta-analysis), and so does much of applied social science.</span>
-<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>The dataframe track, the regression appendix and most textbook code examples assume you can read a few lines of</span>
-<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>it. People learning R often get stuck on its basic way of working (whole-vector arithmetic, missing values,</span>
-<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>categories stored as factors) rather than on any statistics. In my experience, a small amount of the right</span>
-<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>knowledge removes most of that friction.</span>
-<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a><span class="fu">## The idea in words {#sec-idea}</span></span>
-<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>Think of R as a calculator with a memory and a vocabulary.</span>
-<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The memory** is a set of named boxes called **objects**. You put something in a box with <span class="in">`&lt;-`</span>, read as</span>
-<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>  "gets": <span class="in">`price &lt;- 10`</span> means "the box called <span class="in">`price`</span> gets 10". The name is case-sensitive, so <span class="in">`Price`</span> and</span>
-<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>  <span class="in">`price`</span> are different boxes <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>.</span>
-<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The vocabulary** is a set of **functions**: commands that take inputs in round brackets and give back a</span>
-<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>  result, like <span class="in">`sum(price)`</span> or <span class="in">`mean(age)`</span>. An input to a function is called an **argument**.</span>
-<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The working unit is a list of values, not one value.** A **vector** is an ordered set of values of one</span>
-<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>  type, made with <span class="in">`c()`</span> ("combine"). Arithmetic on a vector applies to every element at once, so you rarely</span>
-<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>  need to loop.</span>
-<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**A dataset is a table of vectors.** A **data frame** is several vectors of the same length side by side,</span>
-<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>  one per variable, with one row per observation.</span>
-<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a>Everything below builds those four ideas up, one at a time.</span>
-<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a><span class="fu">## A first session, line by line {#sec-by-hand}</span></span>
-<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a>This is the first example in Dayal's *Introduction to R for Quantitative Economics* <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>: three</span>
-<span id="cb8-56"><a href="#cb8-56" aria-hidden="true" tabindex="-1"></a>goods, their prices, the quantities bought, and the total spent. Lines starting with <span class="in">`#&gt;`</span> show what R prints.</span>
-<span id="cb8-57"><a href="#cb8-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-58"><a href="#cb8-58" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb8-59"><a href="#cb8-59" aria-hidden="true" tabindex="-1"></a>Price    <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">3</span>, <span class="dv">15</span>)</span>
-<span id="cb8-60"><a href="#cb8-60" aria-hidden="true" tabindex="-1"></a>Quantity <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">3</span>, <span class="dv">20</span>)</span>
-<span id="cb8-61"><a href="#cb8-61" aria-hidden="true" tabindex="-1"></a>Expenditure <span class="ot">&lt;-</span> Price <span class="sc">*</span> Quantity</span>
-<span id="cb8-62"><a href="#cb8-62" aria-hidden="true" tabindex="-1"></a>Expenditure</span>
-<span id="cb8-63"><a href="#cb8-63" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 250   9 300</span></span>
-<span id="cb8-64"><a href="#cb8-64" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(Expenditure)</span>
-<span id="cb8-65"><a href="#cb8-65" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 559</span></span>
-<span id="cb8-66"><a href="#cb8-66" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-67"><a href="#cb8-67" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-68"><a href="#cb8-68" aria-hidden="true" tabindex="-1"></a>Reading it line by line:</span>
-<span id="cb8-69"><a href="#cb8-69" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-70"><a href="#cb8-70" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span><span class="in">`Price &lt;- c(10, 3, 15)`</span> makes a vector of three prices and stores it under the name <span class="in">`Price`</span>. Nothing is</span>
-<span id="cb8-71"><a href="#cb8-71" aria-hidden="true" tabindex="-1"></a>   printed. R just remembers it.</span>
-<span id="cb8-72"><a href="#cb8-72" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span><span class="in">`Quantity &lt;- c(25, 3, 20)`</span> does the same for quantities.</span>
-<span id="cb8-73"><a href="#cb8-73" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span><span class="in">`Price * Quantity`</span> multiplies **element by element**: $10\times25$, $3\times3$, $15\times20$. There is no</span>
-<span id="cb8-74"><a href="#cb8-74" aria-hidden="true" tabindex="-1"></a>   loop. That is what *vectorised* means.</span>
-<span id="cb8-75"><a href="#cb8-75" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Typing a name on its own prints it. The <span class="in">`[1]`</span> is not part of the data. It tells you the line starts with</span>
-<span id="cb8-76"><a href="#cb8-76" aria-hidden="true" tabindex="-1"></a>   element number 1.</span>
-<span id="cb8-77"><a href="#cb8-77" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span><span class="in">`sum()`</span> is a function that takes the whole vector and returns one number, the total: 559.</span>
-<span id="cb8-78"><a href="#cb8-78" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-79"><a href="#cb8-79" aria-hidden="true" tabindex="-1"></a>Two follow-ups from the same chapter show what goes wrong. Typing <span class="in">`price`</span> (lower case) gives</span>
-<span id="cb8-80"><a href="#cb8-80" aria-hidden="true" tabindex="-1"></a><span class="in">`Error: object 'price' not found`</span>. Adding vectors of different lengths makes R **recycle** the shorter one:</span>
-<span id="cb8-81"><a href="#cb8-81" aria-hidden="true" tabindex="-1"></a><span class="in">`c(3, 3, 3) + c(2, 9)`</span> gives <span class="in">`5 12 5`</span>, with a warning, because R went back to the start of the shorter vector</span>
-<span id="cb8-82"><a href="#cb8-82" aria-hidden="true" tabindex="-1"></a>for the third element <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>.</span>
-<span id="cb8-83"><a href="#cb8-83" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-84"><a href="#cb8-84" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Jargon key: open if a term is unfamiliar"}</span>
-<span id="cb8-85"><a href="#cb8-85" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Object**: anything stored under a name (a number, a vector, a data frame, a fitted model).</span>
-<span id="cb8-86"><a href="#cb8-86" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`&lt;-`**: assignment, which puts the value on the right into the name on the left.</span>
-<span id="cb8-87"><a href="#cb8-87" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Function**: a named command, used as <span class="in">`name(arguments)`</span>; it takes inputs and returns a result.</span>
-<span id="cb8-88"><a href="#cb8-88" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Argument**: an input to a function. Arguments can be named, as in <span class="in">`mean(x, na.rm = TRUE)`</span>.</span>
-<span id="cb8-89"><a href="#cb8-89" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Vector**: an ordered set of values of one type, made with <span class="in">`c()`</span>.</span>
-<span id="cb8-90"><a href="#cb8-90" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Vectorised**: applied to every element of a vector at once.</span>
-<span id="cb8-91"><a href="#cb8-91" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Data frame / tibble**: a table of named columns (vectors) of equal length. A tibble is the tidyverse's</span>
-<span id="cb8-92"><a href="#cb8-92" aria-hidden="true" tabindex="-1"></a>  version.</span>
-<span id="cb8-93"><a href="#cb8-93" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Factor**: a categorical variable with a fixed set of *levels*.</span>
-<span id="cb8-94"><a href="#cb8-94" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`NA`**: R's code for a missing value ("not available").</span>
-<span id="cb8-95"><a href="#cb8-95" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pipe (`|&gt;`)**: passes the result on its left into the function on its right.</span>
-<span id="cb8-96"><a href="#cb8-96" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Package**: an add-on bundle of functions, installed once and loaded with <span class="in">`library()`</span>.</span>
-<span id="cb8-97"><a href="#cb8-97" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb8-98"><a href="#cb8-98" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-99"><a href="#cb8-99" aria-hidden="true" tabindex="-1"></a><span class="fu">## R thinks in vectors {#sec-vectors}</span></span>
-<span id="cb8-100"><a href="#cb8-100" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-101"><a href="#cb8-101" aria-hidden="true" tabindex="-1"></a>The single most important habit: R operates on **whole vectors at once**, not element by element. A vector is</span>
-<span id="cb8-102"><a href="#cb8-102" aria-hidden="true" tabindex="-1"></a>made with <span class="in">`c()`</span>, and arithmetic is *vectorised*: it applies to every element without a loop, as in Dayal's</span>
-<span id="cb8-103"><a href="#cb8-103" aria-hidden="true" tabindex="-1"></a><span class="in">`Price * Quantity`</span> <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>.</span>
-<span id="cb8-104"><a href="#cb8-104" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-105"><a href="#cb8-105" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb8-106"><a href="#cb8-106" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">8</span>, <span class="dv">15</span>, <span class="dv">16</span>, <span class="dv">23</span>, <span class="dv">42</span>)   <span class="co"># a numeric vector;  &lt;- is assignment</span></span>
-<span id="cb8-107"><a href="#cb8-107" aria-hidden="true" tabindex="-1"></a>x <span class="sc">*</span> <span class="dv">2</span>                          <span class="co"># 8 16 30 32 46 84   — no loop needed</span></span>
-<span id="cb8-108"><a href="#cb8-108" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(x); <span class="fu">sd</span>(x); <span class="fu">length</span>(x)      <span class="co"># 18, 13.49, 6 — summaries take the whole vector</span></span>
-<span id="cb8-109"><a href="#cb8-109" aria-hidden="true" tabindex="-1"></a>x[x <span class="sc">&gt;</span> <span class="dv">15</span>]                      <span class="co"># 16 23 42            — logical subsetting</span></span>
-<span id="cb8-110"><a href="#cb8-110" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-111"><a href="#cb8-111" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-112"><a href="#cb8-112" aria-hidden="true" tabindex="-1"></a>The last line is worth reading slowly. <span class="in">`x &gt; 15`</span> produces a vector of <span class="in">`TRUE`</span>/<span class="in">`FALSE`</span> values, one per element.</span>
-<span id="cb8-113"><a href="#cb8-113" aria-hidden="true" tabindex="-1"></a>Putting it inside square brackets keeps only the elements where it is <span class="in">`TRUE`</span>. Square brackets pick elements and</span>
-<span id="cb8-114"><a href="#cb8-114" aria-hidden="true" tabindex="-1"></a>round brackets call functions. Dayal warns that the two are not interchangeable: each has to be used in the</span>
-<span id="cb8-115"><a href="#cb8-115" aria-hidden="true" tabindex="-1"></a>right place <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>.</span>
-<span id="cb8-116"><a href="#cb8-116" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-117"><a href="#cb8-117" aria-hidden="true" tabindex="-1"></a>In my view, writing a <span class="in">`for`</span> loop where a vectorised expression would do is a typical beginner's habit; R is</span>
-<span id="cb8-118"><a href="#cb8-118" aria-hidden="true" tabindex="-1"></a>faster and clearer when you let the vector operation speak. The basic data types are **numeric**,</span>
-<span id="cb8-119"><a href="#cb8-119" aria-hidden="true" tabindex="-1"></a>**character** (`"text"`) and **logical** (`TRUE`/`FALSE`). A **factor** is a vector of categories with a fixed</span>
-<span id="cb8-120"><a href="#cb8-120" aria-hidden="true" tabindex="-1"></a>set of *levels*, which is how R encodes groups for models <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span>.</span>
-<span id="cb8-121"><a href="#cb8-121" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-122"><a href="#cb8-122" aria-hidden="true" tabindex="-1"></a><span class="fu">## Keep your data in a data frame {#sec-dataframes}</span></span>
-<span id="cb8-123"><a href="#cb8-123" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-124"><a href="#cb8-124" aria-hidden="true" tabindex="-1"></a>A **data frame** is R's table: named columns that can hold different types, all the same length, with one row per</span>
-<span id="cb8-125"><a href="#cb8-125" aria-hidden="true" tabindex="-1"></a>observation, one column per variable. In R, data is usually stored in a data frame, and the **tibble** is</span>
-<span id="cb8-126"><a href="#cb8-126" aria-hidden="true" tabindex="-1"></a>Wickham's improved version of it, built from several vectors <span class="co">[</span><span class="ot">@dayal_r_datascience</span><span class="co">]</span>.</span>
-<span id="cb8-127"><a href="#cb8-127" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-128"><a href="#cb8-128" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb8-129"><a href="#cb8-129" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb8-130"><a href="#cb8-130" aria-hidden="true" tabindex="-1"></a>  <span class="at">name =</span> <span class="fu">c</span>(<span class="st">"Ann"</span>, <span class="st">"Ben"</span>, <span class="st">"Cy"</span>),</span>
-<span id="cb8-131"><a href="#cb8-131" aria-hidden="true" tabindex="-1"></a>  <span class="at">age  =</span> <span class="fu">c</span>(<span class="dv">31</span>, <span class="dv">25</span>, <span class="dv">40</span>),</span>
-<span id="cb8-132"><a href="#cb8-132" aria-hidden="true" tabindex="-1"></a>  <span class="at">group =</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"T"</span>, <span class="st">"C"</span>, <span class="st">"T"</span>))</span>
-<span id="cb8-133"><a href="#cb8-133" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb8-134"><a href="#cb8-134" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>age            <span class="co"># a column, by name ($)</span></span>
-<span id="cb8-135"><a href="#cb8-135" aria-hidden="true" tabindex="-1"></a>d[d<span class="sc">$</span>group <span class="sc">==</span> <span class="st">"T"</span>, ]   <span class="co"># rows where group is T, all columns</span></span>
-<span id="cb8-136"><a href="#cb8-136" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(d); <span class="fu">names</span>(d)     <span class="co"># dimensions and column names</span></span>
-<span id="cb8-137"><a href="#cb8-137" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-138"><a href="#cb8-138" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-139"><a href="#cb8-139" aria-hidden="true" tabindex="-1"></a>In plain words: <span class="in">`d$age`</span> pulls out one column as a vector. Inside <span class="in">`d[rows, columns]`</span>, the part before the comma</span>
-<span id="cb8-140"><a href="#cb8-140" aria-hidden="true" tabindex="-1"></a>picks rows and the part after picks columns. Leaving the column part blank means "all columns". Dayal builds</span>
-<span id="cb8-141"><a href="#cb8-141" aria-hidden="true" tabindex="-1"></a>his first data frame the same way, from the <span class="in">`Price`</span> and <span class="in">`Quantity`</span> vectors: <span class="in">`data.frame(Price, Quantity)`</span></span>
-<span id="cb8-142"><a href="#cb8-142" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>.</span>
-<span id="cb8-143"><a href="#cb8-143" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-144"><a href="#cb8-144" aria-hidden="true" tabindex="-1"></a>Load real data with the **readr** package (<span class="in">`read_csv("file.csv")`</span>), whose first argument is the path to the</span>
-<span id="cb8-145"><a href="#cb8-145" aria-hidden="true" tabindex="-1"></a>file <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>; everything downstream assumes it arrived as a tidy data frame.</span>
-<span id="cb8-146"><a href="#cb8-146" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-147"><a href="#cb8-147" aria-hidden="true" tabindex="-1"></a><span class="fu">### A first look at a real dataset {#sec-first-look}</span></span>
-<span id="cb8-148"><a href="#cb8-148" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-149"><a href="#cb8-149" aria-hidden="true" tabindex="-1"></a>Llaudet and Imai open their book with a routine worth copying for any new dataset, using data from Project STAR,</span>
-<span id="cb8-150"><a href="#cb8-150" aria-hidden="true" tabindex="-1"></a>a study of class size and student performance <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>. In base R it runs like this:</span>
-<span id="cb8-151"><a href="#cb8-151" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-152"><a href="#cb8-152" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb8-153"><a href="#cb8-153" aria-hidden="true" tabindex="-1"></a>star <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"STAR.csv"</span>)   <span class="co"># read the file and store it as an object</span></span>
-<span id="cb8-154"><a href="#cb8-154" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(star)                     <span class="co"># the first six rows; head(star, n = 3) for three</span></span>
-<span id="cb8-155"><a href="#cb8-155" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(star)                      <span class="co"># rows, then columns</span></span>
-<span id="cb8-156"><a href="#cb8-156" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-157"><a href="#cb8-157" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-158"><a href="#cb8-158" aria-hidden="true" tabindex="-1"></a>Reading it line by line:</span>
-<span id="cb8-159"><a href="#cb8-159" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-160"><a href="#cb8-160" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Read and store.** <span class="in">`read.csv()`</span> reads a comma-separated file, and <span class="in">`&lt;-`</span> saves the result as an object you can</span>
-<span id="cb8-161"><a href="#cb8-161" aria-hidden="true" tabindex="-1"></a>  use later. The file name goes in quotes because it is text, not the name of an object or function</span>
-<span id="cb8-162"><a href="#cb8-162" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>. If R answers with an error, they suggest three checks: the working directory is the folder</span>
-<span id="cb8-163"><a href="#cb8-163" aria-hidden="true" tabindex="-1"></a>  that holds the file, the name in the code matches the file's name exactly, and so does the extension.</span>
-<span id="cb8-164"><a href="#cb8-164" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Look before you analyse.** <span class="in">`View(star)`</span> opens the data as a spreadsheet; <span class="in">`head(star)`</span> prints the first six</span>
-<span id="cb8-165"><a href="#cb8-165" aria-hidden="true" tabindex="-1"></a>  rows, and the argument <span class="in">`n`</span> changes how many <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>.</span>
-<span id="cb8-166"><a href="#cb8-166" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Name the unit of observation.** Rows are observations and columns are variables, and the unit of</span>
-<span id="cb8-167"><a href="#cb8-167" aria-hidden="true" tabindex="-1"></a>  observation says what each row stands for: in STAR, a student <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>.</span>
-<span id="cb8-168"><a href="#cb8-168" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sort the variables by type.** Character variables hold text; numeric variables hold numbers. Among numeric</span>
-<span id="cb8-169"><a href="#cb8-169" aria-hidden="true" tabindex="-1"></a>  ones, a binary (dummy) variable takes only 1s and 0s, as <span class="in">`graduated`</span> records whether a student graduated, and</span>
-<span id="cb8-170"><a href="#cb8-170" aria-hidden="true" tabindex="-1"></a>  every other numeric variable, such as the reading and maths scores, is non-binary <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>. The</span>
-<span id="cb8-171"><a href="#cb8-171" aria-hidden="true" tabindex="-1"></a>  type tells you what a summary means: the mean of a 0/1 variable is a</span>
-<span id="cb8-172"><a href="#cb8-172" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">proportion</span><span class="co">](../../content/01-foundations/location-spread-shape.qmd)</span>.</span>
-<span id="cb8-173"><a href="#cb8-173" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Count the observations.** <span class="in">`dim()`</span> returns rows then columns. For STAR it reports 1,274 rows and four</span>
-<span id="cb8-174"><a href="#cb8-174" aria-hidden="true" tabindex="-1"></a>  columns: information on 1,274 students, so $n = 1{,}274$ <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>.</span>
-<span id="cb8-175"><a href="#cb8-175" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-176"><a href="#cb8-176" aria-hidden="true" tabindex="-1"></a><span class="fu">## The pipe, and writing functions {#sec-pipe}</span></span>
-<span id="cb8-177"><a href="#cb8-177" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-178"><a href="#cb8-178" aria-hidden="true" tabindex="-1"></a>The **pipe** <span class="in">`|&gt;`</span> passes the thing on its left as the first argument of the function on its right, so a</span>
-<span id="cb8-179"><a href="#cb8-179" aria-hidden="true" tabindex="-1"></a>sequence of steps reads top-to-bottom instead of inside-out <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>:</span>
-<span id="cb8-180"><a href="#cb8-180" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-181"><a href="#cb8-181" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb8-182"><a href="#cb8-182" aria-hidden="true" tabindex="-1"></a><span class="co"># nested (hard to read)           # piped (reads as steps)</span></span>
-<span id="cb8-183"><a href="#cb8-183" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">mean</span>(x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">2</span>)   x <span class="sc">|&gt;</span> <span class="fu">mean</span>(<span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>)</span>
-<span id="cb8-184"><a href="#cb8-184" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-185"><a href="#cb8-185" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-186"><a href="#cb8-186" aria-hidden="true" tabindex="-1"></a>*R for Data Science* suggests reading the pipe aloud as "then": take `x`, *then* take the mean, *then* round</span>
-<span id="cb8-187"><a href="#cb8-187" aria-hidden="true" tabindex="-1"></a>it <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. (That book's first edition, the copy in my source library, writes the pipe</span>
-<span id="cb8-188"><a href="#cb8-188" aria-hidden="true" tabindex="-1"></a>as <span class="in">`%&gt;%`</span>, from the magrittr package; <span class="in">`|&gt;`</span> is the version now built into R. For simple chains like this one they</span>
-<span id="cb8-189"><a href="#cb8-189" aria-hidden="true" tabindex="-1"></a>behave the same.)</span>
-<span id="cb8-190"><a href="#cb8-190" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-191"><a href="#cb8-191" aria-hidden="true" tabindex="-1"></a>And when you find yourself copying a block of code with one thing changed, make it a **function**:</span>
-<span id="cb8-192"><a href="#cb8-192" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-193"><a href="#cb8-193" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb8-194"><a href="#cb8-194" aria-hidden="true" tabindex="-1"></a>z_score <span class="ot">&lt;-</span> <span class="cf">function</span>(v) {          <span class="co"># v is the argument</span></span>
-<span id="cb8-195"><a href="#cb8-195" aria-hidden="true" tabindex="-1"></a>  (v <span class="sc">-</span> <span class="fu">mean</span>(v)) <span class="sc">/</span> <span class="fu">sd</span>(v)           <span class="co"># last expression is returned</span></span>
-<span id="cb8-196"><a href="#cb8-196" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb8-197"><a href="#cb8-197" aria-hidden="true" tabindex="-1"></a><span class="fu">z_score</span>(x)                        <span class="co"># -1.04 -0.74 -0.22 -0.15 0.37 1.78 (rounded)</span></span>
-<span id="cb8-198"><a href="#cb8-198" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-199"><a href="#cb8-199" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-200"><a href="#cb8-200" aria-hidden="true" tabindex="-1"></a>Wickham's rule of thumb is to write a function once you have copied and pasted a block more than twice. His</span>
-<span id="cb8-201"><a href="#cb8-201" aria-hidden="true" tabindex="-1"></a>example is a copied rescaling line in which one <span class="in">`a`</span> was never changed to <span class="in">`b`</span>, a silent bug that a function would</span>
-<span id="cb8-202"><a href="#cb8-202" aria-hidden="true" tabindex="-1"></a>have prevented <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. A function has three parts: a **name** (<span class="in">`z_score`</span>), its</span>
-<span id="cb8-203"><a href="#cb8-203" aria-hidden="true" tabindex="-1"></a>**arguments** inside `function()`, and a **body** in curly braces. The value returned is usually the last</span>
-<span id="cb8-204"><a href="#cb8-204" aria-hidden="true" tabindex="-1"></a>statement the function evaluates <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>.</span>
-<span id="cb8-205"><a href="#cb8-205" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-206"><a href="#cb8-206" aria-hidden="true" tabindex="-1"></a>Functions plus vectorisation are the whole game: express the operation once, apply it to any vector.</span>
-<span id="cb8-207"><a href="#cb8-207" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-208"><a href="#cb8-208" aria-hidden="true" tabindex="-1"></a><span class="fu">## Compute, then look, always {#sec-look}</span></span>
-<span id="cb8-209"><a href="#cb8-209" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-210"><a href="#cb8-210" aria-hidden="true" tabindex="-1"></a>The reason social scientists learn to *simulate and plot*, not just compute summaries, is that summaries hide</span>
-<span id="cb8-211"><a href="#cb8-211" aria-hidden="true" tabindex="-1"></a>shape. Anscombe's quartet is the classic demonstration, and it is a one-line lesson worth internalising before</span>
-<span id="cb8-212"><a href="#cb8-212" aria-hidden="true" tabindex="-1"></a>any modelling. <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span></span>
-<span id="cb8-213"><a href="#cb8-213" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-216"><a href="#cb8-216" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb8-217"><a href="#cb8-217" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-anscombe</span></span>
-<span id="cb8-218"><a href="#cb8-218" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Anscombe's quartet: four datasets with near-identical summary statistics (same mean of x and y, same variance, same correlation r ≈ 0.82, and the same fitted line ŷ = 3 + 0.5x in orange), yet four completely different stories. Only the scatter reveals the curve, the outlier, and the leverage point. This is why every figure on this site is a plot, not a table of moments: the number can be identical while the reality is not. Compute, then look."</span></span>
-<span id="cb8-219"><a href="#cb8-219" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Four scatterplots of eleven points each, every panel titled r = 0.82 with the same orange fitted line y = 3.0 + 0.50x. Set I is a loose linear cloud; Set II is a smooth curve that rises and falls; Set III is a tight straight line with one high outlier; Set IV stacks ten points at x = 8 with one point far out at x = 19 that sets the slope. Takeaway: identical summary statistics can hide entirely different data, so plot it."</span></span>
-<span id="cb8-220"><a href="#cb8-220" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb8-221"><a href="#cb8-221" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
-<span id="cb8-222"><a href="#cb8-222" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-223"><a href="#cb8-223" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb8-224"><a href="#cb8-224" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb8-225"><a href="#cb8-225" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-226"><a href="#cb8-226" aria-hidden="true" tabindex="-1"></a>x123 <span class="op">=</span> np.array([<span class="dv">10</span>, <span class="dv">8</span>, <span class="dv">13</span>, <span class="dv">9</span>, <span class="dv">11</span>, <span class="dv">14</span>, <span class="dv">6</span>, <span class="dv">4</span>, <span class="dv">12</span>, <span class="dv">7</span>, <span class="dv">5</span>])</span>
-<span id="cb8-227"><a href="#cb8-227" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> {</span>
-<span id="cb8-228"><a href="#cb8-228" aria-hidden="true" tabindex="-1"></a>    <span class="st">"I"</span>:   (x123, np.array([<span class="fl">8.04</span>,<span class="fl">6.95</span>,<span class="fl">7.58</span>,<span class="fl">8.81</span>,<span class="fl">8.33</span>,<span class="fl">9.96</span>,<span class="fl">7.24</span>,<span class="fl">4.26</span>,<span class="fl">10.84</span>,<span class="fl">4.82</span>,<span class="fl">5.68</span>])),</span>
-<span id="cb8-229"><a href="#cb8-229" aria-hidden="true" tabindex="-1"></a>    <span class="st">"II"</span>:  (x123, np.array([<span class="fl">9.14</span>,<span class="fl">8.14</span>,<span class="fl">8.74</span>,<span class="fl">8.77</span>,<span class="fl">9.26</span>,<span class="fl">8.10</span>,<span class="fl">6.13</span>,<span class="fl">3.10</span>,<span class="fl">9.13</span>,<span class="fl">7.26</span>,<span class="fl">4.74</span>])),</span>
-<span id="cb8-230"><a href="#cb8-230" aria-hidden="true" tabindex="-1"></a>    <span class="st">"III"</span>: (x123, np.array([<span class="fl">7.46</span>,<span class="fl">6.77</span>,<span class="fl">12.74</span>,<span class="fl">7.11</span>,<span class="fl">7.81</span>,<span class="fl">8.84</span>,<span class="fl">6.08</span>,<span class="fl">5.39</span>,<span class="fl">8.15</span>,<span class="fl">6.42</span>,<span class="fl">5.73</span>])),</span>
-<span id="cb8-231"><a href="#cb8-231" aria-hidden="true" tabindex="-1"></a>    <span class="st">"IV"</span>:  (np.array([<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">19</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>]),</span>
-<span id="cb8-232"><a href="#cb8-232" aria-hidden="true" tabindex="-1"></a>            np.array([<span class="fl">6.58</span>,<span class="fl">5.76</span>,<span class="fl">7.71</span>,<span class="fl">8.84</span>,<span class="fl">8.47</span>,<span class="fl">7.04</span>,<span class="fl">5.25</span>,<span class="fl">12.50</span>,<span class="fl">5.56</span>,<span class="fl">7.91</span>,<span class="fl">6.89</span>])),</span>
-<span id="cb8-233"><a href="#cb8-233" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb8-234"><a href="#cb8-234" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.linspace(<span class="dv">3</span>, <span class="dv">20</span>, <span class="dv">50</span>)</span>
-<span id="cb8-235"><a href="#cb8-235" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-236"><a href="#cb8-236" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">7.8</span>, <span class="fl">5.4</span>), sharex<span class="op">=</span><span class="va">True</span>, sharey<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb8-237"><a href="#cb8-237" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (name, (x, y)) <span class="kw">in</span> <span class="bu">zip</span>(axes.flat, data.items()):</span>
-<span id="cb8-238"><a href="#cb8-238" aria-hidden="true" tabindex="-1"></a>    b1 <span class="op">=</span> np.cov(x, y, bias<span class="op">=</span><span class="va">True</span>)[<span class="dv">0</span>, <span class="dv">1</span>] <span class="op">/</span> np.var(x)     <span class="co"># slope, by hand</span></span>
-<span id="cb8-239"><a href="#cb8-239" aria-hidden="true" tabindex="-1"></a>    b0 <span class="op">=</span> y.mean() <span class="op">-</span> b1 <span class="op">*</span> x.mean()</span>
-<span id="cb8-240"><a href="#cb8-240" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> np.corrcoef(x, y)[<span class="dv">0</span>, <span class="dv">1</span>]</span>
-<span id="cb8-241"><a href="#cb8-241" aria-hidden="true" tabindex="-1"></a>    ax.plot(xs, b0 <span class="op">+</span> b1 <span class="op">*</span> xs, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">2.0</span>, zorder<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb8-242"><a href="#cb8-242" aria-hidden="true" tabindex="-1"></a>    ax.scatter(x, y, s<span class="op">=</span><span class="dv">28</span>, color<span class="op">=</span><span class="st">"#161613"</span>, zorder<span class="op">=</span><span class="dv">2</span>, edgecolor<span class="op">=</span><span class="st">"#f4f3ec"</span>, linewidth<span class="op">=</span><span class="fl">0.6</span>)</span>
-<span id="cb8-243"><a href="#cb8-243" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"Set </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">:  r = </span><span class="sc">{</span>r<span class="sc">:.2f}</span><span class="ss">,  ŷ = </span><span class="sc">{</span>b0<span class="sc">:.1f}</span><span class="ss"> + </span><span class="sc">{</span>b1<span class="sc">:.2f}</span><span class="ss">x"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
-<span id="cb8-244"><a href="#cb8-244" aria-hidden="true" tabindex="-1"></a>    ax.set_xlim(<span class="dv">2</span>, <span class="dv">20</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">2</span>, <span class="dv">14</span>)</span>
-<span id="cb8-245"><a href="#cb8-245" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Same statistics, four different realities, so plot the data"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
-<span id="cb8-246"><a href="#cb8-246" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
-<span id="cb8-247"><a href="#cb8-247" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb8-248"><a href="#cb8-248" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-249"><a href="#cb8-249" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-250"><a href="#cb8-250" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
-<span id="cb8-251"><a href="#cb8-251" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-252"><a href="#cb8-252" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where new R users trip"}</span>
-<span id="cb8-253"><a href="#cb8-253" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-254"><a href="#cb8-254" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**R cannot find the file.** Run Llaudet and Imai's three checks first: is the working directory the folder</span>
-<span id="cb8-255"><a href="#cb8-255" aria-hidden="true" tabindex="-1"></a>  holding the file, and do the name and the extension in the code match the file's exactly? <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span></span>
-<span id="cb8-256"><a href="#cb8-256" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-257"><a href="#cb8-257" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Looping instead of vectorising.** <span class="in">`for (i in 1:length(x)) x[i] &lt;- x[i]*2`</span> is slow and un-R; write <span class="in">`x * 2`</span>.</span>
-<span id="cb8-258"><a href="#cb8-258" aria-hidden="true" tabindex="-1"></a>  Reach for a loop only when each step truly depends on the last.</span>
-<span id="cb8-259"><a href="#cb8-259" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-260"><a href="#cb8-260" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Confusing `&lt;-`, `=`, and `==`.** <span class="in">`&lt;-`</span> assigns, <span class="in">`==`</span> tests equality, and a single <span class="in">`=`</span> assigns *inside a</span>
-<span id="cb8-261"><a href="#cb8-261" aria-hidden="true" tabindex="-1"></a>  function call* (an argument). Mixing them up produces silent surprises, not errors.</span>
-<span id="cb8-262"><a href="#cb8-262" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-263"><a href="#cb8-263" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`NA` propagates.** Missing values are "contagious": almost any operation involving an unknown value gives</span>
-<span id="cb8-264"><a href="#cb8-264" aria-hidden="true" tabindex="-1"></a>  an unknown result <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. <span class="in">`mean(x)`</span> on a vector with one <span class="in">`NA`</span> is <span class="in">`NA`</span>; you must ask for</span>
-<span id="cb8-265"><a href="#cb8-265" aria-hidden="true" tabindex="-1"></a>  <span class="in">`mean(x, na.rm = TRUE)`</span>. R makes you acknowledge missingness on purpose.</span>
-<span id="cb8-266"><a href="#cb8-266" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-267"><a href="#cb8-267" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Recycling.** Operating on vectors of different lengths silently *recycles* the shorter one. `c(1,2,3,4) +</span>
-<span id="cb8-268"><a href="#cb8-268" aria-hidden="true" tabindex="-1"></a>  c(0,10)<span class="in">` gives `</span>1 12 3 14`, not an error. That is occasionally handy, often a bug. R warns only when the longer</span>
-<span id="cb8-269"><a href="#cb8-269" aria-hidden="true" tabindex="-1"></a>  length is not a multiple of the shorter, as in Dayal's <span class="in">`5 12 5`</span> example. <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span></span>
-<span id="cb8-270"><a href="#cb8-270" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-271"><a href="#cb8-271" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Case and bracket slips.** <span class="in">`Price`</span> and <span class="in">`price`</span> are different objects, and <span class="in">`c[10, 3, 15]`</span> (square brackets)</span>
-<span id="cb8-272"><a href="#cb8-272" aria-hidden="true" tabindex="-1"></a>  is an error where <span class="in">`c(10, 3, 15)`</span> was meant. <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span></span>
-<span id="cb8-273"><a href="#cb8-273" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-274"><a href="#cb8-274" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Factor surprises.** A grouping variable read as text may need <span class="in">`as.factor()`</span>, though many modelling</span>
-<span id="cb8-275"><a href="#cb8-275" aria-hidden="true" tabindex="-1"></a>  functions convert text columns for you. A model then treats one category as the *reference* (folded into the</span>
-<span id="cb8-276"><a href="#cb8-276" aria-hidden="true" tabindex="-1"></a>  intercept) and estimates the others relative to it; <span class="in">`relevel()`</span> chooses which one <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span>. By</span>
-<span id="cb8-277"><a href="#cb8-277" aria-hidden="true" tabindex="-1"></a>  default R orders levels alphabetically, as McNulty's <span class="in">`as.factor()`</span> output shows, so the reference is the first</span>
-<span id="cb8-278"><a href="#cb8-278" aria-hidden="true" tabindex="-1"></a>  alphabetically unless you set it. That is the source of "why is my category missing from the regression?"</span>
-<span id="cb8-279"><a href="#cb8-279" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-280"><a href="#cb8-280" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb8-281"><a href="#cb8-281" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-282"><a href="#cb8-282" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
-<span id="cb8-283"><a href="#cb8-283" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-284"><a href="#cb8-284" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
-<span id="cb8-285"><a href="#cb8-285" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dayal, *An Introduction to R for Quantitative Economics*** (2015): Chapter 2 supplies the first-session</span>
-<span id="cb8-286"><a href="#cb8-286" aria-hidden="true" tabindex="-1"></a>  example (price × quantity = expenditure, total 559), <span class="in">`data.frame(Price, Quantity)`</span>, the case-sensitivity and</span>
-<span id="cb8-287"><a href="#cb8-287" aria-hidden="true" tabindex="-1"></a>  bracket errors, and the recycling warning (<span class="in">`5 12 5`</span>); Chapter 9 is the Anscombe's-quartet lesson.</span>
-<span id="cb8-288"><a href="#cb8-288" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dayal, *Quantitative Economics with R*** (2020): data stored in data frames, and the tibble as Wickham's</span>
-<span id="cb8-289"><a href="#cb8-289" aria-hidden="true" tabindex="-1"></a>  improvement on them.</span>
-<span id="cb8-290"><a href="#cb8-290" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham &amp; Grolemund, *R for Data Science*** (1st ed.): <span class="in">`read_csv()`</span>; the pipe's rewrite of <span class="in">`x %&gt;% f(y)`</span></span>
-<span id="cb8-291"><a href="#cb8-291" aria-hidden="true" tabindex="-1"></a>  as <span class="in">`f(x, y)`</span> and reading it as "then"; missing values as "contagious"; the copy-and-paste-more-than-twice</span>
-<span id="cb8-292"><a href="#cb8-292" aria-hidden="true" tabindex="-1"></a>  rule, the <span class="in">`rescale01`</span> example, and the three steps of writing a function.</span>
-<span id="cb8-293"><a href="#cb8-293" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Llaudet &amp; Imai, *Data Analysis for Social Science*** (Ch 1, §1.7): the first-look routine on Project STAR</span>
-<span id="cb8-294"><a href="#cb8-294" aria-hidden="true" tabindex="-1"></a>  (<span class="in">`read.csv()`</span> into an object, quotes for text, the three checks when loading fails, <span class="in">`View()`</span> and <span class="in">`head()`</span>,</span>
-<span id="cb8-295"><a href="#cb8-295" aria-hidden="true" tabindex="-1"></a>  the unit of observation, character vs numeric and binary vs non-binary variables, <span class="in">`dim()`</span> and n = 1,274).</span>
-<span id="cb8-296"><a href="#cb8-296" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**McNulty, *Explanatory Statistical Modeling in R***: the numeric, character and logical data types, factor</span>
-<span id="cb8-297"><a href="#cb8-297" aria-hidden="true" tabindex="-1"></a>  vectors, and how a factor's reference category enters a model (with <span class="in">`relevel()`</span>).</span>
-<span id="cb8-298"><a href="#cb8-298" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*The "calculator with a memory and a vocabulary" picture, the advice against loops, and the <span class="in">`x`</span> vector and</span>
-<span id="cb8-299"><a href="#cb8-299" aria-hidden="true" tabindex="-1"></a>  <span class="in">`z_score()`</span> examples are mine.*</span>
-<span id="cb8-300"><a href="#cb8-300" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb8-301"><a href="#cb8-301" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-302"><a href="#cb8-302" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
-<span id="cb8-303"><a href="#cb8-303" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-304"><a href="#cb8-304" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** the <span class="co">[</span><span class="ot">Thinking in Dataframes</span><span class="co">](../../content/dataframes/index.qmd)</span> track (the tidyverse verbs for</span>
-<span id="cb8-305"><a href="#cb8-305" aria-hidden="true" tabindex="-1"></a>  wrangling), and <span class="co">[</span><span class="ot">reading &amp; running regressions in R</span><span class="co">](regressions-in-r.qmd)</span> (once the data is in a frame).</span>
-<span id="cb8-306"><a href="#cb8-306" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pairs with:** <span class="co">[</span><span class="ot">reproducible analysis with Quarto</span><span class="co">](reproducible-quarto.qmd)</span> (where this R actually runs) and</span>
-<span id="cb8-307"><a href="#cb8-307" aria-hidden="true" tabindex="-1"></a>  the <span class="co">[</span><span class="ot">computing appendix index</span><span class="co">](index.qmd)</span>.</span>
-<span id="cb8-308"><a href="#cb8-308" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Motivates:** <span class="co">[</span><span class="ot">exploratory data analysis</span><span class="co">](../../content/01-foundations/exploratory-data-analysis.qmd)</span>: the</span>
-<span id="cb8-309"><a href="#cb8-309" aria-hidden="true" tabindex="-1"></a>  Anscombe lesson is the whole reason EDA precedes modelling.</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Getting Started in R"</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "The small part of R you need first: how to store numbers, hold a dataset, chain steps together and package up anything you repeat."</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>::: {.lead-kernel}</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>You do not need to learn all of R before it becomes useful. Four habits carry most applied work: do arithmetic</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>on whole columns of numbers at once, keep each dataset in one table, write a sequence of steps so it reads top</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>to bottom, and turn any block you keep copying into a reusable command. This page is the on-ramp to the</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>language itself.</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>::: {.callout-tip title="Where you probably came from, and what you need"}</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>**You likely arrived from** the <span class="co">[</span><span class="ot">Thinking in Dataframes</span><span class="co">](../../content/dataframes/index.qmd)</span> track, whose</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>snippets assume you can read basic R, from <span class="co">[</span><span class="ot">exploratory data analysis</span><span class="co">](../../content/01-foundations/exploratory-data-analysis.qmd)</span>,</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>or from the <span class="co">[</span><span class="ot">computing appendix</span><span class="co">](index.qmd)</span> on your way to <span class="co">[</span><span class="ot">reading a regression in R</span><span class="co">](regressions-in-r.qmd)</span>.</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>The question you came with is probably "what do <span class="in">`&lt;-`</span>, <span class="in">`c()`</span> and <span class="in">`|&gt;`</span> actually mean?"</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>**You need:** nothing beyond school arithmetic. **You don't need** to have programmed before, or to know the</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>tidyverse. That comes next, in the dataframes track.</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>**Jump to what you came for:** <span class="co">[</span><span class="ot">the idea in words</span><span class="co">](#sec-idea)</span> · <span class="co">[</span><span class="ot">a first session, line by line</span><span class="co">](#sec-by-hand)</span> ·</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">vectors</span><span class="co">](#sec-vectors)</span> · <span class="co">[</span><span class="ot">types and lists</span><span class="co">](#sec-types)</span> · <span class="co">[</span><span class="ot">data frames</span><span class="co">](#sec-dataframes)</span> · <span class="co">[</span><span class="ot">the pipe and functions</span><span class="co">](#sec-pipe)</span> ·</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">compute, then look</span><span class="co">](#sec-look)</span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why it matters</span></span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>Several texts in the source library behind this encyclopedia teach with R (Dayal, McNulty, *R for Data</span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>Science*, Harrer and colleagues on meta-analysis), and so does much of applied social science.</span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>The dataframe track, the regression appendix and most textbook code examples assume you can read a few lines of</span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>it. People learning R often get stuck on its basic way of working (whole-vector arithmetic, missing values,</span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a>categories stored as factors) rather than on any statistics. In my experience, a small amount of the right</span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>knowledge removes most of that friction.</span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a><span class="fu">## The idea in words {#sec-idea}</span></span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-38"><a href="#cb9-38" aria-hidden="true" tabindex="-1"></a>Think of R as a calculator with a memory and a vocabulary.</span>
+<span id="cb9-39"><a href="#cb9-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-40"><a href="#cb9-40" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The memory** is a set of named boxes called **objects**. You put something in a box with <span class="in">`&lt;-`</span>, read as</span>
+<span id="cb9-41"><a href="#cb9-41" aria-hidden="true" tabindex="-1"></a>  "gets": <span class="in">`price &lt;- 10`</span> means "the box called <span class="in">`price`</span> gets 10". The name is case-sensitive, so <span class="in">`Price`</span> and</span>
+<span id="cb9-42"><a href="#cb9-42" aria-hidden="true" tabindex="-1"></a>  <span class="in">`price`</span> are different boxes <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>.</span>
+<span id="cb9-43"><a href="#cb9-43" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The vocabulary** is a set of **functions**: commands that take inputs in round brackets and give back a</span>
+<span id="cb9-44"><a href="#cb9-44" aria-hidden="true" tabindex="-1"></a>  result, like <span class="in">`sum(price)`</span> or <span class="in">`mean(age)`</span>. An input to a function is called an **argument**.</span>
+<span id="cb9-45"><a href="#cb9-45" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The working unit is a list of values, not one value.** A **vector** is an ordered set of values of one</span>
+<span id="cb9-46"><a href="#cb9-46" aria-hidden="true" tabindex="-1"></a>  type, made with <span class="in">`c()`</span> ("combine"). Arithmetic on a vector applies to every element at once, so you rarely</span>
+<span id="cb9-47"><a href="#cb9-47" aria-hidden="true" tabindex="-1"></a>  need to loop.</span>
+<span id="cb9-48"><a href="#cb9-48" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**A dataset is a table of vectors.** A **data frame** is several vectors of the same length side by side,</span>
+<span id="cb9-49"><a href="#cb9-49" aria-hidden="true" tabindex="-1"></a>  one per variable, with one row per observation.</span>
+<span id="cb9-50"><a href="#cb9-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-51"><a href="#cb9-51" aria-hidden="true" tabindex="-1"></a>Everything below builds those four ideas up, one at a time.</span>
+<span id="cb9-52"><a href="#cb9-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-53"><a href="#cb9-53" aria-hidden="true" tabindex="-1"></a><span class="fu">## A first session, line by line {#sec-by-hand}</span></span>
+<span id="cb9-54"><a href="#cb9-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-55"><a href="#cb9-55" aria-hidden="true" tabindex="-1"></a>This is the first example in Dayal's *Introduction to R for Quantitative Economics* <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>: three</span>
+<span id="cb9-56"><a href="#cb9-56" aria-hidden="true" tabindex="-1"></a>goods, their prices, the quantities bought, and the total spent. Lines starting with <span class="in">`#&gt;`</span> show what R prints.</span>
+<span id="cb9-57"><a href="#cb9-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-58"><a href="#cb9-58" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb9-59"><a href="#cb9-59" aria-hidden="true" tabindex="-1"></a>Price    <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">3</span>, <span class="dv">15</span>)</span>
+<span id="cb9-60"><a href="#cb9-60" aria-hidden="true" tabindex="-1"></a>Quantity <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">3</span>, <span class="dv">20</span>)</span>
+<span id="cb9-61"><a href="#cb9-61" aria-hidden="true" tabindex="-1"></a>Expenditure <span class="ot">&lt;-</span> Price <span class="sc">*</span> Quantity</span>
+<span id="cb9-62"><a href="#cb9-62" aria-hidden="true" tabindex="-1"></a>Expenditure</span>
+<span id="cb9-63"><a href="#cb9-63" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 250   9 300</span></span>
+<span id="cb9-64"><a href="#cb9-64" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(Expenditure)</span>
+<span id="cb9-65"><a href="#cb9-65" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 559</span></span>
+<span id="cb9-66"><a href="#cb9-66" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb9-67"><a href="#cb9-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-68"><a href="#cb9-68" aria-hidden="true" tabindex="-1"></a>Reading it line by line:</span>
+<span id="cb9-69"><a href="#cb9-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-70"><a href="#cb9-70" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span><span class="in">`Price &lt;- c(10, 3, 15)`</span> makes a vector of three prices and stores it under the name <span class="in">`Price`</span>. Nothing is</span>
+<span id="cb9-71"><a href="#cb9-71" aria-hidden="true" tabindex="-1"></a>   printed. R just remembers it.</span>
+<span id="cb9-72"><a href="#cb9-72" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span><span class="in">`Quantity &lt;- c(25, 3, 20)`</span> does the same for quantities.</span>
+<span id="cb9-73"><a href="#cb9-73" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span><span class="in">`Price * Quantity`</span> multiplies **element by element**: $10\times25$, $3\times3$, $15\times20$. There is no</span>
+<span id="cb9-74"><a href="#cb9-74" aria-hidden="true" tabindex="-1"></a>   loop. That is what *vectorised* means.</span>
+<span id="cb9-75"><a href="#cb9-75" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Typing a name on its own prints it. The <span class="in">`[1]`</span> is not part of the data. It tells you the line starts with</span>
+<span id="cb9-76"><a href="#cb9-76" aria-hidden="true" tabindex="-1"></a>   element number 1.</span>
+<span id="cb9-77"><a href="#cb9-77" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span><span class="in">`sum()`</span> is a function that takes the whole vector and returns one number, the total: 559.</span>
+<span id="cb9-78"><a href="#cb9-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-79"><a href="#cb9-79" aria-hidden="true" tabindex="-1"></a>Two follow-ups from the same chapter show what goes wrong. Typing <span class="in">`price`</span> (lower case) gives</span>
+<span id="cb9-80"><a href="#cb9-80" aria-hidden="true" tabindex="-1"></a><span class="in">`Error: object 'price' not found`</span>. Adding vectors of different lengths makes R **recycle** the shorter one:</span>
+<span id="cb9-81"><a href="#cb9-81" aria-hidden="true" tabindex="-1"></a><span class="in">`c(3, 3, 3) + c(2, 9)`</span> gives <span class="in">`5 12 5`</span>, with a warning, because R went back to the start of the shorter vector</span>
+<span id="cb9-82"><a href="#cb9-82" aria-hidden="true" tabindex="-1"></a>for the third element <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>.</span>
+<span id="cb9-83"><a href="#cb9-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-84"><a href="#cb9-84" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Jargon key: open if a term is unfamiliar"}</span>
+<span id="cb9-85"><a href="#cb9-85" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Object**: anything stored under a name (a number, a vector, a data frame, a fitted model).</span>
+<span id="cb9-86"><a href="#cb9-86" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`&lt;-`**: assignment, which puts the value on the right into the name on the left.</span>
+<span id="cb9-87"><a href="#cb9-87" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Function**: a named command, used as <span class="in">`name(arguments)`</span>; it takes inputs and returns a result.</span>
+<span id="cb9-88"><a href="#cb9-88" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Argument**: an input to a function. Arguments can be named, as in <span class="in">`mean(x, na.rm = TRUE)`</span>.</span>
+<span id="cb9-89"><a href="#cb9-89" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Vector**: an ordered set of values of one type, made with <span class="in">`c()`</span>.</span>
+<span id="cb9-90"><a href="#cb9-90" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Vectorised**: applied to every element of a vector at once.</span>
+<span id="cb9-91"><a href="#cb9-91" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Data frame / tibble**: a table of named columns (vectors) of equal length. A tibble is the tidyverse's</span>
+<span id="cb9-92"><a href="#cb9-92" aria-hidden="true" tabindex="-1"></a>  version.</span>
+<span id="cb9-93"><a href="#cb9-93" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Factor**: a categorical variable with a fixed set of *levels*.</span>
+<span id="cb9-94"><a href="#cb9-94" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`NA`**: R's code for a missing value ("not available").</span>
+<span id="cb9-95"><a href="#cb9-95" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pipe (`|&gt;`)**: passes the result on its left into the function on its right.</span>
+<span id="cb9-96"><a href="#cb9-96" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Package**: an add-on bundle of functions, installed once and loaded with <span class="in">`library()`</span>.</span>
+<span id="cb9-97"><a href="#cb9-97" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb9-98"><a href="#cb9-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-99"><a href="#cb9-99" aria-hidden="true" tabindex="-1"></a><span class="fu">## R thinks in vectors {#sec-vectors}</span></span>
+<span id="cb9-100"><a href="#cb9-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-101"><a href="#cb9-101" aria-hidden="true" tabindex="-1"></a>The single most important habit: R operates on **whole vectors at once**, not element by element. A vector is</span>
+<span id="cb9-102"><a href="#cb9-102" aria-hidden="true" tabindex="-1"></a>made with <span class="in">`c()`</span>, and arithmetic is *vectorised*: it applies to every element without a loop, as in Dayal's</span>
+<span id="cb9-103"><a href="#cb9-103" aria-hidden="true" tabindex="-1"></a><span class="in">`Price * Quantity`</span> <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>.</span>
+<span id="cb9-104"><a href="#cb9-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-105"><a href="#cb9-105" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb9-106"><a href="#cb9-106" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">8</span>, <span class="dv">15</span>, <span class="dv">16</span>, <span class="dv">23</span>, <span class="dv">42</span>)   <span class="co"># a numeric vector;  &lt;- is assignment</span></span>
+<span id="cb9-107"><a href="#cb9-107" aria-hidden="true" tabindex="-1"></a>x <span class="sc">*</span> <span class="dv">2</span>                          <span class="co"># 8 16 30 32 46 84   — no loop needed</span></span>
+<span id="cb9-108"><a href="#cb9-108" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(x); <span class="fu">sd</span>(x); <span class="fu">length</span>(x)      <span class="co"># 18, 13.49, 6 — summaries take the whole vector</span></span>
+<span id="cb9-109"><a href="#cb9-109" aria-hidden="true" tabindex="-1"></a>x[x <span class="sc">&gt;</span> <span class="dv">15</span>]                      <span class="co"># 16 23 42            — logical subsetting</span></span>
+<span id="cb9-110"><a href="#cb9-110" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb9-111"><a href="#cb9-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-112"><a href="#cb9-112" aria-hidden="true" tabindex="-1"></a>The last line is worth reading slowly. <span class="in">`x &gt; 15`</span> produces a vector of <span class="in">`TRUE`</span>/<span class="in">`FALSE`</span> values, one per element.</span>
+<span id="cb9-113"><a href="#cb9-113" aria-hidden="true" tabindex="-1"></a>Putting it inside square brackets keeps only the elements where it is <span class="in">`TRUE`</span>. Square brackets pick elements and</span>
+<span id="cb9-114"><a href="#cb9-114" aria-hidden="true" tabindex="-1"></a>round brackets call functions. Dayal warns that the two are not interchangeable: each has to be used in the</span>
+<span id="cb9-115"><a href="#cb9-115" aria-hidden="true" tabindex="-1"></a>right place <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>.</span>
+<span id="cb9-116"><a href="#cb9-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-117"><a href="#cb9-117" aria-hidden="true" tabindex="-1"></a>In my view, writing a <span class="in">`for`</span> loop where a vectorised expression would do is a typical beginner's habit; R is</span>
+<span id="cb9-118"><a href="#cb9-118" aria-hidden="true" tabindex="-1"></a>faster and clearer when you let the vector operation speak. The basic data types are **numeric**,</span>
+<span id="cb9-119"><a href="#cb9-119" aria-hidden="true" tabindex="-1"></a>**character** (`"text"`) and **logical** (`TRUE`/`FALSE`). A **factor** is a vector of categories with a fixed</span>
+<span id="cb9-120"><a href="#cb9-120" aria-hidden="true" tabindex="-1"></a>set of *levels*, which is how R encodes groups for models <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span>.</span>
+<span id="cb9-121"><a href="#cb9-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-122"><a href="#cb9-122" aria-hidden="true" tabindex="-1"></a><span class="fu">### Under the hood: one type per vector, and lists for everything else {#sec-types}</span></span>
+<span id="cb9-123"><a href="#cb9-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-124"><a href="#cb9-124" aria-hidden="true" tabindex="-1"></a>Most R surprises trace back to one rule. In an **atomic vector** (logical, integer, double or character) every</span>
+<span id="cb9-125"><a href="#cb9-125" aria-hidden="true" tabindex="-1"></a>element has the same type, because the type belongs to the whole vector, not to its elements. A **list** is the</span>
+<span id="cb9-126"><a href="#cb9-126" aria-hidden="true" tabindex="-1"></a>other kind of vector: its elements can be anything, including other lists. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> So what</span>
+<span id="cb9-127"><a href="#cb9-127" aria-hidden="true" tabindex="-1"></a>happens when you mix types with <span class="in">`c()`</span>? R converts, or **coerces**, everything to the most complex type present,</span>
+<span id="cb9-128"><a href="#cb9-128" aria-hidden="true" tabindex="-1"></a>silently:</span>
+<span id="cb9-129"><a href="#cb9-129" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-130"><a href="#cb9-130" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb9-131"><a href="#cb9-131" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="dv">1</span>L))    <span class="co"># "integer"   (the logical became a number)</span></span>
+<span id="cb9-132"><a href="#cb9-132" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="fu">c</span>(<span class="dv">1</span>L, <span class="fl">1.5</span>))     <span class="co"># "double"</span></span>
+<span id="cb9-133"><a href="#cb9-133" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="fu">c</span>(<span class="fl">1.5</span>, <span class="st">"a"</span>))    <span class="co"># "character" (the 1.5 is now the text "1.5")</span></span>
+<span id="cb9-134"><a href="#cb9-134" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb9-135"><a href="#cb9-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-136"><a href="#cb9-136" aria-hidden="true" tabindex="-1"></a>The last line is the one that bites in practice: one stray piece of text in a column of numbers turns the</span>
+<span id="cb9-137"><a href="#cb9-137" aria-hidden="true" tabindex="-1"></a>whole column into text, and arithmetic on it then fails. Wickham and Grolemund's advice for any explicit</span>
+<span id="cb9-138"><a href="#cb9-138" aria-hidden="true" tabindex="-1"></a>conversion (<span class="in">`as.numeric()`</span> and friends) is to look upstream first, for example at how the file was read, so the</span>
+<span id="cb9-139"><a href="#cb9-139" aria-hidden="true" tabindex="-1"></a>vector never had the wrong type. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span> The same coercion works in your favour with</span>
+<span id="cb9-140"><a href="#cb9-140" aria-hidden="true" tabindex="-1"></a>logicals: in a numeric context <span class="in">`TRUE`</span> counts as 1 and <span class="in">`FALSE`</span> as 0, so <span class="in">`sum(x &gt; 10)`</span> is *how many* elements</span>
+<span id="cb9-141"><a href="#cb9-141" aria-hidden="true" tabindex="-1"></a>exceed 10 and <span class="in">`mean(x &gt; 10)`</span> is *what share* do. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb9-142"><a href="#cb9-142" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-143"><a href="#cb9-143" aria-hidden="true" tabindex="-1"></a>Three smaller facts from the same chapter save debugging time. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb9-144"><a href="#cb9-144" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-145"><a href="#cb9-145" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Numbers are doubles by default, and doubles are approximations.** <span class="in">`sqrt(2)^2 - 2`</span> is about <span class="in">`4.44e-16`</span>, not 0,</span>
+<span id="cb9-146"><a href="#cb9-146" aria-hidden="true" tabindex="-1"></a>  so compare decimals with <span class="in">`dplyr::near()`</span> rather than <span class="in">`==`</span>. Division can also produce <span class="in">`Inf`</span>, <span class="in">`-Inf`</span> and <span class="in">`NaN`</span></span>
+<span id="cb9-147"><a href="#cb9-147" aria-hidden="true" tabindex="-1"></a>  (<span class="in">`c(-1, 0, 1) / 0`</span> gives all three); test for them with <span class="in">`is.finite()`</span>, <span class="in">`is.infinite()`</span> and <span class="in">`is.nan()`</span>.</span>
+<span id="cb9-148"><a href="#cb9-148" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`NA` is a missing value inside a vector; `NULL` is the absence of a vector.** <span class="in">`NULL`</span> behaves like a vector</span>
+<span id="cb9-149"><a href="#cb9-149" aria-hidden="true" tabindex="-1"></a>  of length 0.</span>
+<span id="cb9-150"><a href="#cb9-150" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`[` and `[[` differ on lists.** <span class="in">`a[1]`</span> returns a smaller *list* holding the first element; <span class="in">`a[[1]]`</span> returns</span>
+<span id="cb9-151"><a href="#cb9-151" aria-hidden="true" tabindex="-1"></a>  the element itself, one level of nesting down. The book's picture is a pepper shaker full of pepper packets:</span>
+<span id="cb9-152"><a href="#cb9-152" aria-hidden="true" tabindex="-1"></a>  <span class="in">`x[1]`</span> is a shaker with one packet in it, <span class="in">`x[[1]]`</span> is the packet, and <span class="in">`x[[1]][[1]]`</span> is the pepper.</span>
+<span id="cb9-153"><a href="#cb9-153" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-154"><a href="#cb9-154" aria-hidden="true" tabindex="-1"></a>Finally, the "special" objects you meet every day are ordinary vectors carrying extra **attributes**,</span>
+<span id="cb9-155"><a href="#cb9-155" aria-hidden="true" tabindex="-1"></a>including a class that changes how they print and behave. A factor is an integer vector with a <span class="in">`levels`</span></span>
+<span id="cb9-156"><a href="#cb9-156" aria-hidden="true" tabindex="-1"></a>attribute; a date is a double counting days since 1 January 1970 (<span class="in">`unclass(as.Date("1971-01-01"))`</span> is 365); a</span>
+<span id="cb9-157"><a href="#cb9-157" aria-hidden="true" tabindex="-1"></a>data frame or tibble is a list of columns that must all have the same length. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb9-158"><a href="#cb9-158" aria-hidden="true" tabindex="-1"></a>That last fact is why <span class="in">`df$x`</span> and <span class="in">`df[["x"]]`</span> both pull out a column: they are list extraction.</span>
+<span id="cb9-159"><a href="#cb9-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-160"><a href="#cb9-160" aria-hidden="true" tabindex="-1"></a><span class="fu">## Keep your data in a data frame {#sec-dataframes}</span></span>
+<span id="cb9-161"><a href="#cb9-161" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-162"><a href="#cb9-162" aria-hidden="true" tabindex="-1"></a>A **data frame** is R's table: named columns that can hold different types, all the same length, with one row per</span>
+<span id="cb9-163"><a href="#cb9-163" aria-hidden="true" tabindex="-1"></a>observation, one column per variable. In R, data is usually stored in a data frame, and the **tibble** is</span>
+<span id="cb9-164"><a href="#cb9-164" aria-hidden="true" tabindex="-1"></a>Wickham's improved version of it, built from several vectors <span class="co">[</span><span class="ot">@dayal_r_datascience</span><span class="co">]</span>.</span>
+<span id="cb9-165"><a href="#cb9-165" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-166"><a href="#cb9-166" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb9-167"><a href="#cb9-167" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb9-168"><a href="#cb9-168" aria-hidden="true" tabindex="-1"></a>  <span class="at">name =</span> <span class="fu">c</span>(<span class="st">"Ann"</span>, <span class="st">"Ben"</span>, <span class="st">"Cy"</span>),</span>
+<span id="cb9-169"><a href="#cb9-169" aria-hidden="true" tabindex="-1"></a>  <span class="at">age  =</span> <span class="fu">c</span>(<span class="dv">31</span>, <span class="dv">25</span>, <span class="dv">40</span>),</span>
+<span id="cb9-170"><a href="#cb9-170" aria-hidden="true" tabindex="-1"></a>  <span class="at">group =</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"T"</span>, <span class="st">"C"</span>, <span class="st">"T"</span>))</span>
+<span id="cb9-171"><a href="#cb9-171" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-172"><a href="#cb9-172" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>age            <span class="co"># a column, by name ($)</span></span>
+<span id="cb9-173"><a href="#cb9-173" aria-hidden="true" tabindex="-1"></a>d[d<span class="sc">$</span>group <span class="sc">==</span> <span class="st">"T"</span>, ]   <span class="co"># rows where group is T, all columns</span></span>
+<span id="cb9-174"><a href="#cb9-174" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(d); <span class="fu">names</span>(d)     <span class="co"># dimensions and column names</span></span>
+<span id="cb9-175"><a href="#cb9-175" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb9-176"><a href="#cb9-176" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-177"><a href="#cb9-177" aria-hidden="true" tabindex="-1"></a>In plain words: <span class="in">`d$age`</span> pulls out one column as a vector. Inside <span class="in">`d[rows, columns]`</span>, the part before the comma</span>
+<span id="cb9-178"><a href="#cb9-178" aria-hidden="true" tabindex="-1"></a>picks rows and the part after picks columns. Leaving the column part blank means "all columns". Dayal builds</span>
+<span id="cb9-179"><a href="#cb9-179" aria-hidden="true" tabindex="-1"></a>his first data frame the same way, from the <span class="in">`Price`</span> and <span class="in">`Quantity`</span> vectors: <span class="in">`data.frame(Price, Quantity)`</span></span>
+<span id="cb9-180"><a href="#cb9-180" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span>.</span>
+<span id="cb9-181"><a href="#cb9-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-182"><a href="#cb9-182" aria-hidden="true" tabindex="-1"></a>Load real data with the **readr** package (<span class="in">`read_csv("file.csv")`</span>), whose first argument is the path to the</span>
+<span id="cb9-183"><a href="#cb9-183" aria-hidden="true" tabindex="-1"></a>file <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>; everything downstream assumes it arrived as a tidy data frame.</span>
+<span id="cb9-184"><a href="#cb9-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-185"><a href="#cb9-185" aria-hidden="true" tabindex="-1"></a><span class="fu">### A first look at a real dataset {#sec-first-look}</span></span>
+<span id="cb9-186"><a href="#cb9-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-187"><a href="#cb9-187" aria-hidden="true" tabindex="-1"></a>Llaudet and Imai open their book with a routine worth copying for any new dataset, using data from Project STAR,</span>
+<span id="cb9-188"><a href="#cb9-188" aria-hidden="true" tabindex="-1"></a>a study of class size and student performance <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>. In base R it runs like this:</span>
+<span id="cb9-189"><a href="#cb9-189" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-190"><a href="#cb9-190" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb9-191"><a href="#cb9-191" aria-hidden="true" tabindex="-1"></a>star <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"STAR.csv"</span>)   <span class="co"># read the file and store it as an object</span></span>
+<span id="cb9-192"><a href="#cb9-192" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(star)                     <span class="co"># the first six rows; head(star, n = 3) for three</span></span>
+<span id="cb9-193"><a href="#cb9-193" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(star)                      <span class="co"># rows, then columns</span></span>
+<span id="cb9-194"><a href="#cb9-194" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb9-195"><a href="#cb9-195" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-196"><a href="#cb9-196" aria-hidden="true" tabindex="-1"></a>Reading it line by line:</span>
+<span id="cb9-197"><a href="#cb9-197" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-198"><a href="#cb9-198" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Read and store.** <span class="in">`read.csv()`</span> reads a comma-separated file, and <span class="in">`&lt;-`</span> saves the result as an object you can</span>
+<span id="cb9-199"><a href="#cb9-199" aria-hidden="true" tabindex="-1"></a>  use later. The file name goes in quotes because it is text, not the name of an object or function</span>
+<span id="cb9-200"><a href="#cb9-200" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>. If R answers with an error, they suggest three checks: the working directory is the folder</span>
+<span id="cb9-201"><a href="#cb9-201" aria-hidden="true" tabindex="-1"></a>  that holds the file, the name in the code matches the file's name exactly, and so does the extension.</span>
+<span id="cb9-202"><a href="#cb9-202" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Look before you analyse.** <span class="in">`View(star)`</span> opens the data as a spreadsheet; <span class="in">`head(star)`</span> prints the first six</span>
+<span id="cb9-203"><a href="#cb9-203" aria-hidden="true" tabindex="-1"></a>  rows, and the argument <span class="in">`n`</span> changes how many <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>.</span>
+<span id="cb9-204"><a href="#cb9-204" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Name the unit of observation.** Rows are observations and columns are variables, and the unit of</span>
+<span id="cb9-205"><a href="#cb9-205" aria-hidden="true" tabindex="-1"></a>  observation says what each row stands for: in STAR, a student <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>.</span>
+<span id="cb9-206"><a href="#cb9-206" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sort the variables by type.** Character variables hold text; numeric variables hold numbers. Among numeric</span>
+<span id="cb9-207"><a href="#cb9-207" aria-hidden="true" tabindex="-1"></a>  ones, a binary (dummy) variable takes only 1s and 0s, as <span class="in">`graduated`</span> records whether a student graduated, and</span>
+<span id="cb9-208"><a href="#cb9-208" aria-hidden="true" tabindex="-1"></a>  every other numeric variable, such as the reading and maths scores, is non-binary <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>. The</span>
+<span id="cb9-209"><a href="#cb9-209" aria-hidden="true" tabindex="-1"></a>  type tells you what a summary means: the mean of a 0/1 variable is a</span>
+<span id="cb9-210"><a href="#cb9-210" aria-hidden="true" tabindex="-1"></a>  <span class="co">[</span><span class="ot">proportion</span><span class="co">](../../content/01-foundations/location-spread-shape.qmd)</span>.</span>
+<span id="cb9-211"><a href="#cb9-211" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Count the observations.** <span class="in">`dim()`</span> returns rows then columns. For STAR it reports 1,274 rows and four</span>
+<span id="cb9-212"><a href="#cb9-212" aria-hidden="true" tabindex="-1"></a>  columns: information on 1,274 students, so $n = 1{,}274$ <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span>.</span>
+<span id="cb9-213"><a href="#cb9-213" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-214"><a href="#cb9-214" aria-hidden="true" tabindex="-1"></a><span class="fu">## The pipe, and writing functions {#sec-pipe}</span></span>
+<span id="cb9-215"><a href="#cb9-215" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-216"><a href="#cb9-216" aria-hidden="true" tabindex="-1"></a>The **pipe** <span class="in">`|&gt;`</span> passes the thing on its left as the first argument of the function on its right, so a</span>
+<span id="cb9-217"><a href="#cb9-217" aria-hidden="true" tabindex="-1"></a>sequence of steps reads top-to-bottom instead of inside-out <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>:</span>
+<span id="cb9-218"><a href="#cb9-218" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-219"><a href="#cb9-219" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb9-220"><a href="#cb9-220" aria-hidden="true" tabindex="-1"></a><span class="co"># nested (hard to read)           # piped (reads as steps)</span></span>
+<span id="cb9-221"><a href="#cb9-221" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">mean</span>(x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">2</span>)   x <span class="sc">|&gt;</span> <span class="fu">mean</span>(<span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>)</span>
+<span id="cb9-222"><a href="#cb9-222" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb9-223"><a href="#cb9-223" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-224"><a href="#cb9-224" aria-hidden="true" tabindex="-1"></a>*R for Data Science* suggests reading the pipe aloud as "then": take `x`, *then* take the mean, *then* round</span>
+<span id="cb9-225"><a href="#cb9-225" aria-hidden="true" tabindex="-1"></a>it <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. (That book's first edition, the copy in my source library, writes the pipe</span>
+<span id="cb9-226"><a href="#cb9-226" aria-hidden="true" tabindex="-1"></a>as <span class="in">`%&gt;%`</span>, from the magrittr package; <span class="in">`|&gt;`</span> is the version now built into R. For simple chains like this one they</span>
+<span id="cb9-227"><a href="#cb9-227" aria-hidden="true" tabindex="-1"></a>behave the same.)</span>
+<span id="cb9-228"><a href="#cb9-228" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-229"><a href="#cb9-229" aria-hidden="true" tabindex="-1"></a>And when you find yourself copying a block of code with one thing changed, make it a **function**:</span>
+<span id="cb9-230"><a href="#cb9-230" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-231"><a href="#cb9-231" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb9-232"><a href="#cb9-232" aria-hidden="true" tabindex="-1"></a>z_score <span class="ot">&lt;-</span> <span class="cf">function</span>(v) {          <span class="co"># v is the argument</span></span>
+<span id="cb9-233"><a href="#cb9-233" aria-hidden="true" tabindex="-1"></a>  (v <span class="sc">-</span> <span class="fu">mean</span>(v)) <span class="sc">/</span> <span class="fu">sd</span>(v)           <span class="co"># last expression is returned</span></span>
+<span id="cb9-234"><a href="#cb9-234" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-235"><a href="#cb9-235" aria-hidden="true" tabindex="-1"></a><span class="fu">z_score</span>(x)                        <span class="co"># -1.04 -0.74 -0.22 -0.15 0.37 1.78 (rounded)</span></span>
+<span id="cb9-236"><a href="#cb9-236" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb9-237"><a href="#cb9-237" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-238"><a href="#cb9-238" aria-hidden="true" tabindex="-1"></a>Wickham's rule of thumb is to write a function once you have copied and pasted a block more than twice. His</span>
+<span id="cb9-239"><a href="#cb9-239" aria-hidden="true" tabindex="-1"></a>example is a copied rescaling line in which one <span class="in">`a`</span> was never changed to <span class="in">`b`</span>, a silent bug that a function would</span>
+<span id="cb9-240"><a href="#cb9-240" aria-hidden="true" tabindex="-1"></a>have prevented <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. A function has three parts: a **name** (<span class="in">`z_score`</span>), its</span>
+<span id="cb9-241"><a href="#cb9-241" aria-hidden="true" tabindex="-1"></a>**arguments** inside `function()`, and a **body** in curly braces. The value returned is usually the last</span>
+<span id="cb9-242"><a href="#cb9-242" aria-hidden="true" tabindex="-1"></a>statement the function evaluates <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>.</span>
+<span id="cb9-243"><a href="#cb9-243" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-244"><a href="#cb9-244" aria-hidden="true" tabindex="-1"></a>Functions plus vectorisation are the whole game: express the operation once, apply it to any vector.</span>
+<span id="cb9-245"><a href="#cb9-245" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-246"><a href="#cb9-246" aria-hidden="true" tabindex="-1"></a><span class="fu">## Compute, then look, always {#sec-look}</span></span>
+<span id="cb9-247"><a href="#cb9-247" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-248"><a href="#cb9-248" aria-hidden="true" tabindex="-1"></a>The reason social scientists learn to *simulate and plot*, not just compute summaries, is that summaries hide</span>
+<span id="cb9-249"><a href="#cb9-249" aria-hidden="true" tabindex="-1"></a>shape. Anscombe's quartet is the classic demonstration, and it is a one-line lesson worth internalising before</span>
+<span id="cb9-250"><a href="#cb9-250" aria-hidden="true" tabindex="-1"></a>any modelling. <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span></span>
+<span id="cb9-251"><a href="#cb9-251" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-254"><a href="#cb9-254" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb9-255"><a href="#cb9-255" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-anscombe</span></span>
+<span id="cb9-256"><a href="#cb9-256" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Anscombe's quartet: four datasets with near-identical summary statistics (same mean of x and y, same variance, same correlation r ≈ 0.82, and the same fitted line ŷ = 3 + 0.5x in orange), yet four completely different stories. Only the scatter reveals the curve, the outlier, and the leverage point. This is why every figure on this site is a plot, not a table of moments: the number can be identical while the reality is not. Compute, then look."</span></span>
+<span id="cb9-257"><a href="#cb9-257" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Four scatterplots of eleven points each, every panel titled r = 0.82 with the same orange fitted line y = 3.0 + 0.50x. Set I is a loose linear cloud; Set II is a smooth curve that rises and falls; Set III is a tight straight line with one high outlier; Set IV stacks ten points at x = 8 with one point far out at x = 19 that sets the slope. Takeaway: identical summary statistics can hide entirely different data, so plot it."</span></span>
+<span id="cb9-258"><a href="#cb9-258" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb9-259"><a href="#cb9-259" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-summary: "Show the figure code"</span></span>
+<span id="cb9-260"><a href="#cb9-260" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-261"><a href="#cb9-261" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb9-262"><a href="#cb9-262" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb9-263"><a href="#cb9-263" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-264"><a href="#cb9-264" aria-hidden="true" tabindex="-1"></a>x123 <span class="op">=</span> np.array([<span class="dv">10</span>, <span class="dv">8</span>, <span class="dv">13</span>, <span class="dv">9</span>, <span class="dv">11</span>, <span class="dv">14</span>, <span class="dv">6</span>, <span class="dv">4</span>, <span class="dv">12</span>, <span class="dv">7</span>, <span class="dv">5</span>])</span>
+<span id="cb9-265"><a href="#cb9-265" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> {</span>
+<span id="cb9-266"><a href="#cb9-266" aria-hidden="true" tabindex="-1"></a>    <span class="st">"I"</span>:   (x123, np.array([<span class="fl">8.04</span>,<span class="fl">6.95</span>,<span class="fl">7.58</span>,<span class="fl">8.81</span>,<span class="fl">8.33</span>,<span class="fl">9.96</span>,<span class="fl">7.24</span>,<span class="fl">4.26</span>,<span class="fl">10.84</span>,<span class="fl">4.82</span>,<span class="fl">5.68</span>])),</span>
+<span id="cb9-267"><a href="#cb9-267" aria-hidden="true" tabindex="-1"></a>    <span class="st">"II"</span>:  (x123, np.array([<span class="fl">9.14</span>,<span class="fl">8.14</span>,<span class="fl">8.74</span>,<span class="fl">8.77</span>,<span class="fl">9.26</span>,<span class="fl">8.10</span>,<span class="fl">6.13</span>,<span class="fl">3.10</span>,<span class="fl">9.13</span>,<span class="fl">7.26</span>,<span class="fl">4.74</span>])),</span>
+<span id="cb9-268"><a href="#cb9-268" aria-hidden="true" tabindex="-1"></a>    <span class="st">"III"</span>: (x123, np.array([<span class="fl">7.46</span>,<span class="fl">6.77</span>,<span class="fl">12.74</span>,<span class="fl">7.11</span>,<span class="fl">7.81</span>,<span class="fl">8.84</span>,<span class="fl">6.08</span>,<span class="fl">5.39</span>,<span class="fl">8.15</span>,<span class="fl">6.42</span>,<span class="fl">5.73</span>])),</span>
+<span id="cb9-269"><a href="#cb9-269" aria-hidden="true" tabindex="-1"></a>    <span class="st">"IV"</span>:  (np.array([<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">19</span>,<span class="dv">8</span>,<span class="dv">8</span>,<span class="dv">8</span>]),</span>
+<span id="cb9-270"><a href="#cb9-270" aria-hidden="true" tabindex="-1"></a>            np.array([<span class="fl">6.58</span>,<span class="fl">5.76</span>,<span class="fl">7.71</span>,<span class="fl">8.84</span>,<span class="fl">8.47</span>,<span class="fl">7.04</span>,<span class="fl">5.25</span>,<span class="fl">12.50</span>,<span class="fl">5.56</span>,<span class="fl">7.91</span>,<span class="fl">6.89</span>])),</span>
+<span id="cb9-271"><a href="#cb9-271" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-272"><a href="#cb9-272" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.linspace(<span class="dv">3</span>, <span class="dv">20</span>, <span class="dv">50</span>)</span>
+<span id="cb9-273"><a href="#cb9-273" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-274"><a href="#cb9-274" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">7.8</span>, <span class="fl">5.4</span>), sharex<span class="op">=</span><span class="va">True</span>, sharey<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb9-275"><a href="#cb9-275" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (name, (x, y)) <span class="kw">in</span> <span class="bu">zip</span>(axes.flat, data.items()):</span>
+<span id="cb9-276"><a href="#cb9-276" aria-hidden="true" tabindex="-1"></a>    b1 <span class="op">=</span> np.cov(x, y, bias<span class="op">=</span><span class="va">True</span>)[<span class="dv">0</span>, <span class="dv">1</span>] <span class="op">/</span> np.var(x)     <span class="co"># slope, by hand</span></span>
+<span id="cb9-277"><a href="#cb9-277" aria-hidden="true" tabindex="-1"></a>    b0 <span class="op">=</span> y.mean() <span class="op">-</span> b1 <span class="op">*</span> x.mean()</span>
+<span id="cb9-278"><a href="#cb9-278" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> np.corrcoef(x, y)[<span class="dv">0</span>, <span class="dv">1</span>]</span>
+<span id="cb9-279"><a href="#cb9-279" aria-hidden="true" tabindex="-1"></a>    ax.plot(xs, b0 <span class="op">+</span> b1 <span class="op">*</span> xs, color<span class="op">=</span><span class="st">"#e8531d"</span>, lw<span class="op">=</span><span class="fl">2.0</span>, zorder<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb9-280"><a href="#cb9-280" aria-hidden="true" tabindex="-1"></a>    ax.scatter(x, y, s<span class="op">=</span><span class="dv">28</span>, color<span class="op">=</span><span class="st">"#161613"</span>, zorder<span class="op">=</span><span class="dv">2</span>, edgecolor<span class="op">=</span><span class="st">"#f4f3ec"</span>, linewidth<span class="op">=</span><span class="fl">0.6</span>)</span>
+<span id="cb9-281"><a href="#cb9-281" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"Set </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">:  r = </span><span class="sc">{</span>r<span class="sc">:.2f}</span><span class="ss">,  ŷ = </span><span class="sc">{</span>b0<span class="sc">:.1f}</span><span class="ss"> + </span><span class="sc">{</span>b1<span class="sc">:.2f}</span><span class="ss">x"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb9-282"><a href="#cb9-282" aria-hidden="true" tabindex="-1"></a>    ax.set_xlim(<span class="dv">2</span>, <span class="dv">20</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">2</span>, <span class="dv">14</span>)</span>
+<span id="cb9-283"><a href="#cb9-283" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"Same statistics, four different realities, so plot the data"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb9-284"><a href="#cb9-284" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb9-285"><a href="#cb9-285" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb9-286"><a href="#cb9-286" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb9-287"><a href="#cb9-287" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-288"><a href="#cb9-288" aria-hidden="true" tabindex="-1"></a><span class="fu">## Common pitfalls</span></span>
+<span id="cb9-289"><a href="#cb9-289" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-290"><a href="#cb9-290" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Where new R users trip"}</span>
+<span id="cb9-291"><a href="#cb9-291" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-292"><a href="#cb9-292" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**R cannot find the file.** Run Llaudet and Imai's three checks first: is the working directory the folder</span>
+<span id="cb9-293"><a href="#cb9-293" aria-hidden="true" tabindex="-1"></a>  holding the file, and do the name and the extension in the code match the file's exactly? <span class="co">[</span><span class="ot">@llaudet_imai_dss</span><span class="co">]</span></span>
+<span id="cb9-294"><a href="#cb9-294" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-295"><a href="#cb9-295" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Looping instead of vectorising.** <span class="in">`for (i in 1:length(x)) x[i] &lt;- x[i]*2`</span> is slow and un-R; write <span class="in">`x * 2`</span>.</span>
+<span id="cb9-296"><a href="#cb9-296" aria-hidden="true" tabindex="-1"></a>  Reach for a loop only when each step truly depends on the last.</span>
+<span id="cb9-297"><a href="#cb9-297" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-298"><a href="#cb9-298" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Confusing `&lt;-`, `=`, and `==`.** <span class="in">`&lt;-`</span> assigns, <span class="in">`==`</span> tests equality, and a single <span class="in">`=`</span> assigns *inside a</span>
+<span id="cb9-299"><a href="#cb9-299" aria-hidden="true" tabindex="-1"></a>  function call* (an argument). Mixing them up produces silent surprises, not errors.</span>
+<span id="cb9-300"><a href="#cb9-300" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-301"><a href="#cb9-301" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`NA` propagates.** Missing values are "contagious": almost any operation involving an unknown value gives</span>
+<span id="cb9-302"><a href="#cb9-302" aria-hidden="true" tabindex="-1"></a>  an unknown result <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span>. <span class="in">`mean(x)`</span> on a vector with one <span class="in">`NA`</span> is <span class="in">`NA`</span>; you must ask for</span>
+<span id="cb9-303"><a href="#cb9-303" aria-hidden="true" tabindex="-1"></a>  <span class="in">`mean(x, na.rm = TRUE)`</span>. R makes you acknowledge missingness on purpose.</span>
+<span id="cb9-304"><a href="#cb9-304" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-305"><a href="#cb9-305" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Recycling.** Operating on vectors of different lengths silently *recycles* the shorter one. `c(1,2,3,4) +</span>
+<span id="cb9-306"><a href="#cb9-306" aria-hidden="true" tabindex="-1"></a>  c(0,10)<span class="in">` gives `</span>1 12 3 14`, not an error. That is occasionally handy, often a bug. R warns only when the longer</span>
+<span id="cb9-307"><a href="#cb9-307" aria-hidden="true" tabindex="-1"></a>  length is not a multiple of the shorter, as in Dayal's <span class="in">`5 12 5`</span> example. <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span> The tidyverse is</span>
+<span id="cb9-308"><a href="#cb9-308" aria-hidden="true" tabindex="-1"></a>  stricter: <span class="in">`tibble(x = 1:4, y = 1:2)`</span> is an error, because it recycles only vectors of length 1; repeat</span>
+<span id="cb9-309"><a href="#cb9-309" aria-hidden="true" tabindex="-1"></a>  values deliberately with <span class="in">`rep()`</span>. <span class="co">[</span><span class="ot">@wickham_grolemund_r4ds_1e</span><span class="co">]</span></span>
+<span id="cb9-310"><a href="#cb9-310" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-311"><a href="#cb9-311" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Case and bracket slips.** <span class="in">`Price`</span> and <span class="in">`price`</span> are different objects, and <span class="in">`c[10, 3, 15]`</span> (square brackets)</span>
+<span id="cb9-312"><a href="#cb9-312" aria-hidden="true" tabindex="-1"></a>  is an error where <span class="in">`c(10, 3, 15)`</span> was meant. <span class="co">[</span><span class="ot">@dayal_r_econ</span><span class="co">]</span></span>
+<span id="cb9-313"><a href="#cb9-313" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-314"><a href="#cb9-314" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Factor surprises.** A grouping variable read as text may need <span class="in">`as.factor()`</span>, though many modelling</span>
+<span id="cb9-315"><a href="#cb9-315" aria-hidden="true" tabindex="-1"></a>  functions convert text columns for you. A model then treats one category as the *reference* (folded into the</span>
+<span id="cb9-316"><a href="#cb9-316" aria-hidden="true" tabindex="-1"></a>  intercept) and estimates the others relative to it; <span class="in">`relevel()`</span> chooses which one <span class="co">[</span><span class="ot">@mcnulty_rmodeling</span><span class="co">]</span>. By</span>
+<span id="cb9-317"><a href="#cb9-317" aria-hidden="true" tabindex="-1"></a>  default R orders levels alphabetically, as McNulty's <span class="in">`as.factor()`</span> output shows, so the reference is the first</span>
+<span id="cb9-318"><a href="#cb9-318" aria-hidden="true" tabindex="-1"></a>  alphabetically unless you set it. That is the source of "why is my category missing from the regression?"</span>
+<span id="cb9-319"><a href="#cb9-319" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-320"><a href="#cb9-320" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb9-321"><a href="#cb9-321" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-322"><a href="#cb9-322" aria-hidden="true" tabindex="-1"></a><span class="fu">## From the sources {.unnumbered}</span></span>
+<span id="cb9-323"><a href="#cb9-323" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-324"><a href="#cb9-324" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="Who says what"}</span>
+<span id="cb9-325"><a href="#cb9-325" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dayal, *An Introduction to R for Quantitative Economics*** (2015): Chapter 2 supplies the first-session</span>
+<span id="cb9-326"><a href="#cb9-326" aria-hidden="true" tabindex="-1"></a>  example (price × quantity = expenditure, total 559), <span class="in">`data.frame(Price, Quantity)`</span>, the case-sensitivity and</span>
+<span id="cb9-327"><a href="#cb9-327" aria-hidden="true" tabindex="-1"></a>  bracket errors, and the recycling warning (<span class="in">`5 12 5`</span>); Chapter 9 is the Anscombe's-quartet lesson.</span>
+<span id="cb9-328"><a href="#cb9-328" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dayal, *Quantitative Economics with R*** (2020): data stored in data frames, and the tibble as Wickham's</span>
+<span id="cb9-329"><a href="#cb9-329" aria-hidden="true" tabindex="-1"></a>  improvement on them.</span>
+<span id="cb9-330"><a href="#cb9-330" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wickham &amp; Grolemund, *R for Data Science*** (1st ed.): <span class="in">`read_csv()`</span>; the pipe's rewrite of <span class="in">`x %&gt;% f(y)`</span></span>
+<span id="cb9-331"><a href="#cb9-331" aria-hidden="true" tabindex="-1"></a>  as <span class="in">`f(x, y)`</span> and reading it as "then"; missing values as "contagious"; the copy-and-paste-more-than-twice</span>
+<span id="cb9-332"><a href="#cb9-332" aria-hidden="true" tabindex="-1"></a>  rule, the <span class="in">`rescale01`</span> example, and the three steps of writing a function. Chapter 16 (vectors): atomic</span>
+<span id="cb9-333"><a href="#cb9-333" aria-hidden="true" tabindex="-1"></a>  vectors vs lists, the type as a property of the whole vector, "the most complex type always wins" in <span class="in">`c()`</span>,</span>
+<span id="cb9-334"><a href="#cb9-334" aria-hidden="true" tabindex="-1"></a>  fixing explicit coercion upstream, logicals as counts and proportions, doubles as approximations and their</span>
+<span id="cb9-335"><a href="#cb9-335" aria-hidden="true" tabindex="-1"></a>  special values, <span class="in">`NA`</span> vs <span class="in">`NULL`</span>, <span class="in">`[`</span> vs <span class="in">`[[`</span> and the pepper shaker, attributes and augmented vectors (factors,</span>
+<span id="cb9-336"><a href="#cb9-336" aria-hidden="true" tabindex="-1"></a>  dates, tibbles), and the tibble refusing to recycle anything but length 1.</span>
+<span id="cb9-337"><a href="#cb9-337" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Llaudet &amp; Imai, *Data Analysis for Social Science*** (Ch 1, §1.7): the first-look routine on Project STAR</span>
+<span id="cb9-338"><a href="#cb9-338" aria-hidden="true" tabindex="-1"></a>  (<span class="in">`read.csv()`</span> into an object, quotes for text, the three checks when loading fails, <span class="in">`View()`</span> and <span class="in">`head()`</span>,</span>
+<span id="cb9-339"><a href="#cb9-339" aria-hidden="true" tabindex="-1"></a>  the unit of observation, character vs numeric and binary vs non-binary variables, <span class="in">`dim()`</span> and n = 1,274).</span>
+<span id="cb9-340"><a href="#cb9-340" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**McNulty, *Explanatory Statistical Modeling in R***: the numeric, character and logical data types, factor</span>
+<span id="cb9-341"><a href="#cb9-341" aria-hidden="true" tabindex="-1"></a>  vectors, and how a factor's reference category enters a model (with <span class="in">`relevel()`</span>).</span>
+<span id="cb9-342"><a href="#cb9-342" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*The "calculator with a memory and a vocabulary" picture, the advice against loops, and the <span class="in">`x`</span> vector and</span>
+<span id="cb9-343"><a href="#cb9-343" aria-hidden="true" tabindex="-1"></a>  <span class="in">`z_score()`</span> examples are mine.*</span>
+<span id="cb9-344"><a href="#cb9-344" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb9-345"><a href="#cb9-345" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-346"><a href="#cb9-346" aria-hidden="true" tabindex="-1"></a><span class="fu">## Connections {.unnumbered}</span></span>
+<span id="cb9-347"><a href="#cb9-347" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-348"><a href="#cb9-348" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Leads to:** the <span class="co">[</span><span class="ot">Thinking in Dataframes</span><span class="co">](../../content/dataframes/index.qmd)</span> track (the tidyverse verbs for</span>
+<span id="cb9-349"><a href="#cb9-349" aria-hidden="true" tabindex="-1"></a>  wrangling), and <span class="co">[</span><span class="ot">reading &amp; running regressions in R</span><span class="co">](regressions-in-r.qmd)</span> (once the data is in a frame).</span>
+<span id="cb9-350"><a href="#cb9-350" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pairs with:** <span class="co">[</span><span class="ot">reproducible analysis with Quarto</span><span class="co">](reproducible-quarto.qmd)</span> (where this R actually runs) and</span>
+<span id="cb9-351"><a href="#cb9-351" aria-hidden="true" tabindex="-1"></a>  the <span class="co">[</span><span class="ot">computing appendix index</span><span class="co">](index.qmd)</span>.</span>
+<span id="cb9-352"><a href="#cb9-352" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Motivates:** <span class="co">[</span><span class="ot">exploratory data analysis</span><span class="co">](../../content/01-foundations/exploratory-data-analysis.qmd)</span>: the</span>
+<span id="cb9-353"><a href="#cb9-353" aria-hidden="true" tabindex="-1"></a>  Anscombe lesson is the whole reason EDA precedes modelling.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
